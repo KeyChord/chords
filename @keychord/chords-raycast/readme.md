@@ -83,33 +83,38 @@ References: [Deeplinks](https://developers.raycast.com/information/lifecycle/dee
 
 ## Arbitrary queries
 
-When there is no explicit direct route, the handler uses macOS Accessibility:
+When there is no explicit direct route, the handler uses macOS Accessibility. It waits
+on Raycast's own accessibility notifications, never on a timer, and reads only the
+focused element after each one:
 
-1. Return from an open command view through its Back control, and wait for
-   Raycast's main search input to own focus.
+1. Open Raycast through LaunchServices. Return from an open command view through its
+   Back control, and wait for Raycast's main search input to own focus.
 2. Reset a previously identical query's selection, then assign the full query
    through `AXValue` in a single edit.
-3. Observe the exact text, changed results, loading state and an enabled primary
-   action. Require consecutive matching result snapshots.
-4. Re-read focus, query and the result/action fingerprint immediately before
-   invoking the primary action with `AXPress`.
-5. Confirm that Root Search closes or Raycast navigates to the command's view.
+3. Wait for Raycast to report that the field holds the query. The setter returns
+   before the edit is applied, so a key sent earlier could overtake the text.
+4. Send Return to Raycast's process only. Raycast holds a Return that arrives during
+   a search until that search's results are in, then opens the first of them; this is
+   what makes typing a query and pressing Return quickly work by hand.
+5. Confirm that Raycast steps aside, closes its window or navigates to the command's
+   view.
 
-This avoids synthetic Select All/text/Return keystrokes and leaves the clipboard
-intact. There is no fixed delay after typing. A stale result restarts observation;
-an action that might already have run is never pressed twice. If activation
-cannot be confirmed, the Promise rejects instead of silently reporting success.
+This leaves the clipboard intact and sends no Select All or text keystrokes; Return
+cannot reach another app. There is no delay after typing and no wait for results in
+Chord. Raycast drops a Return when its search takes longer than 300 ms; nothing is
+opened then, the Promise rejects, and Return is never sent twice. If activation cannot
+be confirmed, the Promise rejects instead of silently reporting success.
 
 Chord needs Accessibility access for this fallback. The main-input check currently
 recognizes the English `Search for apps and commands…` and `Search for apps or
-commands…` labels. Result and action discovery uses accessibility labels, so an
-incompatible Raycast UI fails with a readiness error. The timeout covers opening,
-search readiness and activation confirmation; it defaults to five seconds and is
-the handler's first argument. Duplicate concurrent queries share an action and
-different queries run in order.
+commands…` labels, so an incompatible Raycast UI fails with a focus error. The timeout
+covers opening, the text being applied and activation confirmation; it defaults to
+five seconds and is the handler's first argument. Duplicate concurrent queries share an
+action and different queries run in order.
 
 Build JavaScript and the Swift addon with `vp pack`. Run unit tests with `vp run test`
 (`bun test --isolate`) in this directory. Run the production search flow against a
 controlled WebKit fixture with `vp run test:macos -- @keychord/chords-raycast` from the
-monorepo root; the fixture deliberately delays results beyond 200 ms and verifies exact
-Unicode queries and one activation per query.
+monorepo root; the fixture delivers results after the text and holds Return for them, as
+Raycast does, and verifies exact Unicode queries, that each activation opened the results
+for its own query, and one activation per query.

@@ -16,7 +16,7 @@ try {
   for (const query of queries) {
     console.log("raycast-query-start", query);
     await runCommand(["/usr/bin/open", `${fixture.directory}/RaycastFixture.app`]);
-    await searchRaycast(query);
+    await searchRaycast(query, 5_000, performance.now() + 5_000, { open: false });
     console.log("raycast-query-activated", query);
   }
   const observed = await waitFor(async () => {

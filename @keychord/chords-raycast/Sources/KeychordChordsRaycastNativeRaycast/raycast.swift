@@ -6,17 +6,45 @@ import ChordNodeSupport
 import Foundation
 import NodeAPI
 
+// The search runs on Raycast's own events, never on a timer. Raycast posts accessibility
+// notifications as its window opens, its search field takes the keyboard and its text
+// changes, and `nextChange` resolves with the next one. The handler reads the few
+// attributes it needs after each (`readState`), so no step waits longer than Raycast takes.
+//
+// Raycast orders the query and Return itself: a Return that reaches its search field while
+// a search is pending is held until that search's results are applied (dropped after
+// 300 ms). So Return is sent as soon as the field is seen to hold the query, and to
+// Raycast's process only: it cannot land in another app.
 #NodeModule(exports: [
+    "watch": try NodeFunction { () throws -> NodePromise in
+        try mainActorPromise { try RaycastEvents.shared.start() }
+    },
+    "unwatch": try NodeFunction { () throws -> NodePromise in
+        try mainActorPromise { RaycastEvents.shared.stop() }
+    },
+    "nextChange": try NodeFunction { (remainingMs: Double) throws -> NodePromise in
+        let deadline = ProcessInfo.processInfo.systemUptime + remainingMs / 1000
+        return try mainActorPromise { await RaycastEvents.shared.next(before: deadline) ? "true" : "false" }
+    },
+    "open": try NodeFunction { () throws -> NodePromise in
+        try mainActorPromise {
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) else {
+                throw RaycastError.notInstalled
+            }
+            // What `open -b` does, without a process to start and wait for.
+            _ = try await NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        }
+    },
     "readState": try NodeFunction { () throws -> NodePromise in
         try mainActorPromise { try encode(snapshot().state) }
     },
     "setSearch": try NodeFunction { (query: String, remainingMs: Double) throws -> NodePromise in
         let deadline = ProcessInfo.processInfo.systemUptime + remainingMs / 1000
         return try mainActorPromise {
-            let current = try snapshot(deadline: deadline)
-            let input = try current.searchInput()
+            let input = try snapshot().searchInput()
             try checkDeadline(deadline)
-            // WebKit's accessibility setter dispatches the input change as one edit.
+            // WebKit's accessibility setter dispatches the input change as one edit. It
+            // returns before Raycast has applied it: the handler waits to read it back.
             do {
                 try input.setValue(query)
             } catch let error as AccessibilitySystemError {
@@ -25,33 +53,45 @@ import NodeAPI
             return ""
         }
     },
-    "returnToRoot": try NodeFunction { (fingerprint: String, remainingMs: Double) throws -> NodePromise in
+    "navigateBack": try NodeFunction { (previous: String, remainingMs: Double) throws -> NodePromise in
         let deadline = ProcessInfo.processInfo.systemUptime + remainingMs / 1000
         return try mainActorPromise {
-            let current = try snapshot(deadline: deadline)
-            _ = try current.focusedElement()
-            guard current.state.navigationFingerprint == fingerprint, let back = current.backAction else { return "false" }
+            // Only a view other than Root Search gets here, so this is the one place
+            // that still reads Raycast's whole window.
+            guard let view = try navigation(deadline: deadline) else { return "" }
+            guard view.fingerprint != previous else { return view.fingerprint }
             try checkDeadline(deadline)
-            return try press(back, operation: "return to Root Search") ? "true" : "false"
+            return try press(view.back, operation: "return to Root Search") ? view.fingerprint : ""
         }
     },
-    "activateSearch": try NodeFunction { (query: String, fingerprint: String, remainingMs: Double) throws -> NodePromise in
+    "activateSearch": try NodeFunction { (query: String, remainingMs: Double) throws -> NodePromise in
         let deadline = ProcessInfo.processInfo.systemUptime + remainingMs / 1000
         return try mainActorPromise {
-            let current = try snapshot(deadline: deadline)
+            let current = try snapshot()
             _ = try current.searchInput()
             guard current.state.value == query else { throw RaycastError.queryChanged }
-            guard !current.state.busy, current.state.fingerprint == fingerprint,
-                  let action = current.primaryAction else { return "false" }
+            guard let processId = current.processId else { throw RaycastError.searchNotFocused }
             try checkDeadline(deadline)
-            return try press(action, operation: "activate the primary result") ? "true" : "false"
+            // A key press, not AXPress on the action button: Raycast holds a key until the
+            // search it follows has been applied, where a click acts on the old results.
+            for keyDown in [true, false] {
+                guard let event = CGEvent(keyboardEventSource: nil, virtualKey: returnKey, keyDown: keyDown) else {
+                    throw RaycastError.keyUnavailable
+                }
+                // Whatever keys are held for the chord are not part of this Return.
+                event.flags = []
+                event.postToPid(processId)
+            }
+            return ""
         }
     },
 ])
 
 private let bundleId = "com.raycast.macos"
+private let returnKey: CGKeyCode = 36
 
 private struct State: Encodable {
+    /// Raycast's when it has the keyboard, otherwise the app in front.
     var bundleId: String?
     var frontmostBundleId: String?
     var role: String?
@@ -59,18 +99,14 @@ private struct State: Encodable {
     var description: String?
     var focused = false
     var value: String?
-    var rootSearchVisible: Bool?
-    var busy = false
-    var fingerprint: String?
-    var navigationFingerprint: String?
+    /// Whether Raycast has a window open. `nil` when it could not be read.
+    var windowOpen: Bool?
 }
 
 private struct Snapshot {
     var state: State
     var processId: pid_t?
     var input: Element?
-    var primaryAction: Element?
-    var backAction: Element?
 
     @MainActor
     func focusedElement() throws -> Element {
@@ -83,11 +119,9 @@ private struct Snapshot {
     func searchInput() throws -> Element {
         let input = try focusedElement()
         let label = (state.placeholder?.isEmpty == false ? state.placeholder : state.description) ?? ""
-        guard state.bundleId == bundleId, state.focused,
-              state.role == "AXTextField" || state.role == "AXSearchField",
-              label.range(of: #"^Search for apps (?:and|or) commands(?:[.\u2026]|$)"#,
-                          options: [.regularExpression, .caseInsensitive]) != nil,
-              state.focused else {
+        guard state.role == "AXTextField" || state.role == "AXSearchField",
+              label.range(of: #"^Search for apps (?:and|or) commands(?:[.…]|$)"#,
+                          options: [.regularExpression, .caseInsensitive]) != nil else {
             throw RaycastError.searchNotFocused
         }
         return input
@@ -101,6 +135,8 @@ private enum RaycastError: Error, CustomStringConvertible {
     case queryChanged
     case treeTooLarge
     case deadlineExceeded
+    case notInstalled
+    case keyUnavailable
 
     var description: String {
         switch self {
@@ -116,8 +152,146 @@ private enum RaycastError: Error, CustomStringConvertible {
             return "Raycast's accessibility tree exceeded the bounded search limit"
         case .deadlineExceeded:
             return "Raycast's accessibility operation exceeded its deadline"
+        case .notInstalled:
+            return "Raycast is not installed"
+        case .keyUnavailable:
+            return "Unable to create the Return key press for Raycast"
         }
     }
+}
+
+/// Raycast's accessibility notifications, as a stream the handler takes one change from at
+/// a time. A change that arrives while nothing is waiting is kept for the next wait, so
+/// none is lost between reading Raycast's state and waiting for it to change.
+@MainActor
+private final class RaycastEvents {
+    static let shared = RaycastEvents()
+
+    private var observer: AXObserver?
+    private var observedProcess: pid_t?
+    private var workspaceObservers: [NSObjectProtocol] = []
+    private var changed = false
+    /// The text field a notification last came from. Raycast announces its search field
+    /// this way some time before the application reports a focused element at all.
+    private(set) var textField: Element?
+    private var waiter: CheckedContinuation<Bool, Never>?
+    private var expiry: DispatchWorkItem?
+    private var watchers = 0
+
+    // What Raycast posts as its window opens, its search field takes the keyboard (as a
+    // selection change in the field), its text changes, its view is replaced and it
+    // steps aside. `AXLayoutComplete` is WebKit's "the page drew".
+    private static let notifications = [
+        kAXFocusedUIElementChangedNotification, kAXFocusedWindowChangedNotification,
+        kAXSelectedTextChangedNotification, kAXValueChangedNotification,
+        kAXApplicationActivatedNotification, kAXApplicationDeactivatedNotification,
+        kAXApplicationHiddenNotification, "AXLayoutComplete",
+    ]
+
+    func start() throws {
+        guard AXPermissionHelpers.hasAccessibilityPermissions() else { throw RaycastError.accessibilityDenied }
+        watchers += 1
+        guard watchers == 1 else { return }
+        changed = false
+        textField = nil
+        let center = NSWorkspace.shared.notificationCenter
+        // Raycast starting, or any app coming to the front, changes what a state read says.
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didActivateApplicationNotification] {
+            workspaceObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated {
+                    RaycastEvents.shared.attach()
+                    RaycastEvents.shared.record()
+                }
+            })
+        }
+        attach()
+    }
+
+    func stop() {
+        guard watchers > 0 else { return }
+        watchers -= 1
+        guard watchers == 0 else { return }
+        detach()
+        for observer in workspaceObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+        workspaceObservers = []
+        changed = false
+        textField = nil
+        settle(false)
+    }
+
+    /// Resolves `true` at Raycast's next change, or `false` at `deadline`.
+    func next(before deadline: TimeInterval) async -> Bool {
+        if changed {
+            changed = false
+            return true
+        }
+        let remaining = deadline - ProcessInfo.processInfo.systemUptime
+        guard remaining > 0, watchers > 0 else { return false }
+        // One wait at a time: an earlier one gives way.
+        settle(false)
+        return await withCheckedContinuation { continuation in
+            waiter = continuation
+            let expiry = DispatchWorkItem { MainActor.assumeIsolated { RaycastEvents.shared.settle(false) } }
+            self.expiry = expiry
+            DispatchQueue.main.asyncAfter(deadline: .now() + remaining, execute: expiry)
+        }
+    }
+
+    fileprivate func record(_ element: Element? = nil) {
+        if let element, let role = try? attribute(element, kAXRoleAttribute) as? String,
+           role == "AXTextField" || role == "AXSearchField" {
+            element.setMessagingTimeout(0.1)
+            textField = element
+        }
+        if waiter != nil {
+            settle(true)
+        } else {
+            changed = true
+        }
+    }
+
+    private func settle(_ value: Bool) {
+        expiry?.cancel()
+        expiry = nil
+        waiter?.resume(returning: value)
+        waiter = nil
+    }
+
+    /// Observes the running Raycast, again if it has restarted.
+    private func attach() {
+        let processId = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first?.processIdentifier
+        guard processId != observedProcess else { return }
+        detach()
+        guard let processId else { return }
+        var created: AXObserver?
+        guard AXObserverCreate(processId, raycastChanged, &created) == .success, let created else { return }
+        let application = AXUIElementCreateApplication(processId)
+        for name in Self.notifications {
+            // One Raycast does not post is refused; the others still arrive.
+            _ = AXObserverAddNotification(created, application, name as CFString, nil)
+        }
+        CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(created), .defaultMode)
+        observer = created
+        observedProcess = processId
+    }
+
+    private func detach() {
+        if let observer {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
+        }
+        observer = nil
+        observedProcess = nil
+        textField = nil
+    }
+}
+
+/// Runs on the main run loop, where the observer's source was added.
+private func raycastChanged(
+    _ observer: AXObserver, _ element: AXUIElement, _ name: CFString, _ context: UnsafeMutableRawPointer?
+) {
+    // The callback runs on the main thread; the element goes no further than this call.
+    nonisolated(unsafe) let element = element
+    MainActor.assumeIsolated { RaycastEvents.shared.record(Element(element)) }
 }
 
 private func encode<T: Encodable>(_ value: T) throws -> String {
@@ -182,25 +356,24 @@ private func labels(_ element: Element) throws -> [String] {
     return Array(texts.filter { !$0.isEmpty }.uniqued())
 }
 
-private struct Tree {
-    var texts: [String] = []
-    var busy = false
-    var results: Element?
-    var primaryAction: Element?
-    var actionLabel: String?
-    var backAction: Element?
-    var complete = true
-}
-
 @MainActor
 private func checkDeadline(_ deadline: TimeInterval) throws {
     guard ProcessInfo.processInfo.systemUptime < deadline else { throw RaycastError.deadlineExceeded }
 }
 
+/// The view Raycast shows instead of Root Search: its Back button and what it displays.
 @MainActor
-private func scan(_ root: Element, findControls: Bool, deadline: TimeInterval) throws -> Tree {
-    var tree = Tree()
-    var stack: [(Element, Int)] = [(root, 0)]
+private func navigation(deadline: TimeInterval) throws -> (back: Element, fingerprint: String)? {
+    let deadline = min(deadline, ProcessInfo.processInfo.systemUptime + 1)
+    guard AXPermissionHelpers.hasAccessibilityPermissions() else { throw RaycastError.accessibilityDenied }
+    guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first else { return nil }
+    let application = AXApp(app).element
+    application.setMessagingTimeout(0.1)
+    guard let window = try elementAttribute(application, kAXFocusedWindowAttribute),
+          try labels(window).contains("Main Window") else { return nil }
+    var texts: [String] = []
+    var back: Element?
+    var stack: [(Element, Int)] = [(window, 0)]
     var visited = Set<Element>()
     while let (element, depth) = stack.popLast() {
         try checkDeadline(deadline)
@@ -209,35 +382,22 @@ private func scan(_ root: Element, findControls: Bool, deadline: TimeInterval) t
         guard visited.count <= 512, depth <= 32 else { throw RaycastError.treeTooLarge }
         element.setMessagingTimeout(0.1)
         let text = try labels(element)
-        let role = try attribute(element, kAXRoleAttribute) as? String
-        if role == nil { tree.complete = false }
-        tree.texts += text
-        let busy = try attribute(element, "AXElementBusy") as? Bool == true
-        tree.busy = tree.busy || busy
-        if findControls {
-            if text.contains("Root search results") { tree.results = element }
-            if role == "AXButton", text.contains("Back"), try attribute(element, kAXEnabledAttribute) as? Bool != false {
-                tree.backAction = element
-            }
-            if role == "AXButton", text.contains(where: { $0.contains("↵") }),
-               try attribute(element, kAXEnabledAttribute) as? Bool != false {
-                if element.isActionSupported(kAXPressAction) {
-                    tree.primaryAction = element
-                    tree.actionLabel = text.joined(separator: " ")
-                }
-            }
+        texts += text
+        if try attribute(element, kAXRoleAttribute) as? String == "AXButton", text.contains("Back"),
+           try attribute(element, kAXEnabledAttribute) as? Bool != false {
+            back = element
         }
         let children = (try attribute(element, kAXChildrenAttribute) as? [AXUIElement] ?? []).map(Element.init)
-        // Preserve displayed result order in the fingerprint.
+        // Preserve displayed order in the fingerprint.
         stack += children.reversed().map { ($0, depth + 1) }
     }
-    return tree
+    guard let back else { return nil }
+    return (back, try encode(texts))
 }
 
+/// What has the keyboard in Raycast, from a handful of attribute reads.
 @MainActor
-private func snapshot(deadline: TimeInterval? = nil) throws -> Snapshot {
-    let deadline = min(deadline ?? .infinity, ProcessInfo.processInfo.systemUptime + 1)
-    try checkDeadline(deadline)
+private func snapshot() throws -> Snapshot {
     guard AXPermissionHelpers.hasAccessibilityPermissions() else { throw RaycastError.accessibilityDenied }
     let frontmost = NSWorkspace.shared.frontmostApplication
     var current = Snapshot(state: State(bundleId: frontmost?.bundleIdentifier,
@@ -245,11 +405,19 @@ private func snapshot(deadline: TimeInterval? = nil) throws -> Snapshot {
     // Raycast's non-activating panel can own keyboard focus while NSWorkspace
     // still reports the underlying application. Inspect Raycast by bundle ID,
     // then establish ownership through the system-wide focused AX element.
-    guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first else { return current }
+    guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first else {
+        current.state.windowOpen = false
+        return current
+    }
     current.processId = app.processIdentifier
     let application = AXApp(app).element
     application.setMessagingTimeout(0.1)
-    if let input = try elementAttribute(application, kAXFocusedUIElementAttribute) {
+    var focused = try elementAttribute(application, kAXFocusedUIElementAttribute)
+    if focused == nil, let announced = RaycastEvents.shared.textField,
+       try attribute(announced, kAXFocusedAttribute) as? Bool == true {
+        focused = announced
+    }
+    if let input = focused {
         input.setMessagingTimeout(0.1)
         current.input = input
         current.state.role = try attribute(input, kAXRoleAttribute) as? String
@@ -259,27 +427,10 @@ private func snapshot(deadline: TimeInterval? = nil) throws -> Snapshot {
         if current.state.focused { current.state.bundleId = bundleId }
         current.state.value = try attribute(input, kAXValueAttribute) as? String
     }
-    if let window = try elementAttribute(application, kAXFocusedWindowAttribute) {
-        let tree = try scan(window, findControls: true, deadline: deadline)
-        current.state.rootSearchVisible = tree.results != nil ? true : (tree.complete ? false : nil)
-        current.state.busy = tree.busy
-        current.primaryAction = tree.primaryAction
-        if try labels(window).contains("Main Window"), let back = tree.backAction {
-            current.backAction = back
-            current.state.navigationFingerprint = try encode(tree.texts)
-        }
-        if let results = tree.results, let action = tree.actionLabel {
-            let contents = try scan(results, findControls: false, deadline: deadline)
-            current.state.busy = current.state.busy || contents.busy
-            current.state.fingerprint = try encode(contents.texts + [action])
-        }
-    } else if let windows = try attribute(application, kAXWindowsAttribute) as? [AXUIElement], windows.isEmpty {
-        current.state.rootSearchVisible = false
-    }
-    if let input = current.input, try !ownsKeyboardFocus(input, processId: app.processIdentifier) {
-        current.state.focused = false
-        current.primaryAction = nil
-        current.backAction = nil
+    if try elementAttribute(application, kAXFocusedWindowAttribute) != nil {
+        current.state.windowOpen = true
+    } else if let windows = try attribute(application, kAXWindowsAttribute) as? [AXUIElement] {
+        current.state.windowOpen = !windows.isEmpty
     }
     return current
 }

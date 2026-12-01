@@ -2,12 +2,15 @@ import {
   readRaycastState,
   setRaycastSearch,
   activateRaycastSearch,
-  returnToRaycastRoot,
+  navigateRaycastBack,
+  nextRaycastChange,
+  openRaycast,
+  watchRaycast,
+  unwatchRaycast,
   type RaycastState,
 } from "./utils/native";
 
 const bundleId = "com.raycast.macos";
-const pollIntervalMs = 50;
 
 export function isRaycastInputFocused(state: RaycastState): boolean {
   return (
@@ -36,109 +39,114 @@ function commandDeeplink(value: string): string {
   return url.href;
 }
 
-async function pause(deadline: number): Promise<void> {
-  const remaining = deadline - performance.now();
-  if (remaining > 0) await Bun.sleep(Math.min(pollIntervalMs, remaining));
+/**
+ * Reads Raycast's state now and after each of its changes until `ready` accepts one, and
+ * resolves that state. Resolves `undefined` at the deadline. Nothing here waits on a clock:
+ * Raycast says when it has changed.
+ */
+async function raycastState(
+  deadline: number,
+  ready: (state: RaycastState) => boolean,
+  meanwhile?: (state: RaycastState) => Promise<void>,
+): Promise<RaycastState | undefined> {
+  for (;;) {
+    const state = await readRaycastState();
+    if (performance.now() >= deadline) return undefined;
+    if (ready(state)) return state;
+    await meanwhile?.(state);
+    if (!(await nextRaycastChange(deadline - performance.now()))) return undefined;
+  }
 }
 
-/** Complete a search in an already-open Raycast window; also used by native integration tests. */
+/**
+ * Open Raycast's first result for `query`, as typing it into Raycast and pressing Return
+ * does. `open: false` searches a Raycast that is already opening; native integration tests
+ * use it.
+ */
 export async function searchRaycast(
   query: string,
   timeoutMs = 5_000,
   deadline = performance.now() + timeoutMs,
+  { open = true }: { open?: boolean } = {},
 ): Promise<void> {
-  let initial: RaycastState | undefined;
-  let previousNavigation: string | undefined;
-  while (performance.now() < deadline) {
-    const state = await readRaycastState();
-    if (performance.now() >= deadline) break;
-    if (isRaycastInputFocused(state)) {
-      initial = state;
-      break;
-    }
-    if (
-      state.bundleId === bundleId &&
-      state.focused &&
-      state.navigationFingerprint &&
-      state.navigationFingerprint !== previousNavigation
-    ) {
-      if (await returnToRaycastRoot(state.navigationFingerprint, deadline - performance.now())) {
-        previousNavigation = state.navigationFingerprint;
-      }
-    }
-    await pause(deadline);
-  }
-  if (!initial)
-    throw new Error(`Raycast's search input did not receive focus within ${timeoutMs}ms`);
-  if (!query) return;
+  // Before Raycast is opened, so its first changes are not missed.
+  await watchRaycast();
+  try {
+    if (open) await openRaycast();
 
-  // Re-entering the same text can preserve Raycast's old row selection. Observe
-  // a cleared search first so the new query starts at its first ranked result.
-  if (initial.value === query) {
-    await setRaycastSearch("", deadline - performance.now());
-    let cleared: RaycastState | undefined;
-    while (performance.now() < deadline) {
-      const state = await readRaycastState();
-      if (performance.now() >= deadline) break;
-      if (!isRaycastInputFocused(state))
-        throw new Error("Raycast's search input lost focus while resetting selection");
-      if (
-        state.value === "" &&
-        !state.busy &&
-        (state.fingerprint !== initial.fingerprint || state.rootSearchVisible === false)
-      ) {
-        cleared = state;
-        break;
-      }
-      await pause(deadline);
-    }
-    if (!cleared)
-      throw new Error(`Raycast's previous selection did not reset within ${timeoutMs}ms`);
-    initial = cleared;
-  }
+    let previousNavigation: string | undefined;
+    const initial = await raycastState(deadline, isRaycastInputFocused, async (state) => {
+      // Raycast reopened in the view it was left in: go back until Root Search shows.
+      // Only another view's search field counts. While Raycast opens, the keyboard
+      // briefly belongs to its window, and reading the whole window then would hold
+      // up every launch.
+      const inAnotherView =
+        state.bundleId === bundleId &&
+        state.focused === true &&
+        (state.role === "AXTextField" || state.role === "AXSearchField");
+      if (!inAnotherView) return;
+      previousNavigation =
+        (await navigateRaycastBack(previousNavigation, deadline - performance.now())) ??
+        previousNavigation;
+    });
+    if (!initial)
+      throw new Error(`Raycast's search input did not receive focus within ${timeoutMs}ms`);
+    if (!query) return;
 
-  // One AXValue assignment replaces the entire query, avoiding races between
-  // Select All and individual Unicode key events (including a dropped first letter).
-  await setRaycastSearch(query, deadline - performance.now());
-  let previousFingerprint: string | undefined;
-  let activated = false;
-  while (performance.now() < deadline) {
-    const state = await readRaycastState();
-    if (performance.now() >= deadline) break;
-    if (!isRaycastInputFocused(state))
-      throw new Error("Raycast's search input lost focus before activation");
-    const updated = state.fingerprint !== initial.fingerprint;
-    const ready =
-      state.value === query &&
-      state.rootSearchVisible &&
-      !state.busy &&
-      state.fingerprint &&
-      updated;
-    if (ready && previousFingerprint === state.fingerprint) {
-      // Native code re-reads focus, query and the action fingerprint immediately
-      // before AXPress. A changed result goes back through readiness, not submission.
-      if (await activateRaycastSearch(query, state.fingerprint!, deadline - performance.now())) {
-        activated = true;
-        break;
-      }
-      previousFingerprint = undefined;
-    } else {
-      previousFingerprint = ready ? state.fingerprint : undefined;
-    }
-    await pause(deadline);
-  }
-  if (!activated) throw new Error(`Raycast's results did not become ready within ${timeoutMs}ms`);
+    // The search field's state, or `undefined` while Raycast is in front but names no
+    // focused element, as it does for a moment whenever it redraws: its next change
+    // says more. Another app or another element having the keyboard is a real loss.
+    const searchField = (state: RaycastState, during: string): RaycastState | undefined => {
+      if (isRaycastInputFocused(state)) return state;
+      if (state.bundleId === bundleId && !state.focused) return undefined;
+      throw new Error(`Raycast's search input lost focus ${during}`);
+    };
 
-  // AXPress can time out after dispatching its callback. Observe completion and
-  // never press twice: launching a command twice can have non-idempotent effects.
-  while (performance.now() < deadline) {
-    const state = await readRaycastState();
-    if (state.bundleId !== bundleId || state.rootSearchVisible === false) return;
-    await pause(deadline);
+    // Re-entering the same text can preserve Raycast's old row selection. See the search
+    // cleared first, so the new query starts at its first ranked result.
+    if (initial.value === query) {
+      await setRaycastSearch("", deadline - performance.now());
+      const cleared = await raycastState(
+        deadline,
+        (state) => searchField(state, "while resetting selection")?.value === "",
+      );
+      if (!cleared)
+        throw new Error(`Raycast's previous selection did not reset within ${timeoutMs}ms`);
+    }
+
+    // One AXValue assignment replaces the entire query, avoiding races between
+    // Select All and individual Unicode key events (including a dropped first letter).
+    // It returns before Raycast has applied it, and a Return sent now could overtake the
+    // text. Seeing the field hold the query means Raycast has started that search.
+    await setRaycastSearch(query, deadline - performance.now());
+    const entered = await raycastState(
+      deadline,
+      (state) => searchField(state, "before activation")?.value === query,
+    );
+    if (!entered) throw new Error(`Raycast did not take the query within ${timeoutMs}ms`);
+
+    // Raycast holds a Return that arrives during a search until that search's results are
+    // in, then opens the first of them: the same guarantee it gives fast typing. It is
+    // sent once. A second could run something twice.
+    await activateRaycastSearch(query, deadline - performance.now());
+
+    // Raycast acted once it steps aside or shows something other than Root Search.
+    const acted = await raycastState(
+      deadline,
+      (state) =>
+        state.bundleId !== bundleId ||
+        state.windowOpen === false ||
+        // A state read while the view is being replaced can name no focused element.
+        (state.focused === true && !isRaycastInputFocused(state)),
+    );
+    if (!acted) {
+      throw new Error(
+        `Raycast did not open a result for “${query}” within ${timeoutMs}ms. It drops Return when its search takes longer than 300 ms`,
+      );
+    }
+  } finally {
+    await unwatchRaycast();
   }
-  throw new Error(
-    `Raycast's primary action was invoked but activation was not confirmed within ${timeoutMs}ms`,
-  );
 }
 
 /** Prefer official command deeplinks; use Accessibility only for arbitrary root-search queries. */
@@ -174,9 +182,7 @@ export default function buildRaycastHandler(
       await open([direct]);
       return;
     }
-    const deadline = performance.now() + timeoutMs;
-    await open(["-b", bundleId]);
-    await searchRaycast(query, timeoutMs, deadline);
+    await searchRaycast(query, timeoutMs);
   }
 
   return function raycast(query = ""): Promise<void> {

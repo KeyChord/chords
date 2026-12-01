@@ -22,34 +22,38 @@ final class RaycastFixture: NSObject, NSApplicationDelegate, WKNavigationDelegat
         window.isReleasedWhenClosed = false
         web.loadHTMLString(#"""
         <html><body>
-        <div id="search" aria-busy="false">
+        <div id="search">
           <input id="input" placeholder="Search for apps or commands…" autofocus>
         </div>
-        <div role="group" aria-label="Root search results" id="results">Suggestions</div>
-        <button id="open" aria-label="Open Application ↵">Open Application ↵</button>
+        <div role="group" aria-label="Root search results" id="results" data-query="">Suggestions</div>
         <script>
           const input = document.querySelector('#input');
-          const search = document.querySelector('#search');
           const results = document.querySelector('#results');
-          const open = document.querySelector('#open');
           let timer;
+          // The query whose results are still on their way, as Raycast tracks it.
+          let pending = null;
+          let applied = [];
           function update(event) {
             window.webkit.messageHandlers.observed.postMessage({type: event.type, query: input.value});
             clearTimeout(timer);
-            search.setAttribute('aria-busy', 'true');
-            open.disabled = true;
             const query = input.value;
-            // Deliberately exceed the old 200 ms delay and preserve stale results.
+            pending = query;
+            // Results arrive after the text, and the old ones stay on screen until then.
             timer = setTimeout(() => {
               results.textContent = 'First match for ' + query;
-              search.setAttribute('aria-busy', 'false');
-              open.disabled = false;
-            }, 450);
+              results.dataset.query = query;
+              pending = null;
+              for (const resolve of applied.splice(0)) resolve();
+            }, 150);
           }
           input.addEventListener('input', update);
-          input.addEventListener('change', update);
-          open.addEventListener('click', () => {
-            window.webkit.messageHandlers.activated.postMessage(input.value);
+          input.addEventListener('keydown', async (event) => {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            // As Raycast does: a Return during a search waits for that search's results.
+            if (pending !== null) await new Promise((resolve) => applied.push(resolve));
+            // What was opened is the result on screen, not the text in the field.
+            window.webkit.messageHandlers.activated.postMessage(results.dataset.query);
           });
         </script></body></html>
         """#, baseURL: nil)

@@ -6,7 +6,7 @@ import {
   useFakeTimers,
   useRealTimers,
 } from "@keychord/chordtest/test";
-import buildRaycastHandler, { isRaycastInputFocused } from "../src/js/raycast";
+import buildRaycastHandler, { isRaycastInputFocused, searchRaycast } from "../src/js/raycast";
 
 // Bun's `expect(promise).rejects` blocks until the promise settles, so tests that must advance
 // fake timers first mark the pending action as handled and assert once it has settled.
@@ -14,12 +14,20 @@ import buildRaycastHandler, { isRaycastInputFocused } from "../src/js/raycast";
 const readState = mock();
 const setSearch = mock();
 const activateSearch = mock();
-const returnRoot = mock();
+const navigateBack = mock();
+const nextChange = mock();
+const openRaycast = mock();
+const watch = mock();
+const unwatch = mock();
 mock.module("../src/js/utils/native", () => ({
   readRaycastState: readState,
   setRaycastSearch: setSearch,
   activateRaycastSearch: activateSearch,
-  returnToRaycastRoot: returnRoot,
+  navigateRaycastBack: navigateBack,
+  nextRaycastChange: nextChange,
+  openRaycast,
+  watchRaycast: watch,
+  unwatchRaycast: unwatch,
 }));
 
 const ready = {
@@ -28,42 +36,82 @@ const ready = {
   placeholder: "Search for apps or commands…",
   focused: true,
   value: "",
-  rootSearchVisible: true,
-  busy: false,
-  fingerprint: "old results",
+  windowOpen: true,
 };
+const launched = { bundleId: "com.apple.calculator", windowOpen: false };
 let state: Record<string, unknown>;
 const spawn = mock();
 let restoreSpies: Array<() => void> = [];
+const calls: string[] = [];
+
+// Raycast's change stream, as the addon gives it: `change` is Raycast posting a
+// notification, and a wait resolves with the next one or `false` at its deadline. A change
+// nobody was waiting for is kept for the next wait.
+let unseenChange = false;
+let waiter: ((changed: boolean) => void) | undefined;
+function change(mutate?: () => void) {
+  mutate?.();
+  if (!waiter) {
+    unseenChange = true;
+    return;
+  }
+  const resolve = waiter;
+  waiter = undefined;
+  resolve(true);
+}
 
 function launchResult(exitCode = 0, stderr = "") {
   return { exited: Promise.resolve(exitCode), stderr: new Response(stderr).body };
 }
 
 beforeEach(() => {
-  // Fakes performance.now() too, which the handler uses for deadlines. Bun.sleep goes through
-  // the faked setTimeout.
+  // Fakes performance.now() too, which the handler uses for deadlines.
   useFakeTimers();
   const spies = [
     spyOn(Bun, "spawn").mockImplementation(((...args: unknown[]) => spawn(...args)) as never),
-    spyOn(Bun, "sleep").mockImplementation(
-      ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))) as never,
-    ),
   ];
   restoreSpies = spies.map((spy) => () => spy.mockRestore());
   spawn.mockReset().mockImplementation(() => launchResult());
   state = { ...ready };
-  returnRoot.mockReset().mockImplementation(async () => {
-    state = { ...ready };
-    return true;
-  });
+  calls.length = 0;
+  unseenChange = false;
+  waiter = undefined;
+  watch.mockReset().mockImplementation(async () => void calls.push("watch"));
+  unwatch.mockReset().mockImplementation(async () => void calls.push("unwatch"));
+  openRaycast.mockReset().mockImplementation(async () => void calls.push("open"));
   readState.mockReset().mockImplementation(async () => state);
+  nextChange.mockReset().mockImplementation(
+    (remainingMs: number) =>
+      new Promise<boolean>((resolve) => {
+        if (unseenChange) {
+          unseenChange = false;
+          resolve(true);
+          return;
+        }
+        const deadline = setTimeout(() => {
+          waiter = undefined;
+          resolve(false);
+        }, remainingMs);
+        waiter = (changed) => {
+          clearTimeout(deadline);
+          resolve(changed);
+        };
+      }),
+  );
+  navigateBack.mockReset().mockResolvedValue(undefined);
+  // Raycast applies the text some time after the setter returns, and says so.
   setSearch.mockReset().mockImplementation(async (query: string) => {
-    state = { ...ready, value: query, fingerprint: `results:${query}` };
+    calls.push(`set ${JSON.stringify(query)}`);
+    change(() => {
+      state = { ...ready, value: query };
+    });
   });
-  activateSearch.mockReset().mockImplementation(async () => {
-    state = { bundleId: "com.apple.calculator", rootSearchVisible: false };
-    return true;
+  // Return opens the first result, and Raycast steps aside.
+  activateSearch.mockReset().mockImplementation(async (query: string) => {
+    calls.push(`return ${JSON.stringify(query)}`);
+    change(() => {
+      state = { ...launched };
+    });
   });
 });
 
@@ -94,25 +142,27 @@ test("/ captures the entire query as a fallback and loads the TypeScript handler
   expect(source).not.toContain("shell =");
 });
 
-test("app activation alone leaves the Promise pending until the search input gets focus", async () => {
-  readState
-    .mockResolvedValueOnce({ bundleId: "com.raycast.macos" })
-    .mockResolvedValueOnce({ ...ready, role: "AXButton" })
-    .mockResolvedValue(ready);
+test("opening Raycast leaves the Promise pending until the search input gets focus", async () => {
+  state = { bundleId: "com.raycast.macos" };
   const settled = mock();
   const action = buildRaycastHandler()().then(settled);
   await advanceTimersByTimeAsync(0);
   expect(settled).not.toHaveBeenCalled();
-  await advanceTimersByTimeAsync(50);
+  // Its window takes the keyboard first, then the search field does.
+  change(() => {
+    state = { ...ready, role: "AXGroup", placeholder: undefined };
+  });
+  await advanceTimersByTimeAsync(0);
   expect(settled).not.toHaveBeenCalled();
-  await advanceTimersByTimeAsync(50);
+  change(() => {
+    state = { ...ready };
+  });
   await action;
   expect(settled).toHaveBeenCalledOnce();
-  expect(spawn).toHaveBeenCalledWith(["/usr/bin/open", "-b", "com.raycast.macos"], {
-    stdout: "ignore",
-    stderr: "pipe",
-    timeout: 5_000,
-  });
+  expect(openRaycast).toHaveBeenCalledOnce();
+  // No process is started to open Raycast, and no clock is waited on.
+  expect(spawn).not.toHaveBeenCalled();
+  expect(navigateBack).not.toHaveBeenCalled();
 });
 
 test("focus on another app or Raycast's settings input does not count as readiness", () => {
@@ -131,180 +181,167 @@ test("focus on another app or Raycast's settings input does not count as readine
   ).toBe(true);
 });
 
-test("an already focused input resolves without an arbitrary delay", async () => {
+test("an already focused input resolves without waiting for anything", async () => {
   await expect(buildRaycastHandler()()).resolves.toBeUndefined();
   expect(readState).toHaveBeenCalledOnce();
+  expect(nextChange).not.toHaveBeenCalled();
   expect(setSearch).not.toHaveBeenCalled();
   expect(activateSearch).not.toHaveBeenCalled();
 });
 
 test("Raycast's WebKit input exposes its label as a description with an empty placeholder", async () => {
-  readState.mockResolvedValue({
-    ...ready,
-    placeholder: "",
-    description: "Search for apps or commands…",
-  });
+  state = { ...ready, placeholder: "", description: "Search for apps or commands…" };
   await expect(buildRaycastHandler()()).resolves.toBeUndefined();
   expect(readState).toHaveBeenCalledOnce();
 });
 
-test("launch completion is awaited before checking focus", async () => {
-  let exit!: (code: number) => void;
-  spawn.mockReturnValue({
-    exited: new Promise<number>((resolve) => {
-      exit = resolve;
-    }),
-    stderr: new Response("").body,
-  });
-  const action = buildRaycastHandler()();
-  await advanceTimersByTimeAsync(100);
-  expect(readState).not.toHaveBeenCalled();
-  exit(0);
-  await action;
-  expect(readState).toHaveBeenCalledOnce();
+test("listening starts before Raycast is opened and stops when the search ends, however it ends", async () => {
+  await buildRaycastHandler()("calculator");
+  expect(calls).toEqual(["watch", "open", 'set "calculator"', 'return "calculator"', "unwatch"]);
+
+  calls.length = 0;
+  state = { ...ready };
+  setSearch.mockRejectedValueOnce(new Error("AX write failed"));
+  await expect(buildRaycastHandler()("calculator")).rejects.toThrow("AX write failed");
+  expect(calls).toEqual(["watch", "open", "unwatch"]);
 });
 
-test("the deadline includes launch time and rejects when focus never arrives", async () => {
-  let exit!: (code: number) => void;
-  spawn.mockReturnValue({
-    exited: new Promise<number>((resolve) => {
-      exit = resolve;
-    }),
-    stderr: new Response("").body,
-  });
-  readState.mockResolvedValue({});
+test("the deadline rejects when focus never arrives", async () => {
+  state = {};
+  const rejected = buildRaycastHandler(200)();
+  rejected.catch(() => {});
+  await advanceTimersByTimeAsync(199);
+  expect(nextChange).toHaveBeenCalledOnce();
+  await advanceTimersByTimeAsync(1);
+  await expect(rejected).rejects.toThrow("did not receive focus within 200ms");
+  expect(setSearch).not.toHaveBeenCalled();
+});
+
+test("each wait gets only what is left of the deadline", async () => {
+  state = {};
   const rejected = buildRaycastHandler(200)();
   rejected.catch(() => {});
   await advanceTimersByTimeAsync(150);
-  exit(0);
+  change();
+  await advanceTimersByTimeAsync(0);
+  expect(nextChange).toHaveBeenCalledTimes(2);
+  expect(nextChange.mock.calls[1][0]).toBeLessThanOrEqual(50);
   await advanceTimersByTimeAsync(50);
   await expect(rejected).rejects.toThrow("within 200ms");
-  expect(readState).toHaveBeenCalledOnce();
 });
 
-test("launch failures preserve the exit status and stderr", async () => {
-  spawn.mockImplementation(() => launchResult(1, "Raycast is not installed\n"));
-  await expect(buildRaycastHandler()()).rejects.toThrow(
-    "Unable to open Raycast (exit 1): Raycast is not installed",
-  );
-  expect(readState).not.toHaveBeenCalled();
-});
-
-test("spawn and accessibility failures reject instead of reporting success", async () => {
-  spawn.mockImplementationOnce(() => {
-    throw new Error("Unable to spawn open");
-  });
+test("failures to open Raycast and to read it reject instead of reporting success", async () => {
+  openRaycast.mockRejectedValueOnce(new Error("Raycast is not installed"));
   const handler = buildRaycastHandler();
-  await expect(handler()).rejects.toThrow("Unable to spawn open");
+  await expect(handler()).rejects.toThrow("Raycast is not installed");
+  expect(readState).not.toHaveBeenCalled();
   readState.mockRejectedValueOnce(new Error("Chord needs Accessibility access"));
   await expect(handler()).rejects.toThrow("Chord needs Accessibility access");
   await expect(handler()).resolves.toBeUndefined();
 });
 
 test("concurrent invocations share a launch and later invocations can launch again", async () => {
-  readState.mockResolvedValueOnce({}).mockResolvedValue(ready);
+  state = {};
   const handler = buildRaycastHandler();
   const first = handler();
   const second = handler();
   expect(first).toBe(second);
-  expect(spawn).toHaveBeenCalledOnce();
-  await advanceTimersByTimeAsync(50);
+  await advanceTimersByTimeAsync(0);
+  expect(openRaycast).toHaveBeenCalledOnce();
+  change(() => {
+    state = { ...ready };
+  });
   await Promise.all([first, second]);
   await handler();
-  expect(spawn).toHaveBeenCalledTimes(2);
+  expect(openRaycast).toHaveBeenCalledTimes(2);
 });
 
 test.each([0, -1, 1.5, NaN, Infinity])("rejects an invalid focus timeout: %s", (timeout) => {
   expect(() => buildRaycastHandler(timeout)).toThrow("positive integer");
 });
 
-test("atomic text entry waits for updated results and confirms activation", async () => {
+test("Return follows the text as soon as Raycast holds it, without a wait for results", async () => {
   const query = "foo/bar.(baz)'🧮";
-  setSearch.mockImplementation(async () => {
-    state = { ...ready, value: query }; // Input changed; results are still stale.
-  });
-  const settled = mock();
-  const action = buildRaycastHandler()(query).then(settled);
-  await advanceTimersByTimeAsync(150);
+  await buildRaycastHandler()(query);
   expect(setSearch).toHaveBeenCalledTimes(1);
   expect(setSearch).toHaveBeenCalledWith(query, expect.any(Number));
-  expect(activateSearch).not.toHaveBeenCalled();
-  state = { ...ready, value: query, fingerprint: "updated results", busy: true };
-  await advanceTimersByTimeAsync(150);
-  expect(activateSearch).not.toHaveBeenCalled();
-  state.busy = false;
-  await advanceTimersByTimeAsync(100);
-  await action;
   expect(activateSearch).toHaveBeenCalledTimes(1);
-  expect(activateSearch).toHaveBeenCalledWith(query, "updated results", expect.any(Number));
-  expect(settled).toHaveBeenCalledOnce();
+  expect(activateSearch).toHaveBeenCalledWith(query, expect.any(Number));
+  // The focus read, the read that shows the text, and the read that shows Raycast acted.
+  expect(readState).toHaveBeenCalledTimes(3);
 });
 
-test("a result change between readiness and AXPress restarts observation", async () => {
-  activateSearch.mockImplementationOnce(async () => {
-    state.fingerprint = "new ranking";
-    return false;
-  });
+test("Return is not sent before Raycast has applied the text", async () => {
+  // The setter returns at once; Raycast applies the edit later.
+  setSearch.mockImplementation(async () => {});
   const action = buildRaycastHandler()("calculator");
-  await runAllTimersAsync();
+  await advanceTimersByTimeAsync(0);
+  expect(activateSearch).not.toHaveBeenCalled();
+  // Raycast drawing something is not the text arriving.
+  change();
+  await advanceTimersByTimeAsync(0);
+  expect(activateSearch).not.toHaveBeenCalled();
+  change(() => {
+    state = { ...ready, value: "calculator" };
+  });
   await action;
-  expect(activateSearch).toHaveBeenNthCalledWith(
-    1,
-    "calculator",
-    "results:calculator",
-    expect.any(Number),
-  );
-  expect(activateSearch).toHaveBeenNthCalledWith(
-    2,
-    "calculator",
-    "new ranking",
-    expect.any(Number),
-  );
+  expect(activateSearch).toHaveBeenCalledOnce();
 });
 
 test("repeating an already populated query resets the previous result selection", async () => {
   state = { ...ready, value: "calculator" };
-  const action = buildRaycastHandler()("calculator");
-  await runAllTimersAsync();
-  await action;
-  expect(setSearch).toHaveBeenNthCalledWith(1, "", expect.any(Number));
-  expect(setSearch).toHaveBeenNthCalledWith(2, "calculator", expect.any(Number));
+  await buildRaycastHandler()("calculator");
+  expect(calls).toEqual([
+    "watch",
+    "open",
+    'set ""',
+    'set "calculator"',
+    'return "calculator"',
+    "unwatch",
+  ]);
   expect(activateSearch).toHaveBeenCalledTimes(1);
-  expect(activateSearch).toHaveBeenCalledWith(
-    "calculator",
-    "results:calculator",
-    expect.any(Number),
-  );
 });
 
 test("a command view appearing inside Raycast confirms activation", async () => {
   activateSearch.mockImplementation(async () => {
-    state = { ...ready, rootSearchVisible: false, placeholder: "Search Calculator History" };
-    return true;
+    change(() => {
+      state = { ...ready, placeholder: "Search Calculator History" };
+    });
   });
-  const action = buildRaycastHandler()("calculator history");
-  await runAllTimersAsync();
-  await action;
+  await buildRaycastHandler()("calculator history");
 });
 
-test("an action that leaves root search unchanged is not silently reported as success or pressed twice", async () => {
-  activateSearch.mockResolvedValue(true);
+test("Raycast closing its window while still in front confirms activation", async () => {
+  activateSearch.mockImplementation(async () => {
+    change(() => {
+      state = { bundleId: "com.raycast.macos", focused: false, windowOpen: false };
+    });
+  });
+  await buildRaycastHandler()("calculator");
+});
+
+test("a Return that Raycast drops is reported, and never sent twice", async () => {
+  // Raycast draws its results late and does nothing with the key.
+  activateSearch.mockImplementation(async () => {});
   const rejected = buildRaycastHandler(300)("calculator");
   rejected.catch(() => {});
-  await advanceTimersByTimeAsync(300);
-  await expect(rejected).rejects.toThrow("activation was not confirmed");
+  await advanceTimersByTimeAsync(100);
+  change();
+  await advanceTimersByTimeAsync(200);
+  await expect(rejected).rejects.toThrow("did not open a result for “calculator” within 300ms");
   expect(activateSearch).toHaveBeenCalledOnce();
 });
 
-test("an unreadable window is not mistaken for confirmed activation", async () => {
+test("a state with nothing readable in focus is not mistaken for activation", async () => {
   activateSearch.mockImplementation(async () => {
-    state = { bundleId: "com.raycast.macos" };
-    return true;
+    change(() => {
+      state = { bundleId: "com.raycast.macos" };
+    });
   });
   const rejected = buildRaycastHandler(300)("calculator");
   rejected.catch(() => {});
   await runAllTimersAsync();
-  await expect(rejected).rejects.toThrow("activation was not confirmed");
+  await expect(rejected).rejects.toThrow("did not open a result");
   expect(activateSearch).toHaveBeenCalledOnce();
 });
 
@@ -323,38 +360,64 @@ test("a slow native read cannot dispatch text after the overall deadline", async
 
 test("losing focus after the query is set rejects before activating", async () => {
   setSearch.mockImplementation(async () => {
-    state = { bundleId: "com.apple.finder" };
+    change(() => {
+      state = { bundleId: "com.apple.finder" };
+    });
   });
   await expect(buildRaycastHandler()("calculator")).rejects.toThrow("lost focus");
   expect(activateSearch).not.toHaveBeenCalled();
 });
 
+test("Raycast naming no focused element while it redraws is not a lost focus", async () => {
+  setSearch.mockImplementation(async () => {
+    change(() => {
+      state = { bundleId: "com.raycast.macos", focused: false, windowOpen: true };
+    });
+  });
+  const action = buildRaycastHandler()("calculator");
+  await advanceTimersByTimeAsync(0);
+  expect(activateSearch).not.toHaveBeenCalled();
+  change(() => {
+    state = { ...ready, value: "calculator" };
+  });
+  await action;
+  expect(activateSearch).toHaveBeenCalledOnce();
+});
+
+test("another element of Raycast taking the keyboard is a lost focus", async () => {
+  setSearch.mockImplementation(async () => {
+    change(() => {
+      state = { ...ready, role: "AXButton", placeholder: undefined };
+    });
+  });
+  await expect(buildRaycastHandler()("calculator")).rejects.toThrow("lost focus before activation");
+  expect(activateSearch).not.toHaveBeenCalled();
+});
+
 test("a missing letter never launches the wrong query", async () => {
   setSearch.mockImplementation(async () => {
-    state = { ...ready, value: "alculator", fingerprint: "wrong results" };
+    change(() => {
+      state = { ...ready, value: "alculator" };
+    });
   });
   const rejected = buildRaycastHandler(200)("calculator");
   rejected.catch(() => {});
   await advanceTimersByTimeAsync(200);
-  await expect(rejected).rejects.toThrow("results did not become ready");
+  await expect(rejected).rejects.toThrow("did not take the query");
   expect(activateSearch).not.toHaveBeenCalled();
 });
 
 test("duplicate queries share an action and different queries run in order", async () => {
   const handler = buildRaycastHandler();
+  // Each open puts Raycast back in the foreground.
+  openRaycast.mockImplementation(async () => {
+    state = { ...ready };
+  });
   const first = handler("calculator");
   expect(handler("calculator")).toBe(first);
   const second = handler("calendar");
-  await advanceTimersByTimeAsync(0);
-  expect(setSearch).toHaveBeenCalledTimes(1);
-  expect(setSearch).toHaveBeenCalledWith("calculator", expect.any(Number));
-  // Each subsequent open puts Raycast back in the foreground.
-  spawn.mockImplementation(() => {
-    state = { ...ready };
-    return launchResult();
-  });
-  await runAllTimersAsync();
   await Promise.all([first, second]);
+  expect(setSearch).toHaveBeenNthCalledWith(1, "calculator", expect.any(Number));
   expect(setSearch).toHaveBeenNthCalledWith(2, "calendar", expect.any(Number));
   expect(activateSearch).toHaveBeenCalledTimes(2);
 });
@@ -365,11 +428,16 @@ test("native failures propagate and a queued query can recover", async () => {
   const rejected = handler("calculator");
   rejected.catch(() => {});
   const next = handler("calendar");
-  await runAllTimersAsync();
   await expect(rejected).rejects.toThrow("AX write failed");
   await next;
   expect(activateSearch).toHaveBeenCalledTimes(1);
-  expect(activateSearch).toHaveBeenCalledWith("calendar", "results:calendar", expect.any(Number));
+  expect(activateSearch).toHaveBeenCalledWith("calendar", expect.any(Number));
+});
+
+test("a search of a Raycast that is already opening does not open it again", async () => {
+  await searchRaycast("calculator", 5_000, performance.now() + 5_000, { open: false });
+  expect(openRaycast).not.toHaveBeenCalled();
+  expect(activateSearch).toHaveBeenCalledOnce();
 });
 
 test("a configured command uses the official deeplink without loading the Accessibility path", async () => {
@@ -418,35 +486,33 @@ test("invalid query arguments reject before opening Raycast", async () => {
 });
 
 test("an existing command view returns to Root Search before entering the query", async () => {
-  state = {
-    ...ready,
-    rootSearchVisible: false,
-    description: "Calculator History",
-    placeholder: "Do math...",
-    navigationFingerprint: "history view",
-  };
-  const action = buildRaycastHandler()("calculator");
-  await runAllTimersAsync();
-  await action;
-  expect(returnRoot).toHaveBeenCalledTimes(1);
-  expect(returnRoot).toHaveBeenCalledWith("history view", expect.any(Number));
+  state = { ...ready, description: "Calculator History", placeholder: "Do math..." };
+  navigateBack.mockImplementation(async () => {
+    change(() => {
+      state = { ...ready };
+    });
+    return "history view";
+  });
+  await buildRaycastHandler()("calculator");
+  expect(navigateBack).toHaveBeenCalledTimes(1);
+  expect(navigateBack).toHaveBeenCalledWith(undefined, expect.any(Number));
   expect(setSearch).toHaveBeenCalledTimes(1);
   expect(setSearch).toHaveBeenCalledWith("calculator", expect.any(Number));
   expect(activateSearch).toHaveBeenCalledOnce();
 });
 
-test("a pending Back action is not repeated against the same view", async () => {
-  state = {
-    ...ready,
-    rootSearchVisible: false,
-    placeholder: "Do math...",
-    navigationFingerprint: "history view",
-  };
-  returnRoot.mockResolvedValue(true);
+test("Back is asked for again only with the view it was already pressed in", async () => {
+  state = { ...ready, placeholder: "Do math..." };
+  navigateBack.mockResolvedValue("history view");
   const rejected = buildRaycastHandler(200)("calculator");
   rejected.catch(() => {});
+  await advanceTimersByTimeAsync(50);
+  // The view draws again without leaving: the addon is told which view Back was pressed in,
+  // and does not press it a second time.
+  change();
   await runAllTimersAsync();
   await expect(rejected).rejects.toThrow("within 200ms");
-  expect(returnRoot).toHaveBeenCalledOnce();
+  expect(navigateBack).toHaveBeenNthCalledWith(1, undefined, expect.any(Number));
+  expect(navigateBack).toHaveBeenNthCalledWith(2, "history view", expect.any(Number));
   expect(setSearch).not.toHaveBeenCalled();
 });
