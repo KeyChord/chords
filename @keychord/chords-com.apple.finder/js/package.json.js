@@ -1,7 +1,7 @@
 // package.json
 var name = "@keychord/chords-com.apple.finder";
 var displayName = "Finder Chords";
-var version = "0.0.2";
+var version = "0.0.3";
 var description = "Chords for Finder, GNOME Files, and Windows File Explorer.";
 var categories = ["macOS"];
 var repository = {

@@ -16,6 +16,9 @@ for directories, `f` for files, `a` for view modes, `s` for sorting, `c` for
 cleanup, and `t` for toggles and emptying the Trash. Most of them send Finder's own
 keyboard shortcuts.
 
+Folders under `gd` take a third key: `gdl` Downloads, `gdt` Desktop, `gdc`
+Documents, `gdv` `~/Developer`, and `gdb` Dropbox. `gd` alone does nothing.
+
 ## Linux X11 and Windows
 
 With Chord 0.3.4 or later, `/f` opens the platform file manager. Linux requires GNOME

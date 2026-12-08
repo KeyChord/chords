@@ -6,9 +6,11 @@ file = '@keychord/chords-menu/js/menu.js'
 [chords]
 '?g' = { name = 'Goto' }
 'gr' = { name = 'Goto Recents', '@input:menu' = ['BY_PATH', ['Go', 'Recents']] }
-'gd' = { name = 'Goto Downloads', '@input:menu' = ['BY_PATH', ['Go', 'Downloads']] }
-'gdo' = { name = 'Goto Documents', '@input:menu' = ['BY_PATH', ['Go', 'Documents']] }
-'gde' = { name = 'Goto Desktop', shortcut = 'cmd+shift+d' }
+'gdl' = { name = 'Goto Downloads', '@input:menu' = ['BY_PATH', ['Go', 'Downloads']] }
+'gdc' = { name = 'Goto Documents', '@input:menu' = ['BY_PATH', ['Go', 'Documents']] }
+'gdt' = { name = 'Goto Desktop', shortcut = 'cmd+shift+d' }
+'gdv' = { name = 'Goto Developer', shell = 'open -b com.apple.finder "$HOME/Developer"' }
+'gdb' = { name = 'Goto Dropbox', shell = 'd="$HOME/Library/CloudStorage/Dropbox"; [ -d "$d" ] || d="$HOME/Dropbox"; open -b com.apple.finder "$d"' }
 'gh' = { name = 'Goto Home', shortcut = 'cmd+shift+h' }
 'gc' = { name = 'Goto Computer', shortcut = 'cmd+shift+c' }
 'gad' = { name = 'Goto AirDrop', shortcut = 'cmd+shift+r' }

@@ -15,9 +15,11 @@ import {
 const finder = "com.apple.finder";
 const locations = {
   gr: /Recents/i,
-  gd: /Downloads/i,
-  gdo: /Documents/i,
-  gde: /Desktop/i,
+  gdl: /Downloads/i,
+  gdc: /Documents/i,
+  gdt: /Desktop/i,
+  gdv: /Developer/i,
+  gdb: /Dropbox/i,
   gh: new RegExp(`^${homedir().split("/").at(-1)}$`, "i"),
   gc: /Mac|Computer/i,
   gad: /AirDrop/i,
@@ -102,6 +104,9 @@ test.skipIf(!macOSUITestsEnabled)(
         const name = "Chordtest item.txt";
         const file = join(directory, name);
         const found: Error[] = [];
+        for (const folder of ["Developer", "Dropbox"]) {
+          await mkdir(join(homedir(), folder), { recursive: true });
+        }
         const folderTitle = directory.split("/").at(-1);
         const windows = (depth = 0) => probe.windows(finder, depth);
         const items = async (depth = 7) =>
