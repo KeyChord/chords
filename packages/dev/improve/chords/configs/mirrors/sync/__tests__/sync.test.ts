@@ -161,13 +161,47 @@ test("a source commit that leaves a package unchanged keeps its mirror commit", 
   expect(show("show", "main:feature.txt")).toBe("changed content");
 });
 
+test("release branches reuse main's mirror commit and never move tags", async () => {
+  const { addon, remote, git, env, request } = fixture();
+  await syncMirrors(env, request);
+  const show = (...args: string[]) => git("git", ["--git-dir", remote, ...args]).stdout;
+  const main = show("rev-parse", "main");
+  const tag = show("rev-parse", "v1.2.3");
+
+  // Promoting main unchanged: Chord must see the same commit it installed from main.
+  request.mockClear();
+  await syncMirrors({ ...env, SYNC_BRANCH: "production" }, request);
+  expect(show("rev-parse", "production")).toBe(main);
+  const patch = request.mock.calls.find(([, init]) => init?.method === "PATCH");
+  expect(JSON.parse(String(patch?.[1]?.body))).not.toHaveProperty("default_branch");
+
+  // staging gets new contents of its own; main and production stay where they are.
+  writeFileSync(join(addon, "feature.txt"), "pre-release");
+  git("git", ["commit", "-am", "Pre-release", "--quiet"]);
+  git("git", ["tag", "new-package-js-v2.0.0"]);
+  await syncMirrors({ ...env, SYNC_BRANCH: "staging" }, request);
+  expect(show("show", "staging:feature.txt")).toBe("pre-release");
+  expect(show("rev-parse", "main")).toBe(main);
+  expect(show("rev-parse", "production")).toBe(main);
+  expect(show("tag")).toBe("v1.2.3");
+  expect(show("rev-parse", "v1.2.3")).toBe(tag);
+
+  // Syncing staging again keeps its commit.
+  const staging = show("rev-parse", "staging");
+  await syncMirrors({ ...env, SYNC_BRANCH: "staging" }, request);
+  expect(show("rev-parse", "staging")).toBe(staging);
+});
+
 test("missing credentials or a non-main ref fail before any remote access", async () => {
   const { env, request } = fixture();
   await expect(syncMirrors({ ...env, API_TOKEN_GITHUB: "" }, request)).rejects.toThrow(
     "API_TOKEN_GITHUB must be set in CI",
   );
   await expect(syncMirrors({ ...env, GITHUB_REF: "refs/heads/feature" }, request)).rejects.toThrow(
-    "Mirrors can only be synced from refs/heads/main",
+    "Mirrors can only be synced from refs/heads/main, staging or production",
+  );
+  await expect(syncMirrors({ ...env, SYNC_BRANCH: "feature" }, request)).rejects.toThrow(
+    "Mirrors can only be synced from refs/heads/main, staging or production",
   );
   expect(request).not.toHaveBeenCalled();
 });

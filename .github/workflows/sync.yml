@@ -6,6 +6,8 @@ name: Sync
   push:
     branches:
       - main
+      - staging
+      - production
   workflow_dispatch: {}
   schedule:
     - cron: 17 * * * *
@@ -16,13 +18,18 @@ concurrency:
   cancel-in-progress: false
 jobs:
   sync-to-mirrors:
-    if: ${{ github.repository == 'KeyChord/chords' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.repository == 'KeyChord/chords' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      matrix:
+        branch: ${{ fromJSON(github.event_name == 'push' && format('["{0}"]', github.ref_name) || '["main","staging","production"]') }}
+      max-parallel: 1
+      fail-fast: false
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ matrix.branch }}
           fetch-depth: 0
           persist-credentials: false
       - uses: voidzero-dev/setup-vp@v1
@@ -35,4 +42,5 @@ jobs:
         env:
           BUILD_BASE: ${{ github.workspace }}/@keychord
           GITHUB_SHA: HEAD
+          SYNC_BRANCH: ${{ matrix.branch }}
           API_TOKEN_GITHUB: ${{ secrets.ORG_KEYCHORD_BOT_PAT }}

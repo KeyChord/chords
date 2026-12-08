@@ -238,18 +238,35 @@ every package has a mirror at the moment; install those through the monorepo (se
 [Installing packages](#installing-packages)).
 
 `KeyChord/chords` is the source of truth. The Sync workflow force-replaces each
-mirror's `main` with an independent snapshot of the committed package directory;
+mirror's `main`, `staging` and `production` with an independent snapshot of the same
+branch here of the committed package directory;
 mirror-only commits and files are discarded. Uncommitted files, local build
 outputs and `node_modules` never enter a snapshot. Committed executable modes
 and symlinks are preserved. Replaying the same source produces the same commit.
 Tags on the source commit named `<name>-js-v<version>` are force-synced as
-`v<version>` even on a repeat run. Older mirror release tags are retained.
+`v<version>` even on a repeat run, from `main` only. Older mirror release tags are retained.
+
+### Releasing packages
+
+`main` is development. Chord installs a package from its mirror's `production` branch,
+or from `staging` for repos the user switched to pre-releases in Settings, and checks
+for new releases at launch and every hour (Chord after 0.4.2). To release, promote
+`main` the same way Chord does:
+
+```sh
+jj bookmark set staging -r main@origin && jj git push -b staging      # pre-release
+jj bookmark set production -r staging@origin && jj git push -b production
+```
+
+A mirror's branch moves only when its package's files changed, and a branch whose
+contents match the mirror's `main` takes `main`'s commit, so Chord reinstalls only
+packages that changed.
 
 Mirrors are read-only distribution repositories: contribute changes here.
 The workflow sets their description and homepage to point here and disables
-issues, projects, discussions and wikis. It runs on every push to `main`, hourly
-to repair drift, and through manual dispatch. Runs are serialized and always
-check out the latest `main`. There is no sync from a mirror back into this repo.
+issues, projects, discussions and wikis. It runs on every push to `main`, `staging`
+or `production` for that branch, and hourly and through manual dispatch for all three.
+Runs are serialized and always check out the branch's latest commit. There is no sync from a mirror back into this repo.
 
 The existing `ORG_KEYCHORD_BOT_PAT` Actions secret must have permission to create
 public repositories in the KeyChord organization, push (including force pushes)
@@ -269,7 +286,7 @@ Mirror tooling lives in two private workspace packages under
   local snapshots without contacting GitHub or changing package directories:
 
   ```sh
-  env -u CI BUILD_BASE="$PWD/@keychord" GITHUB_REF=refs/heads/main GITHUB_SHA=HEAD vp run mirrors:sync
+  env -u CI BUILD_BASE="$PWD/@keychord" SYNC_BRANCH=main GITHUB_SHA=HEAD vp run mirrors:sync
   ```
 
 The workflow is authored in

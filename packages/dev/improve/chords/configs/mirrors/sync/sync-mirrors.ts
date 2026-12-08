@@ -4,6 +4,8 @@ import { isAbsolute, join, relative, resolve } from "node:path";
 import { execaSync } from "@chord/com.npmjs.execa";
 import { listMirrors } from "@chord/dev.improve.chords.configs.mirrors.list";
 
+export const MIRRORED_BRANCHES = ["main", "staging", "production"];
+
 // Node also runs this CLI in GitHub Actions, so keep the Node filesystem APIs.
 export async function syncMirrors(
   env: NodeJS.ProcessEnv = process.env,
@@ -12,8 +14,12 @@ export async function syncMirrors(
   if (!env.BUILD_BASE) throw new Error("BUILD_BASE must be set");
   const base = resolve(env.BUILD_BASE);
   if (!statSync(base).isDirectory()) throw new Error(`${base} is not a directory`);
-  if (env.GITHUB_REF !== "refs/heads/main") {
-    throw new Error("Mirrors can only be synced from refs/heads/main");
+  // main is development; staging and production are pre-releases and releases, which Chord
+  // installs from the same branch of each mirror. SOURCE_DIR must be checked out at it.
+  const ref = env.SYNC_BRANCH ? `refs/heads/${env.SYNC_BRANCH}` : env.GITHUB_REF;
+  const branch = ref?.replace(/^refs\/heads\//, "");
+  if (!branch || !MIRRORED_BRANCHES.includes(branch) || ref !== `refs/heads/${branch}`) {
+    throw new Error("Mirrors can only be synced from refs/heads/main, staging or production");
   }
   if (env.CI && !env.API_TOKEN_GITHUB) throw new Error("API_TOKEN_GITHUB must be set in CI");
 
@@ -34,7 +40,11 @@ export async function syncMirrors(
   const author = sourceGit("git", ["show", "-s", "--format=%an <%ae>", sha]).stdout;
   const authorDate = sourceGit("git", ["show", "-s", "--format=%aI", sha]).stdout;
   const commitDate = sourceGit("git", ["show", "-s", "--format=%cI", sha]).stdout;
-  const tags = sourceGit("git", ["tag", "--points-at", sha]).stdout.split("\n").filter(Boolean);
+  // Release tags come from main only, so syncing another branch never moves one.
+  const tags =
+    branch === "main"
+      ? sourceGit("git", ["tag", "--points-at", sha]).stdout.split("\n").filter(Boolean)
+      : [];
   // Exclude run IDs and wall-clock time so replaying the same source is idempotent.
   const commitMessage = `${message}\n\nSource: https://github.com/KeyChord/chords/commit/${sha}`;
   const gitEnv: NodeJS.ProcessEnv = {
@@ -107,28 +117,44 @@ export async function syncMirrors(
         if ((await api(repo)).status === 404) {
           await api("/orgs/KeyChord/repos", "POST", { name, private: false, ...settings });
         }
-        // A package this source commit didn't change keeps its mirror commit. Chord offers an
-        // installed package an update when its mirror's commit changes, so a new commit must
-        // always mean new contents. A release tag still needs a commit to point at.
-        let unchanged = false;
+        // A package this source commit didn't change keeps its mirror commit. Chord installs a
+        // package's release whenever its mirror's branch moves, so a new commit must always
+        // mean new contents. A branch that would get the same contents as the mirror's main
+        // takes main's commit, so promoting a package doesn't make Chord reinstall it. A
+        // release tag still needs a commit to point at.
+        let reused: string | undefined;
         if (tagRefs.length === 0) {
-          const fetched = git("git", ["fetch", "--depth=1", url, "refs/heads/main"], {
-            reject: false,
-          });
-          unchanged =
-            fetched.exitCode === 0 &&
-            git("git", ["rev-parse", "FETCH_HEAD^{tree}"]).stdout ===
-              git("git", ["rev-parse", "HEAD^{tree}"]).stdout;
+          for (const candidate of new Set([branch, "main"])) {
+            const fetched = git("git", ["fetch", "--depth=1", url, `refs/heads/${candidate}`], {
+              reject: false,
+            });
+            if (
+              fetched.exitCode === 0 &&
+              git("git", ["rev-parse", "FETCH_HEAD^{tree}"]).stdout ===
+                git("git", ["rev-parse", "HEAD^{tree}"]).stdout
+            ) {
+              reused = candidate;
+              mirrorCommit = git("git", ["rev-parse", "FETCH_HEAD"]).stdout;
+              break;
+            }
+          }
         }
-        if (unchanged) {
-          mirrorCommit = git("git", ["rev-parse", "FETCH_HEAD"]).stdout;
+        if (reused === branch) {
           console.log(`Unchanged ${name}; keeping its mirror commit`);
+        } else if (mirrorCommit) {
+          console.log(`Unchanged ${name}; moving ${branch} to its main commit`);
+          git("git", ["push", "--force", url, `${mirrorCommit}:refs/heads/${branch}`]);
         } else {
           // The mirror is never a parent. Force replaces divergent or unrelated history.
-          git("git", ["push", "--force", url, "refs/heads/main:refs/heads/main", ...tagRefs]);
+          git("git", ["push", "--force", url, `refs/heads/main:refs/heads/${branch}`, ...tagRefs]);
         }
-        // An empty repository cannot select main as its default until after the push.
-        await api(repo, "PATCH", { ...settings, default_branch: "main" });
+        // An empty repository cannot select main as its default until after the push, and a
+        // mirror first synced from another branch has no main yet.
+        await api(
+          repo,
+          "PATCH",
+          branch === "main" ? { ...settings, default_branch: "main" } : settings,
+        );
         // Chord's Browse page links to a GitHub search for this topic. Like the settings
         // above, the mirror's topics are managed here and replaced on every sync.
         if (name.startsWith("chords-")) {
