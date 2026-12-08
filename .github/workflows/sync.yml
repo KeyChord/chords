@@ -5,7 +5,7 @@ name: Sync
 'on':
   push:
     branches:
-      - main
+      - trunk
       - staging
       - production
   workflow_dispatch: {}
@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        branch: ${{ fromJSON(github.event_name == 'push' && format('["{0}"]', github.ref_name) || '["main","staging","production"]') }}
+        branch: ${{ fromJSON(github.event_name == 'push' && format('["{0}"]', github.ref_name) || '["trunk","staging","production"]') }}
       max-parallel: 1
       fail-fast: false
     steps:

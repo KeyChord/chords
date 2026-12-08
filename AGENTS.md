@@ -45,7 +45,7 @@ Edit the TypeScript source and run `vp run workflows:build`; never hand-edit the
 generated YAML. `vp install` also regenerates it.
 
 This shared checkout uses colocated Jujutsu (`.jj/` alongside `.git/`), following
-Haniverse's workflow with `main` as the integration bookmark. Use `jj` for version
+Haniverse's workflow with `trunk` as the integration bookmark. Use `jj` for version
 control changes; read-only Git commands are also supported.
 
 - Repository aliases are defined in `.jj.toml`; see `readme.md` for installation.
@@ -55,7 +55,7 @@ control changes; read-only Git commands are also supported.
   stash, clean, abandon, split, squash, or move the working-copy commit to isolate
   your edits. Coordinate before running `jj pull` or rebasing shared work.
 - `jj describe -m "..."` records a message for the current working copy, including
-  all in-progress edits. `jj push` advances `main` to the latest described,
+  all in-progress edits. `jj push` advances `trunk` to the latest described,
   non-empty commit and pushes it to `origin` without moving the working copy.
   Review the included changes before describing or pushing shared work.
 - Jujutsu does not run Git hooks. Run the required Vite+ checks before pushing.

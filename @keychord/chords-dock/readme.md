@@ -33,11 +33,11 @@ subsequent app activations update the recent-app order. Repeated chord switches
 retain a stable cycle so every app remains reachable. Background helpers are skipped.
 
 Window commands (including `;bwh`, `;bwm` and `;bwq`) live in `@keychord/chords-menu` and
-[`@keychord/chords-windows`](https://github.com/KeyChord/chords/tree/main/@keychord/chords-windows),
+[`@keychord/chords-windows`](https://github.com/KeyChord/chords/tree/trunk/@keychord/chords-windows),
 monitor focusing in
-[`@keychord/chords-monitors`](https://github.com/KeyChord/chords/tree/main/@keychord/chords-monitors),
+[`@keychord/chords-monitors`](https://github.com/KeyChord/chords/tree/trunk/@keychord/chords-monitors),
 and Space navigation in
-[`@keychord/chords-spaces`](https://github.com/KeyChord/chords/tree/main/@keychord/chords-spaces).
+[`@keychord/chords-spaces`](https://github.com/KeyChord/chords/tree/trunk/@keychord/chords-spaces).
 
 ## Linux X11 and Windows
 

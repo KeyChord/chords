@@ -164,15 +164,15 @@ exported by [`@keychord/chordtest`](./@keychord/chordtest/readme.md).
 ### Version control
 
 This repository uses colocated Jujutsu (`jj`) and Git, following Haniverse's
-workflow with `main` as the integration branch. The checked-in `.jj.toml` provides
-repository-specific aliases, overriding any global aliases that target `trunk`.
+workflow with `trunk` as the integration branch. The checked-in `.jj.toml` provides
+repository-specific aliases.
 
 To enable the same setup in a fresh Git checkout:
 
 ```sh
 jj --config-file .jj.toml git init --colocate
 cp .jj.toml "$(jj config path --repo)"
-jj bookmark track main --remote origin
+jj bookmark track trunk --remote origin
 ```
 
 The config allows new files up to 10 MB, matching Haniverse and accommodating the
@@ -185,15 +185,15 @@ jj --no-pager diff --git
 jj --no-pager log
 jj gf                              # fetch without rebasing
 jj describe -m "Describe the change"
-jj push                            # advance main and push to origin
+jj push                            # advance trunk and push to origin
 ```
 
 `jj push` selects the latest described, non-empty commit in the current working
 copy's ancestry and leaves working files in place. It forwards arguments to
 `jj git push`; `jj push --dry-run` previews the remote update but still advances
-the local `main` bookmark.
+the local `trunk` bookmark.
 
-`jj pull` fetches `origin`, resets the local `main` bookmark to `main@origin`, and
+`jj pull` fetches `origin`, resets the local `trunk` bookmark to `trunk@origin`, and
 rebases current work onto it. Coordinate before running it in a shared checkout.
 Describing and pushing the current working copy includes all edits in that
 revision, so review them first. Jujutsu does not run Git hooks; run `vp check` and
@@ -238,33 +238,33 @@ every package has a mirror at the moment; install those through the monorepo (se
 [Installing packages](#installing-packages)).
 
 `KeyChord/chords` is the source of truth. The Sync workflow force-replaces each
-mirror's `main`, `staging` and `production` with an independent snapshot of the same
+mirror's `trunk`, `staging` and `production` with an independent snapshot of the same
 branch here of the committed package directory;
 mirror-only commits and files are discarded. Uncommitted files, local build
 outputs and `node_modules` never enter a snapshot. Committed executable modes
 and symlinks are preserved. Replaying the same source produces the same commit.
 Tags on the source commit named `<name>-js-v<version>` are force-synced as
-`v<version>` even on a repeat run, from `main` only. Older mirror release tags are retained.
+`v<version>` even on a repeat run, from `trunk` only. Older mirror release tags are retained.
 
 ### Releasing packages
 
-`main` is development. Chord installs a package from its mirror's `production` branch,
+`trunk` is development. Chord installs a package from its mirror's `production` branch,
 or from `staging` for repos the user switched to pre-releases in Settings, and checks
 for new releases at launch and every hour (Chord after 0.4.2). To release, promote
-`main` the same way Chord does:
+`trunk` the same way Chord does:
 
 ```sh
-jj bookmark set staging -r main@origin && jj git push -b staging      # pre-release
+jj bookmark set staging -r trunk@origin && jj git push -b staging      # pre-release
 jj bookmark set production -r staging@origin && jj git push -b production
 ```
 
 A mirror's branch moves only when its package's files changed, and a branch whose
-contents match the mirror's `main` takes `main`'s commit, so Chord reinstalls only
+contents match the mirror's `trunk` takes `trunk`'s commit, so Chord reinstalls only
 packages that changed.
 
 Mirrors are read-only distribution repositories: contribute changes here.
 The workflow sets their description and homepage to point here and disables
-issues, projects, discussions and wikis. It runs on every push to `main`, `staging`
+issues, projects, discussions and wikis. It runs on every push to `trunk`, `staging`
 or `production` for that branch, and hourly and through manual dispatch for all three.
 Runs are serialized and always check out the branch's latest commit. There is no sync from a mirror back into this repo.
 

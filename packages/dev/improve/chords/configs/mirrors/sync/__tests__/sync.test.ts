@@ -29,13 +29,13 @@ function fixture(name = "new-package") {
     GIT_CONFIG_VALUE_0: "https://github.com/KeyChord/",
     API_TOKEN_GITHUB: "test-token",
     GITHUB_SHA: "HEAD",
-    GITHUB_REF: "refs/heads/main",
+    GITHUB_REF: "refs/heads/trunk",
     BUILD_BASE: base,
     SOURCE_DIR: source,
     CI: "1",
   };
   const git = execaSync({ cwd: source, env });
-  git("git", ["init", "-b", "main"]);
+  git("git", ["init", "-b", "trunk"]);
   // No repository.url: adding the directory must be sufficient.
   writeFileSync(join(addon, "package.json"), JSON.stringify({ name: `@keychord/${name}` }));
   writeFileSync(join(addon, "feature.txt"), "committed content");
@@ -52,7 +52,7 @@ function fixture(name = "new-package") {
     }
     if (init?.method === "POST") {
       expect(path).toBe("/orgs/KeyChord/repos");
-      git("git", ["init", "--bare", "-b", "main", remote]);
+      git("git", ["init", "--bare", "-b", "trunk", remote]);
     }
     return new Response("{}", { status: 200 });
   });
@@ -69,15 +69,15 @@ test.each([false, true])("automatically provisions mirrors only in CI (%s)", asy
     return;
   }
   const show = (...args: string[]) => git("git", ["--git-dir", remote, ...args]).stdout;
-  expect(show("show", "main:feature.txt")).toBe("committed content");
-  expect(show("show", "-s", "--format=%an <%ae>|%cn <%ce>", "main")).toBe(
+  expect(show("show", "trunk:feature.txt")).toBe("committed content");
+  expect(show("show", "-s", "--format=%an <%ae>|%cn <%ce>", "trunk")).toBe(
     "Test <test@example.com>|improvebot <improvebot@users.noreply.github.com>",
   );
   expect(show("tag")).toBe("v1.2.3");
-  expect(show("rev-parse", "v1.2.3^{}")).toBe(show("rev-parse", "main"));
-  expect(show("ls-tree", "main", "run.sh")).toMatch(/^100755/);
-  expect(show("ls-tree", "main", "linked.txt")).toMatch(/^120000/);
-  expect(show("show", "main:linked.txt")).toBe("feature.txt");
+  expect(show("rev-parse", "v1.2.3^{}")).toBe(show("rev-parse", "trunk"));
+  expect(show("ls-tree", "trunk", "run.sh")).toMatch(/^100755/);
+  expect(show("ls-tree", "trunk", "linked.txt")).toMatch(/^120000/);
+  expect(show("show", "trunk:linked.txt")).toBe("feature.txt");
   const creation = request.mock.calls.find(([, init]) => init?.method === "POST");
   expect(JSON.parse(String(creation?.[1]?.body))).toMatchObject({
     name: "new-package",
@@ -86,7 +86,7 @@ test.each([false, true])("automatically provisions mirrors only in CI (%s)", asy
     has_wiki: false,
   });
   const update = request.mock.calls.find(([, init]) => init?.method === "PATCH");
-  expect(JSON.parse(String(update?.[1]?.body))).toMatchObject({ default_branch: "main" });
+  expect(JSON.parse(String(update?.[1]?.body))).toMatchObject({ default_branch: "trunk" });
 });
 
 test("only chord package mirrors are tagged with the chordpack topic", async () => {
@@ -100,7 +100,7 @@ test("only chord package mirrors are tagged with the chordpack topic", async () 
 test("reruns discard mirror commits and moved tags without incorporating dirty source files", async () => {
   const { root, addon, remote, git, env, request } = fixture();
   await syncMirrors(env, request);
-  const original = git("git", ["--git-dir", remote, "rev-parse", "main"]).stdout;
+  const original = git("git", ["--git-dir", remote, "rev-parse", "trunk"]).stdout;
   const tag = git("git", ["--git-dir", remote, "rev-parse", "v1.2.3"]).stdout;
   const clone = join(root, "mirror-clone");
   git("git", ["clone", remote, clone]);
@@ -109,17 +109,17 @@ test("reruns discard mirror commits and moved tags without incorporating dirty s
   git("git", ["-C", clone, "add", "."]);
   git("git", ["-C", clone, "commit", "-m", "Must be overwritten"]);
   git("git", ["-C", clone, "tag", "--force", "v1.2.3"]);
-  git("git", ["-C", clone, "push", "--force", "origin", "main", "--tags"]);
+  git("git", ["-C", clone, "push", "--force", "origin", "trunk", "--tags"]);
   writeFileSync(join(addon, "feature.txt"), "uncommitted source edit");
   writeFileSync(join(addon, "untracked.txt"), "untracked file");
   request.mockClear();
   await syncMirrors(env, request);
   const show = (...args: string[]) => git("git", ["--git-dir", remote, ...args]).stdout;
-  expect(show("rev-parse", "main")).toBe(original);
+  expect(show("rev-parse", "trunk")).toBe(original);
   expect(show("rev-parse", "v1.2.3")).toBe(tag);
-  expect(show("rev-list", "--count", "main")).toBe("1");
-  expect(show("ls-tree", "--name-only", "main")).not.toMatch(/extra|untracked/);
-  expect(show("show", "main:feature.txt")).toBe("committed content");
+  expect(show("rev-list", "--count", "trunk")).toBe("1");
+  expect(show("ls-tree", "--name-only", "trunk")).not.toMatch(/extra|untracked/);
+  expect(show("show", "trunk:feature.txt")).toBe("committed content");
   expect(request.mock.calls.map(([, init]) => init?.method)).toEqual(["GET", "PATCH"]);
 
   // Source deletions and additions also replace the entire previous mirror tree.
@@ -133,15 +133,15 @@ test("reruns discard mirror commits and moved tags without incorporating dirty s
   git("git", ["add", "@keychord/new-package/replacement.txt"]);
   git("git", ["commit", "-m", "Replace feature"]);
   await syncMirrors(env, request);
-  expect(show("ls-tree", "--name-only", "main")).not.toMatch(/feature|linked|extra|untracked/);
-  expect(show("show", "main:replacement.txt")).toBe("new source content");
+  expect(show("ls-tree", "--name-only", "trunk")).not.toMatch(/feature|linked|extra|untracked/);
+  expect(show("show", "trunk:replacement.txt")).toBe("new source content");
 });
 
 test("a source commit that leaves a package unchanged keeps its mirror commit", async () => {
   const { root, addon, remote, git, env, request } = fixture();
   await syncMirrors(env, request);
   const show = (...args: string[]) => git("git", ["--git-dir", remote, ...args]).stdout;
-  const first = show("rev-parse", "main");
+  const first = show("rev-parse", "trunk");
 
   // A change elsewhere in the monorepo: Chord must not see this mirror as updated.
   writeFileSync(join(root, "source", "readme.md"), "elsewhere");
@@ -150,39 +150,39 @@ test("a source commit that leaves a package unchanged keeps its mirror commit", 
   const log = spyOn(console, "log");
   onTestFinished(() => log.mockRestore());
   await syncMirrors(env, request);
-  expect(show("rev-parse", "main")).toBe(first);
+  expect(show("rev-parse", "trunk")).toBe(first);
   expect(log.mock.calls.flat()).toContain("Unchanged new-package; keeping its mirror commit");
   expect(log.mock.calls.flat()).toContain(`Completed new-package: ${first}`);
 
   writeFileSync(join(addon, "feature.txt"), "changed content");
   git("git", ["commit", "-am", "Change the package"]);
   await syncMirrors(env, request);
-  expect(show("rev-parse", "main")).not.toBe(first);
-  expect(show("show", "main:feature.txt")).toBe("changed content");
+  expect(show("rev-parse", "trunk")).not.toBe(first);
+  expect(show("show", "trunk:feature.txt")).toBe("changed content");
 });
 
-test("release branches reuse main's mirror commit and never move tags", async () => {
+test("release branches reuse trunk's mirror commit and never move tags", async () => {
   const { addon, remote, git, env, request } = fixture();
   await syncMirrors(env, request);
   const show = (...args: string[]) => git("git", ["--git-dir", remote, ...args]).stdout;
-  const main = show("rev-parse", "main");
+  const trunk = show("rev-parse", "trunk");
   const tag = show("rev-parse", "v1.2.3");
 
-  // Promoting main unchanged: Chord must see the same commit it installed from main.
+  // Promoting trunk unchanged: Chord must see the same commit it installed from trunk.
   request.mockClear();
   await syncMirrors({ ...env, SYNC_BRANCH: "production" }, request);
-  expect(show("rev-parse", "production")).toBe(main);
+  expect(show("rev-parse", "production")).toBe(trunk);
   const patch = request.mock.calls.find(([, init]) => init?.method === "PATCH");
   expect(JSON.parse(String(patch?.[1]?.body))).not.toHaveProperty("default_branch");
 
-  // staging gets new contents of its own; main and production stay where they are.
+  // staging gets new contents of its own; trunk and production stay where they are.
   writeFileSync(join(addon, "feature.txt"), "pre-release");
   git("git", ["commit", "-am", "Pre-release", "--quiet"]);
   git("git", ["tag", "new-package-js-v2.0.0"]);
   await syncMirrors({ ...env, SYNC_BRANCH: "staging" }, request);
   expect(show("show", "staging:feature.txt")).toBe("pre-release");
-  expect(show("rev-parse", "main")).toBe(main);
-  expect(show("rev-parse", "production")).toBe(main);
+  expect(show("rev-parse", "trunk")).toBe(trunk);
+  expect(show("rev-parse", "production")).toBe(trunk);
   expect(show("tag")).toBe("v1.2.3");
   expect(show("rev-parse", "v1.2.3")).toBe(tag);
 
@@ -192,16 +192,16 @@ test("release branches reuse main's mirror commit and never move tags", async ()
   expect(show("rev-parse", "staging")).toBe(staging);
 });
 
-test("missing credentials or a non-main ref fail before any remote access", async () => {
+test("missing credentials or a non-trunk ref fail before any remote access", async () => {
   const { env, request } = fixture();
   await expect(syncMirrors({ ...env, API_TOKEN_GITHUB: "" }, request)).rejects.toThrow(
     "API_TOKEN_GITHUB must be set in CI",
   );
   await expect(syncMirrors({ ...env, GITHUB_REF: "refs/heads/feature" }, request)).rejects.toThrow(
-    "Mirrors can only be synced from refs/heads/main, staging or production",
+    "Mirrors can only be synced from refs/heads/trunk, staging or production",
   );
   await expect(syncMirrors({ ...env, SYNC_BRANCH: "feature" }, request)).rejects.toThrow(
-    "Mirrors can only be synced from refs/heads/main, staging or production",
+    "Mirrors can only be synced from refs/heads/trunk, staging or production",
   );
   expect(request).not.toHaveBeenCalled();
 });

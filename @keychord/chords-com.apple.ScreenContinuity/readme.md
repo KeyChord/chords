@@ -11,7 +11,7 @@ Build with `vp pack`. Run `vp run test` for Bun tests or
 ## Taps and hover
 
 For general clicks in the focused app, use `.` with
-[`@keychord/chords-click`](https://github.com/KeyChord/chords/tree/main/@keychord/chords-click).
+[`@keychord/chords-click`](https://github.com/KeyChord/chords/tree/trunk/@keychord/chords-click).
 Mirroring uses `t` to tap and `h` to hover, followed by x/y coordinate pairs. Each
 axis has 36 positions in the order `0123456789abcdefghijklmnopqrstuvwxyz`: `0` is
 0%, `z` is 100%, and each step is 1/35 of the screen. `t00` taps the top-left; `tzz`
@@ -59,7 +59,7 @@ continue to target the mirrored phone's screen.
 The complete sequence is validated before clicking. The shared click runner waits
 500 ms between coordinate pairs, keeping drags held during the pause and allowing time for
 transitions. Single taps and the final action add no delay. This fixed pause
-cannot detect animation completion; see the [click timing rationale](https://github.com/KeyChord/chords/tree/main/@keychord/chords-click#behavior).
+cannot detect animation completion; see the [click timing rationale](https://github.com/KeyChord/chords/tree/trunk/@keychord/chords-click#behavior).
 iPhone Mirroring must already be connected, and Chord needs Accessibility permission. The
 handler moves the Mac pointer to each tap for visibility, then clicks the phone window directly
 in the background without changing the foreground app or clicking through the pointer.

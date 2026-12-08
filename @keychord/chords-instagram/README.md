@@ -80,7 +80,7 @@ Build in this package with `vp pack`. From the monorepo root, run `vp fmt @keych
 
 The tests cover every TOML binding, the serialized page payload, navigation and dialogs, page isolation, ordered commands, protocol errors, socket timeouts, and Brave's automatic relaunch lifecycle.
 
-The recorded Notes control walkthrough is [instagram-controls-20261012.yaml](https://github.com/KeyChord/chords/blob/main/.argent/flows/instagram-controls-20261012.yaml). From the monorepo root, replay it with:
+The recorded Notes control walkthrough is [instagram-controls-20261012.yaml](https://github.com/KeyChord/chords/blob/trunk/.argent/flows/instagram-controls-20261012.yaml). From the monorepo root, replay it with:
 
 ```sh
 argent flow run instagram-controls-20261012 --device chromium-cdp-9222

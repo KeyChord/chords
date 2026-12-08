@@ -30,5 +30,5 @@ when there is no monitor in that direction.
   still moves to the selected display and Chord reports the focus failure.
 
 Monitor resolution commands (`;md<width>x<height>`) are provided by
-[`@keychord/chords-betterdisplay`](https://github.com/KeyChord/chords/tree/main/@keychord/chords-betterdisplay), including
+[`@keychord/chords-betterdisplay`](https://github.com/KeyChord/chords/tree/trunk/@keychord/chords-betterdisplay), including
 custom desktop sizes through BetterDisplay virtual-screen mirroring.

@@ -1,9 +1,9 @@
 #:schema https://docs.jj-vcs.dev/latest/config-schema.json
-# Haniverse's workflow adapted to this repository's main branch.
+# Haniverse's workflow adapted to this repository's trunk branch.
 # Install with: cp .jj.toml "$(jj config path --repo)"
 
 [revset-aliases]
-"trunk()" = "main@origin"
+"trunk()" = "trunk@origin"
 
 [snapshot]
 # Match Haniverse and allow the committed native addons and generated bundles.
@@ -12,12 +12,12 @@ max-new-file-size = 10000000
 [aliases]
 gf = ["git", "fetch"]
 
-# Fetch and rebase onto main. Coordinate before moving a shared working copy.
+# Fetch and rebase onto trunk. Coordinate before moving a shared working copy.
 pull = ["util", "exec", "--", "bash", "-c", """
 set -eu
 jj git fetch --remote origin
-jj bookmark set main -r main@origin --allow-backwards
-jj rebase -d main
+jj bookmark set trunk -r trunk@origin --allow-backwards
+jj rebase -d trunk
 """, "bash"]
 
 # Push the latest described, non-empty work without moving the working copy.
@@ -35,8 +35,8 @@ if [ -z "$target" ]; then
   echo "error: nothing to push (no described, non-empty commit on this branch)" >&2
   exit 1
 fi
-jj bookmark move main --to "$target"
-exec jj git push --remote origin -b main "$@"
+jj bookmark move trunk --to "$target"
+exec jj git push --remote origin -b trunk "$@"
 """,
   "bash",
 ]

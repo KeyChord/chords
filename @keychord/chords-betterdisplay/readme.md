@@ -5,7 +5,7 @@
 
 Set the resolution of the display containing the pointer with
 [BetterDisplay](https://betterdisplay.pro/). This package owns `;md`;
-[`chords-monitors`](https://github.com/KeyChord/chords/tree/main/@keychord/chords-monitors)
+[`chords-monitors`](https://github.com/KeyChord/chords/tree/trunk/@keychord/chords-monitors)
 provides monitor focusing.
 
 To install it, add the `KeyChord/chords` monorepo under Settings → Chords → Chord

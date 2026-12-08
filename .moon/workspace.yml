@@ -16,4 +16,4 @@ projects:
   chords-livesplit: "@keychord/chords-livesplit"
 
 vcs:
-  defaultBranch: main
+  defaultBranch: trunk
