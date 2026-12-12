@@ -1,7 +1,7 @@
 //#region package.json
 var name = "@keychord/chords-rift";
-var version = "0.0.1";
 var displayName = "Rift Chords";
+var version = "0.0.1";
 var description = "Global chords that run commands for the Rift tiling window manager.";
 var categories = ["Window Management"];
 var repository = {
@@ -441,18 +441,18 @@ var chords = { "macos.toml": {
 		},
 		"<>,p": {
 			"name": "Rift: Play (Start)",
-			"shell": "rift-cli service start"
+			"shell": "rift service start"
 		},
 		"<>,h": {
 			"name": "Rift: Halt (Stop)",
-			"shell": "rift-cli service stop"
+			"shell": "rift service stop"
 		}
 	}
 } };
 var package_default = {
 	name,
-	version,
 	displayName,
+	version,
 	description,
 	categories,
 	repository,

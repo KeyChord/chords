@@ -61,7 +61,7 @@ test("every chord runs only rift-cli commands, or the rift handler", () => {
     });
     expect(binding.name?.trim()).toBeTruthy();
     for (const command of commands(binding.shell!)) {
-      expect(command).toMatch(/^rift-cli (?:execute [a-z-]+ [^;&|`$<>]*|service (?:start|stop))$/);
+      expect(command).toMatch(/^(?:rift-cli execute [a-z-]+ [^;&|`$<>]*|rift service (?:start|stop))$/);
     }
   }
 });
@@ -81,8 +81,8 @@ test("master-side layouts set the side before switching to master/stack", () => 
 test("Rift Config chords reload config and start or stop the service", () => {
   expect(definition.chords["?<>,"].name).toBe("Rift Config");
   expect(definition.chords["<>,r"].shell).toBe("rift-cli execute config reload");
-  expect(definition.chords["<>,p"].shell).toBe("rift-cli service start");
-  expect(definition.chords["<>,h"].shell).toBe("rift-cli service stop");
+  expect(definition.chords["<>,p"].shell).toBe("rift service start");
+  expect(definition.chords["<>,h"].shell).toBe("rift service stop");
 });
 
 test("hints only name prefixes of real chords", () => {
@@ -144,7 +144,9 @@ test("no chord collides with another package that can be enabled alongside Rift"
 
 // An unregistered Mach service name isolates commands that talk to Rift. Service commands
 // manage launchd directly, so check those with --help to avoid changing the running service.
-test.skipIf(!Bun.which("rift-cli"))(
+// `rift-cli service` would pass that check too, though since Rift 0.8.3 it only prints that
+// the commands moved to `rift`, so the bindings test above requires `rift service`.
+test.skipIf(!Bun.which("rift-cli") || !Bun.which("rift"))(
   "the installed rift-cli accepts every command",
   async () => {
     const service = `dev.keychord.chords-rift.test.${process.pid}.${crypto.randomUUID()}`;
@@ -152,7 +154,7 @@ test.skipIf(!Bun.which("rift-cli"))(
     const runs = [
       ...shells.flatMap(([input, { shell }]) =>
         commands(shell!).map((command) => {
-          const invocation = command.startsWith("rift-cli service ")
+          const invocation = command.startsWith("rift service ")
             ? `${command} --help`
             : command;
           return { input, command, argv: ["/bin/sh", "-c", invocation] };
@@ -186,7 +188,7 @@ test.skipIf(!Bun.which("rift-cli"))(
       }),
     );
     const rejected = results.filter(({ command, code, output }) =>
-      command.startsWith("rift-cli service ")
+      command.startsWith("rift service ")
         ? code !== 0 || !output.includes(`Usage: ${command}`)
         : code !== 1 || !output.includes("Rift's Mach service is not registered"),
     );

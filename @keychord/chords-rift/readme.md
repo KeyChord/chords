@@ -51,7 +51,8 @@ placeholder support: older versions skip every `<>` chord as an invalid key sequ
 | `;r,r`                                    | `config reload`                                                                                                 |
 
 In the **Rift Config** menu, `;r,p` starts Rift's per-user launchd service with
-`rift-cli service start`, and `;r,h` stops it with `rift-cli service stop`.
+`rift service start`, and `;r,h` stops it with `rift service stop`. These use the `rift`
+binary: since Rift 0.8.3, `rift-cli service` only prints that the commands moved, and exits 0.
 
 Workspace digits are Rift's 0-based workspace indexes, the numbers its `rift-cli` and
 `switch_to_workspace = N` key bindings use: `;rf0` focuses the first workspace. Rift's

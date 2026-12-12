@@ -17,7 +17,8 @@ chord = '>=0.3.0'
 file = 'rift.js'
 
 # Most chords run one `rift-cli execute` command. The master-side layouts chain two with `&&`,
-# and `<>m` `<>f` `<>k` `<>t` `<>b` run the `rift` handler. Play and Halt use `rift-cli service`.
+# and `<>m` `<>f` `<>k` `<>t` `<>b` run the `rift` handler. Play and Halt use `rift service`:
+# since Rift 0.8.3, `rift-cli service` only prints that the commands moved, and exits 0.
 [chords]
 '?<>' = { name = "Rift" }
 '<>q' = { name = 'Quit Window', shell = 'rift-cli execute window close' }
@@ -166,5 +167,5 @@ file = 'rift.js'
 # Config
 '?<>,' = { name = 'Rift Config' }
 '<>,r' = { name = 'Rift: Reload', shell = 'rift-cli execute config reload' }
-'<>,p' = { name = 'Rift: Play (Start)', shell = 'rift-cli service start' }
-'<>,h' = { name = 'Rift: Halt (Stop)', shell = 'rift-cli service stop' }
+'<>,p' = { name = 'Rift: Play (Start)', shell = 'rift service start' }
+'<>,h' = { name = 'Rift: Halt (Stop)', shell = 'rift service stop' }
