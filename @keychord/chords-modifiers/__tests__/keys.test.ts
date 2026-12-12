@@ -1,16 +1,20 @@
-import { readFileSync } from "node:fs";
 import { tap } from "chord";
 import { chordPattern, type ChordPlaceholders } from "@keychord/chordtest/patterns";
 import { beforeEach, expect, test } from "bun:test";
 import { mocked } from "@keychord/chordtest/test";
 import buildKeysHandler, { modifierShortcut } from "../src/js/keys";
 
-const source = readFileSync(new URL("../chords/macos.toml", import.meta.url), "utf8");
-const { placeholders } = Bun.TOML.parse(source) as { placeholders: ChordPlaceholders };
-const bindings = Array.from(
-  source.matchAll(/^'([^']+)' = .*'@input:keys' = \['(\$\d+)'\]/gm),
-  ([, pattern, argument]) => ({ pattern: chordPattern(pattern, placeholders), argument }),
-);
+async function readBindings(platform: string) {
+  const source = await Bun.file(new URL(`../chords/${platform}.toml`, import.meta.url)).text();
+  const { placeholders } = Bun.TOML.parse(source) as { placeholders: ChordPlaceholders };
+  const bindings = Array.from(
+    source.matchAll(/^'([^']+)' = .*'@input:keys' = \['(\$\d+)'\]/gm),
+    ([, pattern, argument]) => ({ pattern: chordPattern(pattern, placeholders), argument }),
+  );
+  return { source, placeholders, bindings };
+}
+
+const { source, placeholders, bindings } = await readBindings("macos");
 const letters = ["a", "c", "f", "m", "s"];
 const nativeModifiers = ["alt", "ctrl", "fn", "cmd", "shift"];
 const combinations = Array.from({ length: 31 }, (_, index) => index + 1).flatMap((mask) => {
@@ -23,8 +27,8 @@ const combinations = Array.from({ length: 31 }, (_, index) => index + 1).flatMap
 });
 const regularKeys = "abcdefghijklmnopqrstuvwxyz0123456789`-=[]\\;',./";
 
-function capture(input: string): string {
-  const matches = bindings.flatMap(({ pattern, argument }) => {
+function capture(input: string, platformBindings = bindings): string {
+  const matches = platformBindings.flatMap(({ pattern, argument }) => {
     const match = pattern.exec(input);
     return match ? [match[Number(argument.slice(1))]] : [];
   });
@@ -51,6 +55,29 @@ test("all five modifier entry points capture a key followed by optional modifier
   expect(placeholders).toEqual({ "<>": { name: "Modifier keys prefix", default: "k" } });
   for (const letter of letters) expect(source).toContain(`'?<>${letter}' = `);
 });
+
+test.each(["linux", "windows"])(
+  "%s shares the handler with Alt, Control, Meta, and Shift",
+  async (platform) => {
+    const { source, bindings } = await readBindings(platform);
+    expect(source).toMatch(/\[on\.keys\]\s+file = 'keys\.js'/);
+    expect(bindings.map(({ pattern }) => pattern.source)).toEqual(
+      ["m", "c", "a", "s"].map((entry) => chordPattern(`;k(${entry}.[acms]*)`).source),
+    );
+    const build = buildKeysHandler();
+    for (const { entry, suffix, modifiers } of combinations) {
+      const input = `;k${entry}v${suffix}`;
+      if (entry === "f" || suffix.includes("f")) {
+        expect(bindings.some(({ pattern }) => pattern.test(input))).toBe(false);
+      } else {
+        build(capture(input, bindings));
+        expect(tap).toHaveBeenLastCalledWith(`${modifiers}+v`);
+      }
+    }
+    build(capture(";kcf", bindings));
+    expect(tap).toHaveBeenLastCalledWith("ctrl+f");
+  },
+);
 
 test.each([
   [";kmv", "cmd+v"],
