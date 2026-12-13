@@ -1,5 +1,5 @@
 import { isAbsolute, join } from "node:path";
-// src/js/raycast-windows.ts
+// src/js/handler.windows.ts
 const ROOT_DEEPLINK = "raycast://";
 const RPC_E_CHANGED_MODE = -0x7ffefefa;
 const SW_SHOWNORMAL = 1;

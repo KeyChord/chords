@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import buildRaycastHandler, { raycastDeeplink } from "../src/js/raycast-windows";
+import buildRaycastHandler, { raycastDeeplink } from "../src/js/handler.windows";
 
 test("preserves Raycast command arguments while validating its URL", () => {
   const url =

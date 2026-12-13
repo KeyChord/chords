@@ -4,7 +4,7 @@ name = 'Raycast'
 chord = '>=0.3.4'
 
 [on.raycast]
-file = 'raycast-windows.js'
+file = 'handler.windows.js'
 
 [placeholders]
 "<>" = { name = 'Raycast prefix', default = '/' }

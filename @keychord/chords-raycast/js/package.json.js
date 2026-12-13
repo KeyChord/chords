@@ -129,7 +129,7 @@ var chords = {
 	"windows.toml": {
 		"name": "Raycast",
 		"meta": { "chord": ">=0.3.4" },
-		"on": { "raycast": { "file": "raycast-windows.js" } },
+		"on": { "raycast": { "file": "handler.windows.js" } },
 		"placeholders": { "<>": {
 			"name": "Raycast prefix",
 			"default": "/"

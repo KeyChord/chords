@@ -2,6 +2,10 @@
 
 Prefer Bun APIs over `node:*` in Chord handlers, tests, and Bun scripts. Use `Bun.file` / `Bun.write` for file contents and copies, `Bun.spawn` / `Bun.spawnSync` for subprocesses, and Bun's URL helpers. Keep Node APIs for operations without a Bun equivalent or code that must run under Node, such as Vite+ configuration. Preserve failure handling, timeouts, permissions, and locking semantics.
 
+# Platform-specific files
+
+Use a dot before the platform in TypeScript filenames, such as `handler.windows.ts`. Keep the default implementation in `handler.ts` and reference the matching JavaScript filename in each platform's chord configuration.
+
 # Tests
 
 Chord runs handlers under Bun, so tests do too. Run `vp run test` (each package's
