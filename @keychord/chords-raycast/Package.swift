@@ -21,7 +21,7 @@ let package = Package(
             .product(name: "Algorithms", package: "swift-algorithms"),
             .product(name: "AXorcistRuntime", package: "config"),
             .product(name: "ChordNodeSupport", package: "config"),
-        ]),
+        ], path: "Sources/Raycast"),
     ],
     swiftLanguageModes: [.v6]
 )
