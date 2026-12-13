@@ -1,7 +1,7 @@
 import { isAbsolute, join } from "node:path";
-//#region src/js/raycast-windows.ts
+// src/js/raycast-windows.ts
 const ROOT_DEEPLINK = "raycast://";
-const RPC_E_CHANGED_MODE = -2147417850;
+const RPC_E_CHANGED_MODE = -0x7ffefefa;
 const SW_SHOWNORMAL = 1;
 function raycastDeeplink(value) {
 	if (value === ROOT_DEEPLINK) return value;
@@ -54,5 +54,4 @@ function buildRaycastWindowsHandler() {
 		}
 	};
 }
-//#endregion
 export { buildRaycastWindowsHandler as default, raycastDeeplink };

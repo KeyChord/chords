@@ -1,4 +1,4 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-raycast";
 var displayName = "Raycast Chords";
 var version = "0.0.1";
@@ -164,5 +164,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, imports, name, packageManager, repository, scripts, type, version };

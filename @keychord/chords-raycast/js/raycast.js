@@ -1,13 +1,52 @@
-import { n as __toESM } from "./rolldown-runtime-DXIUcv95.js";
-//#region src/js/utils/native.ts
-let addon;
-const native = async () => (await (addon ??= import("./_keychord-native_raycast-B1d3uR0R.js").then((m) => /* @__PURE__ */ __toESM(m.default, 1)))).default;
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+// \0rolldown/runtime.js
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
+var __copyProps = (to, from, except, desc) => {
+	if (from && typeof from === "object" || typeof from === "function") {
+		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+			desc = __getOwnPropDesc(from, key);
+			__defProp(to, key, {
+				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+				enumerable: !desc || desc.enumerable
+			});
+		}
+	}
+	return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
+	value: mod,
+	enumerable: true
+}) : target, mod));
+var __esmSync = (body, result, error) => (deferred) => {
+	if (error) throw error[0];
+	if (body) {
+		var run = body;
+		body = 0;
+		try {
+			result = run();
+		} catch (e) {
+			error = [e];
+			throw e;
+		} finally {
+			body = void 0;
+		}
+	} else if (deferred && body === 0) throw new TypeError("A deferred module is evaluating");
+	return result;
+};
+// src/js/utils/native.ts
 /** Starts listening for Raycast's changes. Pair with `unwatchRaycast`. */
 async function watchRaycast() {
-	await (await native()).watch();
+	await import__keychord_native_raycast.default.watch();
 }
 async function unwatchRaycast() {
-	await (await native()).unwatch();
+	await import__keychord_native_raycast.default.unwatch();
 }
 /**
 * Resolves `true` when Raycast next changes (its window, focus or text), or `false` once
@@ -15,17 +54,17 @@ async function unwatchRaycast() {
 * between reading the state and waiting.
 */
 async function nextRaycastChange(remainingMs) {
-	return JSON.parse(await (await native()).nextChange(remainingMs));
+	return JSON.parse(await import__keychord_native_raycast.default.nextChange(remainingMs));
 }
 /** Opens Raycast as `open -b` does, without starting a process. */
 async function openRaycast() {
-	await (await native()).open();
+	await import__keychord_native_raycast.default.open();
 }
 async function readRaycastState() {
-	return JSON.parse(await (await native()).readState());
+	return JSON.parse(await import__keychord_native_raycast.default.readState());
 }
 async function setRaycastSearch(query, remainingMs) {
-	await (await native()).setSearch(query, remainingMs);
+	await import__keychord_native_raycast.default.setSearch(query, remainingMs);
 }
 /**
 * Presses Back in a view other than Root Search, unless that view is `previous`, the one
@@ -33,14 +72,27 @@ async function setRaycastSearch(query, remainingMs) {
 * to leave.
 */
 async function navigateRaycastBack(previous, remainingMs) {
-	return await (await native()).navigateBack(previous ?? "", remainingMs) || void 0;
+	return await import__keychord_native_raycast.default.navigateBack(previous ?? "", remainingMs) || void 0;
 }
 /** Sends Return to Raycast while its search field holds `query`. */
 async function activateRaycastSearch(query, remainingMs) {
-	await (await native()).activateSearch(query, remainingMs);
+	await import__keychord_native_raycast.default.activateSearch(query, remainingMs);
 }
-//#endregion
-//#region src/js/raycast.ts
+var import__keychord_native_raycast;
+function init_native() {
+	return (init_native = __esmSync((() => {
+		// src/js/utils/native.ts
+		import__keychord_native_raycast = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((exports, module) => {
+			const nativeRequire = createRequire(import.meta.url);
+			const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/raycast/raycast-1dc357bf8d24.node", import.meta.url).href };
+			const nativeTarget = process.platform + "-" + process.arch;
+			const nativeFile = nativeFiles[nativeTarget];
+			if (!nativeFile) throw new Error("[chord-native] raycast has no addon for " + nativeTarget);
+			module.exports = nativeRequire(fileURLToPath(nativeFile));
+		})))(), 1);
+	})))();
+}
+// src/js/raycast.ts
 const bundleId = "com.raycast.macos";
 function isRaycastInputFocused(state) {
 	return state.bundleId === bundleId && state.focused === true && (state.role === "AXTextField" || state.role === "AXSearchField") && /^Search for apps (?:and|or) commands(?:[.\u2026]|$)/i.test(state.placeholder || state.description || "");
@@ -57,11 +109,11 @@ function commandDeeplink(value) {
 */
 async function raycastState(deadline, ready, meanwhile) {
 	for (;;) {
-		const state = await readRaycastState();
+		const state = await (init_native(true), readRaycastState)();
 		if (performance.now() >= deadline) return void 0;
 		if (ready(state)) return state;
 		await meanwhile?.(state);
-		if (!await nextRaycastChange(deadline - performance.now())) return void 0;
+		if (!await (init_native(true), nextRaycastChange)(deadline - performance.now())) return void 0;
 	}
 }
 /**
@@ -70,13 +122,13 @@ async function raycastState(deadline, ready, meanwhile) {
 * use it.
 */
 async function searchRaycast(query, timeoutMs = 5e3, deadline = performance.now() + timeoutMs, { open = true } = {}) {
-	await watchRaycast();
+	await (init_native(true), watchRaycast)();
 	try {
-		if (open) await openRaycast();
+		if (open) await (init_native(true), openRaycast)();
 		let previousNavigation;
 		const initial = await raycastState(deadline, isRaycastInputFocused, async (state) => {
 			if (!(state.bundleId === bundleId && state.focused === true && (state.role === "AXTextField" || state.role === "AXSearchField"))) return;
-			previousNavigation = await navigateRaycastBack(previousNavigation, deadline - performance.now()) ?? previousNavigation;
+			previousNavigation = await (init_native(true), navigateRaycastBack)(previousNavigation, deadline - performance.now()) ?? previousNavigation;
 		});
 		if (!initial) throw new Error(`Raycast's search input did not receive focus within ${timeoutMs}ms`);
 		if (!query) return;
@@ -86,15 +138,15 @@ async function searchRaycast(query, timeoutMs = 5e3, deadline = performance.now(
 			throw new Error(`Raycast's search input lost focus ${during}`);
 		};
 		if (initial.value === query) {
-			await setRaycastSearch("", deadline - performance.now());
+			await (init_native(true), setRaycastSearch)("", deadline - performance.now());
 			if (!await raycastState(deadline, (state) => searchField(state, "while resetting selection")?.value === "")) throw new Error(`Raycast's previous selection did not reset within ${timeoutMs}ms`);
 		}
-		await setRaycastSearch(query, deadline - performance.now());
+		await (init_native(true), setRaycastSearch)(query, deadline - performance.now());
 		if (!await raycastState(deadline, (state) => searchField(state, "before activation")?.value === query)) throw new Error(`Raycast did not take the query within ${timeoutMs}ms`);
-		await activateRaycastSearch(query, deadline - performance.now());
+		await (init_native(true), activateRaycastSearch)(query, deadline - performance.now());
 		if (!await raycastState(deadline, (state) => state.bundleId !== bundleId || state.windowOpen === false || state.focused === true && !isRaycastInputFocused(state))) throw new Error(`Raycast did not open a result for “${query}” within ${timeoutMs}ms. It drops Return when its search takes longer than 300 ms`);
 	} finally {
-		await unwatchRaycast();
+		await (init_native(true), unwatchRaycast)();
 	}
 }
 /** Prefer official command deeplinks; use Accessibility only for arbitrary root-search queries. */
@@ -133,5 +185,4 @@ function buildRaycastHandler(timeoutMs = 5e3, commands = {}) {
 		return action;
 	};
 }
-//#endregion
 export { buildRaycastHandler as default, isRaycastInputFocused, searchRaycast };

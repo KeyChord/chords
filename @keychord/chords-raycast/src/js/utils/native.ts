@@ -1,3 +1,5 @@
+import native from "./raycast.node";
+
 export type RaycastState = {
   bundleId?: string;
   role?: string;
@@ -9,17 +11,13 @@ export type RaycastState = {
   windowOpen?: boolean;
 };
 
-// Direct command launches need neither a native addon nor Accessibility access.
-let addon: Promise<typeof import("./raycast.node")> | undefined;
-const native = async () => (await (addon ??= import("./raycast.node"))).default;
-
 /** Starts listening for Raycast's changes. Pair with `unwatchRaycast`. */
 export async function watchRaycast(): Promise<void> {
-  await (await native()).watch();
+  await native.watch();
 }
 
 export async function unwatchRaycast(): Promise<void> {
-  await (await native()).unwatch();
+  await native.unwatch();
 }
 
 /**
@@ -28,20 +26,20 @@ export async function unwatchRaycast(): Promise<void> {
  * between reading the state and waiting.
  */
 export async function nextRaycastChange(remainingMs: number): Promise<boolean> {
-  return JSON.parse(await (await native()).nextChange(remainingMs));
+  return JSON.parse(await native.nextChange(remainingMs));
 }
 
 /** Opens Raycast as `open -b` does, without starting a process. */
 export async function openRaycast(): Promise<void> {
-  await (await native()).open();
+  await native.open();
 }
 
 export async function readRaycastState(): Promise<RaycastState> {
-  return JSON.parse(await (await native()).readState());
+  return JSON.parse(await native.readState());
 }
 
 export async function setRaycastSearch(query: string, remainingMs: number): Promise<void> {
-  await (await native()).setSearch(query, remainingMs);
+  await native.setSearch(query, remainingMs);
 }
 
 /**
@@ -53,10 +51,10 @@ export async function navigateRaycastBack(
   previous: string | undefined,
   remainingMs: number,
 ): Promise<string | undefined> {
-  return (await (await native()).navigateBack(previous ?? "", remainingMs)) || undefined;
+  return (await native.navigateBack(previous ?? "", remainingMs)) || undefined;
 }
 
 /** Sends Return to Raycast while its search field holds `query`. */
 export async function activateRaycastSearch(query: string, remainingMs: number): Promise<void> {
-  await (await native()).activateSearch(query, remainingMs);
+  await native.activateSearch(query, remainingMs);
 }

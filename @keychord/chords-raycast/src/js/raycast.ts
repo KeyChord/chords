@@ -1,14 +1,6 @@
-import {
-  readRaycastState,
-  setRaycastSearch,
-  activateRaycastSearch,
-  navigateRaycastBack,
-  nextRaycastChange,
-  openRaycast,
-  watchRaycast,
-  unwatchRaycast,
-  type RaycastState,
-} from "./utils/native";
+// Direct deeplinks do not need the native addon or Accessibility access.
+import defer * as native from "./utils/native";
+import type { RaycastState } from "./utils/native";
 
 const bundleId = "com.raycast.macos";
 
@@ -50,11 +42,11 @@ async function raycastState(
   meanwhile?: (state: RaycastState) => Promise<void>,
 ): Promise<RaycastState | undefined> {
   for (;;) {
-    const state = await readRaycastState();
+    const state = await native.readRaycastState();
     if (performance.now() >= deadline) return undefined;
     if (ready(state)) return state;
     await meanwhile?.(state);
-    if (!(await nextRaycastChange(deadline - performance.now()))) return undefined;
+    if (!(await native.nextRaycastChange(deadline - performance.now()))) return undefined;
   }
 }
 
@@ -70,9 +62,9 @@ export async function searchRaycast(
   { open = true }: { open?: boolean } = {},
 ): Promise<void> {
   // Before Raycast is opened, so its first changes are not missed.
-  await watchRaycast();
+  await native.watchRaycast();
   try {
-    if (open) await openRaycast();
+    if (open) await native.openRaycast();
 
     let previousNavigation: string | undefined;
     const initial = await raycastState(deadline, isRaycastInputFocused, async (state) => {
@@ -86,7 +78,7 @@ export async function searchRaycast(
         (state.role === "AXTextField" || state.role === "AXSearchField");
       if (!inAnotherView) return;
       previousNavigation =
-        (await navigateRaycastBack(previousNavigation, deadline - performance.now())) ??
+        (await native.navigateRaycastBack(previousNavigation, deadline - performance.now())) ??
         previousNavigation;
     });
     if (!initial)
@@ -105,7 +97,7 @@ export async function searchRaycast(
     // Re-entering the same text can preserve Raycast's old row selection. See the search
     // cleared first, so the new query starts at its first ranked result.
     if (initial.value === query) {
-      await setRaycastSearch("", deadline - performance.now());
+      await native.setRaycastSearch("", deadline - performance.now());
       const cleared = await raycastState(
         deadline,
         (state) => searchField(state, "while resetting selection")?.value === "",
@@ -118,7 +110,7 @@ export async function searchRaycast(
     // Select All and individual Unicode key events (including a dropped first letter).
     // It returns before Raycast has applied it, and a Return sent now could overtake the
     // text. Seeing the field hold the query means Raycast has started that search.
-    await setRaycastSearch(query, deadline - performance.now());
+    await native.setRaycastSearch(query, deadline - performance.now());
     const entered = await raycastState(
       deadline,
       (state) => searchField(state, "before activation")?.value === query,
@@ -128,7 +120,7 @@ export async function searchRaycast(
     // Raycast holds a Return that arrives during a search until that search's results are
     // in, then opens the first of them: the same guarantee it gives fast typing. It is
     // sent once. A second could run something twice.
-    await activateRaycastSearch(query, deadline - performance.now());
+    await native.activateRaycastSearch(query, deadline - performance.now());
 
     // Raycast acted once it steps aside or shows something other than Root Search.
     const acted = await raycastState(
@@ -145,7 +137,7 @@ export async function searchRaycast(
       );
     }
   } finally {
-    await unwatchRaycast();
+    await native.unwatchRaycast();
   }
 }
 
