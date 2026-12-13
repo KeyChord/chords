@@ -112,7 +112,7 @@ var chords = {
 	"macos.toml": {
 		"name": "Raycast",
 		"meta": { "chord": ">=0.3.0" },
-		"on": { "raycast": { "file": "raycast.js" } },
+		"on": { "raycast": { "file": "handler.js" } },
 		"placeholders": { "<>": {
 			"name": "Raycast prefix",
 			"default": "/"

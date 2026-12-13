@@ -66,7 +66,7 @@ query-to-deeplink mappings as the handler's second argument:
 
 ```toml
 [on.raycast]
-file = "raycast.js"
+file = "handler.js"
 args = [5000, { clips = "raycast://extensions/raycast/clipboard-history/clipboard-history" }]
 ```
 

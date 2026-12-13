@@ -1,6 +1,6 @@
 import { launchMacOSFixture, waitFor, runCommand } from "@keychord/chordtest/macos";
 import { requireMacOSVM } from "@keychord/chordtest/runtime";
-import { searchRaycast } from "../js/raycast.js";
+import { searchRaycast } from "../js/handler.js";
 
 requireMacOSVM();
 console.log("raycast-fixture-compiling");

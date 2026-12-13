@@ -6,7 +6,6 @@ import {
   useFakeTimers,
   useRealTimers,
 } from "@keychord/chordtest/test";
-import buildRaycastHandler, { isRaycastInputFocused, searchRaycast } from "../src/js/raycast";
 
 // Bun's `expect(promise).rejects` blocks until the promise settles, so tests that must advance
 // fake timers first mark the pending action as handled and assert once it has settled.
@@ -19,7 +18,7 @@ const nextChange = mock();
 const openRaycast = mock();
 const watch = mock();
 const unwatch = mock();
-mock.module("../src/js/utils/native", () => ({
+mock.module("../src/js/raycast", () => ({
   readRaycastState: readState,
   setRaycastSearch: setSearch,
   activateRaycastSearch: activateSearch,
@@ -29,6 +28,10 @@ mock.module("../src/js/utils/native", () => ({
   watchRaycast: watch,
   unwatchRaycast: unwatch,
 }));
+
+// Register the mock before Bun links the deferred native import.
+const { default: buildRaycastHandler } = await import("../src/js/handler");
+const { isRaycastInputFocused, searchRaycast } = await import("../src/js/utils/search");
 
 const ready = {
   bundleId: "com.raycast.macos",
@@ -127,7 +130,7 @@ test("/ captures the entire query as a fallback and loads the TypeScript handler
     placeholders: ChordPlaceholders;
     chords: Record<string, unknown>;
   };
-  expect(on.raycast.file).toBe("raycast.js");
+  expect(on.raycast.file).toBe("handler.js");
   expect(chords["<>(.*)"]).toMatchObject({ fallback: true, "@input:raycast": ["$1"] });
   const pattern = chordPattern("<>(.*)", placeholders);
   const remapped = chordPattern("<>(.*)", { ...placeholders, "<>": ";" });

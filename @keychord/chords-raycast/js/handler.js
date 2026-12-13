@@ -40,7 +40,13 @@ var __esmSync = (body, result, error) => (deferred) => {
 	} else if (deferred && body === 0) throw new TypeError("A deferred module is evaluating");
 	return result;
 };
-// src/js/utils/native.ts
+// src/js/utils/deeplink.ts
+function commandDeeplink(value) {
+	const url = new URL(value);
+	if (url.protocol !== "raycast:" || url.hostname !== "extensions" || url.pathname.split("/").filter(Boolean).length !== 3 || url.username || url.password || url.hash) throw new TypeError("Expected a Raycast command deeplink: raycast://extensions/owner/extension/command");
+	return url.href;
+}
+// src/js/raycast.ts
 /** Starts listening for Raycast's changes. Pair with `unwatchRaycast`. */
 async function watchRaycast() {
 	await import__keychord_native_raycast.default.watch();
@@ -79,9 +85,9 @@ async function activateRaycastSearch(query, remainingMs) {
 	await import__keychord_native_raycast.default.activateSearch(query, remainingMs);
 }
 var import__keychord_native_raycast;
-function init_native() {
-	return (init_native = __esmSync((() => {
-		// src/js/utils/native.ts
+function init_raycast() {
+	return (init_raycast = __esmSync((() => {
+		// src/js/raycast.ts
 		import__keychord_native_raycast = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((exports, module) => {
 			const nativeRequire = createRequire(import.meta.url);
 			const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/raycast/raycast-1dc357bf8d24.node", import.meta.url).href };
@@ -92,15 +98,10 @@ function init_native() {
 		})))(), 1);
 	})))();
 }
-// src/js/raycast.ts
+// src/js/utils/search.ts
 const bundleId = "com.raycast.macos";
 function isRaycastInputFocused(state) {
 	return state.bundleId === bundleId && state.focused === true && (state.role === "AXTextField" || state.role === "AXSearchField") && /^Search for apps (?:and|or) commands(?:[.\u2026]|$)/i.test(state.placeholder || state.description || "");
-}
-function commandDeeplink(value) {
-	const url = new URL(value);
-	if (url.protocol !== "raycast:" || url.hostname !== "extensions" || url.pathname.split("/").filter(Boolean).length !== 3 || url.username || url.password || url.hash) throw new TypeError("Expected a Raycast command deeplink: raycast://extensions/owner/extension/command");
-	return url.href;
 }
 /**
 * Reads Raycast's state now and after each of its changes until `ready` accepts one, and
@@ -109,11 +110,11 @@ function commandDeeplink(value) {
 */
 async function raycastState(deadline, ready, meanwhile) {
 	for (;;) {
-		const state = await (init_native(true), readRaycastState)();
+		const state = await (init_raycast(true), readRaycastState)();
 		if (performance.now() >= deadline) return void 0;
 		if (ready(state)) return state;
 		await meanwhile?.(state);
-		if (!await (init_native(true), nextRaycastChange)(deadline - performance.now())) return void 0;
+		if (!await (init_raycast(true), nextRaycastChange)(deadline - performance.now())) return void 0;
 	}
 }
 /**
@@ -122,13 +123,13 @@ async function raycastState(deadline, ready, meanwhile) {
 * use it.
 */
 async function searchRaycast(query, timeoutMs = 5e3, deadline = performance.now() + timeoutMs, { open = true } = {}) {
-	await (init_native(true), watchRaycast)();
+	await (init_raycast(true), watchRaycast)();
 	try {
-		if (open) await (init_native(true), openRaycast)();
+		if (open) await (init_raycast(true), openRaycast)();
 		let previousNavigation;
 		const initial = await raycastState(deadline, isRaycastInputFocused, async (state) => {
 			if (!(state.bundleId === bundleId && state.focused === true && (state.role === "AXTextField" || state.role === "AXSearchField"))) return;
-			previousNavigation = await (init_native(true), navigateRaycastBack)(previousNavigation, deadline - performance.now()) ?? previousNavigation;
+			previousNavigation = await (init_raycast(true), navigateRaycastBack)(previousNavigation, deadline - performance.now()) ?? previousNavigation;
 		});
 		if (!initial) throw new Error(`Raycast's search input did not receive focus within ${timeoutMs}ms`);
 		if (!query) return;
@@ -138,17 +139,18 @@ async function searchRaycast(query, timeoutMs = 5e3, deadline = performance.now(
 			throw new Error(`Raycast's search input lost focus ${during}`);
 		};
 		if (initial.value === query) {
-			await (init_native(true), setRaycastSearch)("", deadline - performance.now());
+			await (init_raycast(true), setRaycastSearch)("", deadline - performance.now());
 			if (!await raycastState(deadline, (state) => searchField(state, "while resetting selection")?.value === "")) throw new Error(`Raycast's previous selection did not reset within ${timeoutMs}ms`);
 		}
-		await (init_native(true), setRaycastSearch)(query, deadline - performance.now());
+		await (init_raycast(true), setRaycastSearch)(query, deadline - performance.now());
 		if (!await raycastState(deadline, (state) => searchField(state, "before activation")?.value === query)) throw new Error(`Raycast did not take the query within ${timeoutMs}ms`);
-		await (init_native(true), activateRaycastSearch)(query, deadline - performance.now());
+		await (init_raycast(true), activateRaycastSearch)(query, deadline - performance.now());
 		if (!await raycastState(deadline, (state) => state.bundleId !== bundleId || state.windowOpen === false || state.focused === true && !isRaycastInputFocused(state))) throw new Error(`Raycast did not open a result for “${query}” within ${timeoutMs}ms. It drops Return when its search takes longer than 300 ms`);
 	} finally {
-		await (init_native(true), unwatchRaycast)();
+		await (init_raycast(true), unwatchRaycast)();
 	}
 }
+// src/js/handler.ts
 /** Prefer official command deeplinks; use Accessibility only for arbitrary root-search queries. */
 function buildRaycastHandler(timeoutMs = 5e3, commands = {}) {
 	if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) throw new TypeError("Raycast's timeout must be a positive integer in milliseconds");
@@ -185,4 +187,4 @@ function buildRaycastHandler(timeoutMs = 5e3, commands = {}) {
 		return action;
 	};
 }
-export { buildRaycastHandler as default, isRaycastInputFocused, searchRaycast };
+export { buildRaycastHandler as default, searchRaycast };
