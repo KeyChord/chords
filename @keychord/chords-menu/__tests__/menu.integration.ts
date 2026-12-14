@@ -41,6 +41,19 @@ await menu("BY_PATH", ["File", "Clean Title"]);
 await recorded("\u200BClean Title");
 await assert.rejects(menu("BY_PATH", ["File", "Disabled"]), /disabled/);
 await assert.rejects(menu("BY_PATH", ["File", "Missing"]), /has no component/);
+await menu("BY_FIRST_PATH", [
+  ["File", "Missing"],
+  ["File", "Disabled"],
+  ["File", "Clean Title"],
+]);
+await recorded("\u200BClean Title");
+await assert.rejects(
+  menu("BY_FIRST_PATH", [
+    ["File", "Disabled"],
+    ["File", "Missing"],
+  ]),
+  /disabled/,
+);
 await assert.rejects(menu("BY_INDEX", 999), /out of range/);
 await assert.rejects(menu("BY_LETTERS", ""), /non-empty lowercase query/);
 await assert.rejects(runMenuAction(appId, "BY_PATH", [] as any), /at least one/);

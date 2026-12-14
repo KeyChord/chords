@@ -273,6 +273,8 @@ func click(at point: CGPoint, type: TrayClickType) async throws {
         throw TrayError.couldNotCreateMouseEvent("button-up")
     }
 
+    down.setIntegerValueField(.mouseEventClickState, value: 1)
+    up.setIntegerValueField(.mouseEventClickState, value: 1)
     down.post(tap: .cghidEventTap)
     try await Task.sleep(for: .milliseconds(60))
     up.post(tap: .cghidEventTap)
