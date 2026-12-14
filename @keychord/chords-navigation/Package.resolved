@@ -1,5 +1,5 @@
 {
-  "originHash" : "de6b4b1ddd37fcf0f995ca0417b70ea99b6c389442febe63cb737dad6868ae89",
+  "originHash" : "ca865b76f8c5adfa19caeb531a69fa8fc439ea1e34139405826b9371f14b29fb",
   "pins" : [
     {
       "identity" : "axorcist",
@@ -20,39 +20,12 @@
       }
     },
     {
-      "identity" : "config",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/KeyChord/config.git",
-      "state" : {
-        "revision" : "ef2372c0dc58d84d02abd6f9011af6ada14006a7",
-        "version" : "0.0.10"
-      }
-    },
-    {
-      "identity" : "node-swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/kabiroberai/node-swift.git",
-      "state" : {
-        "revision" : "9a476d2602923bced1afc302ee27250c7b4d197d",
-        "version" : "1.5.1"
-      }
-    },
-    {
       "identity" : "swift-log",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-log.git",
       "state" : {
         "revision" : "9c6fb14227f55d8f711ce3847dc2f419fb0ecacb",
         "version" : "1.15.1"
-      }
-    },
-    {
-      "identity" : "swift-syntax",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/swiftlang/swift-syntax.git",
-      "state" : {
-        "revision" : "79e4b74a295b6eb74a8b585e3a39d29e70c1dbd1",
-        "version" : "603.0.2"
       }
     }
   ],

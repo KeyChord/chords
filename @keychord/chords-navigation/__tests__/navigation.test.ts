@@ -6,7 +6,7 @@ import type { NavigationAction } from "../src/js/navigation";
 const perform = mock();
 const click = mock();
 const getAppWindows = mock();
-mock.module("../src/js/navigation.node", () => ({ default: { perform } }));
+mock.module("../src/js/generated/navigation.ts", () => ({ loadNavigation: () => ({ perform }) }));
 mock.module("chord", () => ({ click, getAppWindows }));
 const { default: buildHandler } = await import("../src/js/navigation");
 const { chords, placeholders } = Bun.TOML.parse(

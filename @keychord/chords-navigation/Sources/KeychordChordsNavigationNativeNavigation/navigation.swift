@@ -1,9 +1,11 @@
 import AppKit
 import AXorcistRuntime
 import ApplicationServices
-import ChordNodeSupport
 import Foundation
-import NodeAPI
+import RexCore
+#if REX_NODE
+import RexNodeAPI
+#endif
 
 private struct NavigationError: Error, CustomStringConvertible {
     let description: String
@@ -18,12 +20,16 @@ private struct Request: Decodable, Sendable {
     let index: Int?
 }
 
-#NodeModule(exports: [
-    "perform": try NodeFunction { (bundleId: String, json: String) throws -> NodePromise in
+// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `NavigationSpec`,
+// into `generated/`.
+@RexModule
+public final class NavigationModule: NavigationSpec {
+    /// Runs the navigation request `json` (an action and an optional index) in the app `bundleId`; resolves to its result.
+    @MainActor public func perform(bundleId: String, json: String) async throws -> String {
         let request = try JSONDecoder().decode(Request.self, from: Data(json.utf8))
-        return try mainActorPromise { try await perform(bundleId, request: request) }
-    },
-])
+        return try await performNavigation(bundleId, request: request)
+    }
+}
 
 @MainActor
 private func children(_ element: Element) -> [Element] {
@@ -222,7 +228,7 @@ private func dismiss(_ scope: Scope, processId: pid_t) throws {
 }
 
 @MainActor
-private func perform(_ bundleId: String, request: Request) async throws -> String {
+private func performNavigation(_ bundleId: String, request: Request) async throws -> String {
     guard AXPermissionHelpers.hasAccessibilityPermissions() else { throw NavigationError("Chord needs Accessibility permission") }
     guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first else {
         throw NavigationError("captured application is no longer running")

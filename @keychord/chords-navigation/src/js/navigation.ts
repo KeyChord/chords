@@ -1,4 +1,4 @@
-import addon from "./navigation.node";
+import { loadNavigation } from "./generated/navigation.ts";
 import { click, getAppWindows, type WindowBounds } from "chord";
 
 export type NavigationAction = "PREVIOUS" | "NEXT" | "CLOSE" | "OPTION";
@@ -26,7 +26,7 @@ export default function buildNavigationHandler(bundleId?: string) {
     });
     // Capture the app before waiting: subsequent invocations can target another app.
     const result = pending.then(async () => {
-      const resolved = await addon.perform(appId, request);
+      const resolved = await loadNavigation().perform(appId, request);
       if (!resolved) return;
       const target = JSON.parse(resolved) as {
         processId: number;
