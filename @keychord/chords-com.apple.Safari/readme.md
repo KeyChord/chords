@@ -19,7 +19,7 @@ the setting when chords load, so reload chords (`0,r`) after changing it.
 ## Development
 
 `src/js/safari.ts` uses Bun's process API for Safari defaults and lifecycle commands, then loads the
-NodeSwift add-on built from `Sources/KeychordChordsComAppleNativeSafari/safari.swift` with `import addon from "./safari.node"`.
+Rex add-on built from `Sources/KeychordChordsComAppleNativeSafari/safari.swift`, loaded with `loadSafari()` from `src/js/generated/safari.ts`.
 The built-in config plugin packages the Safari addon with its runtime libraries. The Safari add-on sends
 Safari's `do JavaScript` Apple event directly and uses the Accessibility API to select the Developer
 pane when the JavaScript-from-Apple-events setting still needs to be enabled.

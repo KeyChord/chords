@@ -1,4 +1,4 @@
-// Native Safari automation exported to `src/js/safari.ts` through NodeSwift.
+// Native Safari automation exported to `src/js/safari.ts` as a Rex module.
 //
 // The add-on sends Safari's `do JavaScript` Apple event directly and uses the Accessibility API
 // to open Safari Settings at its Developer pane. No `osascript` helper process is involved.
@@ -8,9 +8,11 @@ import AppKit
 import AXorcistRuntime
 import ApplicationServices
 import Carbon
-import ChordNodeSupport
 import Foundation
-import NodeAPI
+import RexCore
+#if REX_NODE
+import RexNodeAPI
+#endif
 import ScriptingBridge
 
 private let safariBundleIdentifier = "com.apple.Safari"
@@ -47,23 +49,32 @@ private enum SafariError: Error, CustomStringConvertible {
     }
 }
 
-#NodeModule(exports: [
-    "runJavaScript": try NodeFunction { (source: String) throws in
+// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `SafariSpec`,
+// into `generated/`.
+@RexModule
+public final class SafariModule: SafariSpec {
+    /// Runs `source` in the current tab of Safari.
+    public func runJavaScript(source: String) throws {
         try autoreleasepool {
-            try runJavaScript(source)
+            try runSafariJavaScript(source)
         }
-        return try NodeUndefined()
-    },
-    "openDeveloperSettings": try NodeFunction { () throws -> NodePromise in
-        try mainActorPromise { try await openDeveloperSettings() }
-    },
-    "moveTab": try NodeFunction { (direction: String) throws -> NodePromise in
-        try mainActorPromise { try await moveSafariTab(direction) }
-    },
-    "moveTabGroup": try NodeFunction { (direction: String) throws -> NodePromise in
-        try mainActorPromise { try await moveSafariTabGroup(direction) }
-    },
-])
+    }
+
+    /// Opens Safari Settings at its Developer pane.
+    @MainActor public func openDeveloperSettings() async throws {
+        try await openSafariDeveloperSettings()
+    }
+
+    /// Moves the selected tab one place `direction` (`LEFT` or `RIGHT`).
+    @MainActor public func moveTab(direction: String) async throws {
+        try await moveSafariTab(direction)
+    }
+
+    /// Moves the selected tab group one place `direction` (`LEFT` or `RIGHT`).
+    @MainActor public func moveTabGroup(direction: String) async throws {
+        try await moveSafariTabGroup(direction)
+    }
+}
 
 private func describe(_ error: Error) -> String {
     if let error = error as? SafariError {
@@ -88,7 +99,7 @@ private final class ScriptingErrors: NSObject, SBApplicationDelegate {
     }
 }
 
-private func runJavaScript(_ source: String) throws {
+private func runSafariJavaScript(_ source: String) throws {
     guard !source.isEmpty else {
         throw SafariError.invalidJavaScript
     }
@@ -230,7 +241,7 @@ private func showSafariSettings(_ application: AXUIElement, safari: NSRunningApp
 }
 
 @MainActor
-private func openDeveloperSettings() async throws {
+private func openSafariDeveloperSettings() async throws {
     guard AXPermissionHelpers.hasAccessibilityPermissions() else {
         throw SafariError.accessibilityPermissionRequired
     }

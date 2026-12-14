@@ -18,6 +18,7 @@
     "test": "bun test --isolate"
   },
   "dependencies": {
+    "@improvelabs/rex": "catalog:",
     "@keychord/chords-menu": "workspace:*"
   },
   "devDependencies": {

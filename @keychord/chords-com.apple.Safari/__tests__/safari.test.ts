@@ -3,8 +3,8 @@ import buildSafariHandler from "../src/js/safari";
 
 const openDeveloperSettings = mock();
 const runJavaScript = mock();
-mock.module("../src/js/safari.node", () => ({
-  default: { openDeveloperSettings, runJavaScript },
+mock.module("../src/js/generated/safari.ts", () => ({
+  loadSafari: () => ({ openDeveloperSettings, runJavaScript }),
 }));
 
 beforeEach(() => {

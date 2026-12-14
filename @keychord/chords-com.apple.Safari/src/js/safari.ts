@@ -5,12 +5,12 @@
  * Accessibility API are driven in-process by `Sources/KeychordChordsComAppleNativeSafari/safari.swift`, compiled by
  * `@keychord/config` to `target/<triple>/safari/safari.node`.
  */
-import addon from "./safari.node";
+import { loadSafari } from "./generated/safari.ts";
 
 const safariDomain = "com.apple.Safari";
 
 export function runSafariJavaScript(source: string): void {
-  addon.runJavaScript(source);
+  loadSafari().runJavaScript(source);
 }
 
 async function readBooleanDefault(domain: string, key: string): Promise<boolean> {
@@ -45,7 +45,7 @@ async function runCommand(
 export default function buildSafariHandler() {
   return async function safari() {
     if (!(await readBooleanDefault(safariDomain, "AllowJavaScriptFromAppleEvents"))) {
-      await addon.openDeveloperSettings();
+      await loadSafari().openDeveloperSettings();
       return;
     }
 

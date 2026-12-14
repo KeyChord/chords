@@ -1,10 +1,10 @@
-import addon from "./safari.node";
+import { loadSafari } from "./generated/safari.ts";
 
 export default function buildTabHandler() {
   let previous = Promise.resolve();
   return function tab(direction: "LEFT" | "RIGHT", target: "TAB" | "GROUP" = "TAB") {
     const action = previous.then(() =>
-      target === "GROUP" ? addon.moveTabGroup(direction) : addon.moveTab(direction),
+      target === "GROUP" ? loadSafari().moveTabGroup(direction) : loadSafari().moveTab(direction),
     );
     previous = action.catch(() => {});
     return action;
