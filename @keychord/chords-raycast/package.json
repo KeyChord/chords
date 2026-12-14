@@ -18,6 +18,7 @@
     "test": "bun test --isolate"
   },
   "dependencies": {
+    "@improvelabs/rex": "catalog:",
     "array-uniq": "latest",
     "brace-expansion": "latest",
     "js-yaml": "latest",

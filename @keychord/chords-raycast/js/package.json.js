@@ -12,6 +12,7 @@ var type = "module";
 var imports = { "#/*": "./src/js/*" };
 var scripts = { "test": "bun test --isolate" };
 var dependencies = {
+	"@improvelabs/rex": "catalog:",
 	"array-uniq": "latest",
 	"brace-expansion": "latest",
 	"js-yaml": "latest",

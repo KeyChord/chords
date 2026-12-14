@@ -61,6 +61,6 @@ func navigation(deadline: TimeInterval) throws -> (back: Element, fingerprint: S
     return (back, try encode(texts))
 }
 
-func encode<T: Encodable>(_ value: T) throws -> String {
+private func encode<T: Encodable>(_ value: T) throws -> String {
     String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
 }

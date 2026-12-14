@@ -1,15 +1,14 @@
-import native from "./raycast.node";
+import { loadRaycast, type RaycastState as NativeRaycastState } from "./generated/raycast.ts";
 
+/**
+ * What has the keyboard in Raycast (Swift's `RaycastState` record). A field Swift leaves `nil` is
+ * missing here, as it was when the state crossed as JSON.
+ */
 export type RaycastState = {
-  bundleId?: string;
-  role?: string;
-  placeholder?: string;
-  description?: string;
-  focused?: boolean;
-  value?: string;
-  /** Whether Raycast has a window open; missing when that could not be read. */
-  windowOpen?: boolean;
+  [Key in keyof NativeRaycastState]?: NonNullable<NativeRaycastState[Key]>;
 };
+
+const native = loadRaycast();
 
 /** Starts listening for Raycast's changes. Pair with `unwatchRaycast`. */
 export async function watchRaycast(): Promise<void> {
@@ -26,7 +25,7 @@ export async function unwatchRaycast(): Promise<void> {
  * between reading the state and waiting.
  */
 export async function nextRaycastChange(remainingMs: number): Promise<boolean> {
-  return JSON.parse(await native.nextChange(remainingMs));
+  return native.nextChange(remainingMs);
 }
 
 /** Opens Raycast as `open -b` does, without starting a process. */
@@ -35,7 +34,10 @@ export async function openRaycast(): Promise<void> {
 }
 
 export async function readRaycastState(): Promise<RaycastState> {
-  return JSON.parse(await native.readState());
+  const state = await native.readState();
+  return Object.fromEntries(
+    Object.entries(state).filter(([, value]) => value !== null),
+  ) as RaycastState;
 }
 
 export async function setRaycastSearch(query: string, remainingMs: number): Promise<void> {
@@ -51,7 +53,7 @@ export async function navigateRaycastBack(
   previous: string | undefined,
   remainingMs: number,
 ): Promise<string | undefined> {
-  return (await native.navigateBack(previous ?? "", remainingMs)) || undefined;
+  return (await native.navigateBack(previous ?? null, remainingMs)) ?? undefined;
 }
 
 /** Sends Return to Raycast while its search field holds `query`. */

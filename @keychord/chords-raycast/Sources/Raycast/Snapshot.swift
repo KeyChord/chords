@@ -46,8 +46,10 @@ private func ownsKeyboardFocus(_ input: Element, processId: pid_t) throws -> Boo
 func snapshot() throws -> Snapshot {
     guard AXPermissionHelpers.hasAccessibilityPermissions() else { throw RaycastError.accessibilityDenied }
     let frontmost = NSWorkspace.shared.frontmostApplication
-    var current = Snapshot(state: RaycastState(bundleId: frontmost?.bundleIdentifier,
-                                              frontmostBundleId: frontmost?.bundleIdentifier))
+    var state = RaycastState()
+    state.bundleId = frontmost?.bundleIdentifier
+    state.frontmostBundleId = frontmost?.bundleIdentifier
+    var current = Snapshot(state: state)
     // Raycast's non-activating panel can own keyboard focus while NSWorkspace
     // still reports the underlying application. Inspect Raycast by bundle ID,
     // then establish ownership through the system-wide focused AX element.
