@@ -22,7 +22,9 @@ test.each([
   ["<>w]", "NEXT"],
 ])("%s cycles applications natively from the captured app", async (input, direction) => {
   const cycleApplication = mock().mockResolvedValue(undefined);
-  mock.module("../src/js/application.node", () => ({ default: { cycleApplication } }));
+  mock.module("../src/js/generated/application.ts", () => ({
+    loadApplication: () => ({ cycleApplication }),
+  }));
   const binding = definition.chords[input];
   expect(binding.shortcut).toBeUndefined();
   expect(binding["@input:application"]).toEqual([direction]);
@@ -40,7 +42,9 @@ test("invalid directions never call native code and failed switches leave the qu
   const cycleApplication = mock()
     .mockRejectedValueOnce(new Error("Focus failed"))
     .mockResolvedValue(undefined);
-  mock.module("../src/js/application.node", () => ({ default: { cycleApplication } }));
+  mock.module("../src/js/generated/application.ts", () => ({
+    loadApplication: () => ({ cycleApplication }),
+  }));
   const handler = buildApplicationHandler();
   await expect(handler("SIDEWAYS")).rejects.toThrow(TypeError);
   expect(cycleApplication).not.toHaveBeenCalled();
@@ -59,7 +63,9 @@ test("overlapping switches are serialized and retain their captured contexts", a
         }),
     )
     .mockResolvedValue(undefined);
-  mock.module("../src/js/application.node", () => ({ default: { cycleApplication } }));
+  mock.module("../src/js/generated/application.ts", () => ({
+    loadApplication: () => ({ cycleApplication }),
+  }));
   const handler = buildApplicationHandler();
   const first = handler.call({ focusedAppId: "first" }, "NEXT");
   const second = handler.call({ focusedAppId: "second" }, "PREVIOUS");

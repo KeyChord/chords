@@ -1,15 +1,23 @@
 import AppKit
-import ChordNodeSupport
-import NodeAPI
+import RexCore
+#if REX_NODE
+import RexNodeAPI
+#endif
 
-#NodeModule(exports: [
-    "cycleApplication": try NodeFunction { (bundleId: String?, direction: String) throws -> NodePromise in
-        try mainActorPromise { try await ApplicationCycle.shared.cycle(bundleId: bundleId, direction: direction) }
-    },
-    "runDockItem": try NodeFunction { (index: Int, action: String) throws -> NodePromise in
-        try mainActorPromise { try await runDockItem(index: index, action: action) }
-    },
-])
+// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `ApplicationSpec`,
+// into `generated/`.
+@RexModule
+public final class ApplicationModule: ApplicationSpec {
+    /// Activates the next or previous application, starting from `bundleId` when it is given.
+    @MainActor public func cycleApplication(bundleId: String?, direction: String) async throws {
+        try await ApplicationCycle.shared.cycle(bundleId: bundleId, direction: direction)
+    }
+
+    /// Focuses the Dock item `index` (1 is the first), or moves it left or right.
+    @MainActor public func runDockItem(index: Int, action: String) async throws {
+        try await runDockItemAction(index: index, action: action)
+    }
+}
 
 private struct ApplicationError: Error, CustomStringConvertible {
     let description: String

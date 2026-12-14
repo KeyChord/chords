@@ -25,7 +25,7 @@ private func dockItems(_ root: AXUIElement, depth: Int) -> [AXUIElement] {
 }
 
 @MainActor
-func runDockItem(index: Int, action: String) async throws {
+func runDockItemAction(index: Int, action: String) async throws {
     guard index > 0 else { throw DockError("Dock item numbers start at 1") }
     guard AXIsProcessTrusted() else { throw DockError("Grant Chord Accessibility access to control the Dock") }
     guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else {
