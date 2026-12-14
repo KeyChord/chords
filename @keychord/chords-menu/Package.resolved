@@ -1,5 +1,5 @@
 {
-  "originHash" : "15cd11ee62a2dadb44a0fa8b7006769fecb8821c1b7457e397cfaaab15695549",
+  "originHash" : "72cf14d27f333637bbf467ddd7f9e0344f108ec2196ff57db82de874c8c55ebe",
   "pins" : [
     {
       "identity" : "axorcist",
@@ -17,24 +17,6 @@
       "state" : {
         "revision" : "bd219c4ee9032fee3e009856f81fcc6ec09a85f4",
         "version" : "0.2.4"
-      }
-    },
-    {
-      "identity" : "config",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/KeyChord/config.git",
-      "state" : {
-        "revision" : "ef2372c0dc58d84d02abd6f9011af6ada14006a7",
-        "version" : "0.0.10"
-      }
-    },
-    {
-      "identity" : "node-swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/kabiroberai/node-swift.git",
-      "state" : {
-        "revision" : "9a476d2602923bced1afc302ee27250c7b4d197d",
-        "version" : "1.5.1"
       }
     },
     {
@@ -62,15 +44,6 @@
       "state" : {
         "revision" : "0c0290ff6b24942dadb83a929ffaaa1481df04a2",
         "version" : "1.1.1"
-      }
-    },
-    {
-      "identity" : "swift-syntax",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/swiftlang/swift-syntax.git",
-      "state" : {
-        "revision" : "79e4b74a295b6eb74a8b585e3a39d29e70c1dbd1",
-        "version" : "603.0.2"
       }
     }
   ],

@@ -1,20 +1,18 @@
-// Native macOS menu-bar-extra scanner exported to `src/js/tray.ts` through NodeSwift.
+// Native macOS menu-bar-extra scanner used by `src/js/tray.ts` through the Rex module in `menu.swift`.
 //
 // macOS has no public API for enumerating status items. This preserves the existing handler's
 // strategy: inspect Accessibility elements along the main menu bar, select one by position, use
 // AXPress for a left click when available, and otherwise post a mouse click at its center.
 //
 // Accessibility access goes through AXorcist, matching `chords-menu`. AXorcist's accessors are
-// MainActor-isolated. The JS entrypoint returns a Promise whose completion is explicitly sent
-// back to its originating JS queue; the desktop app and Chord CLI service the main run loop.
+// MainActor-isolated. The Rex members in `menu.swift` are async, so the JS side gets a Promise;
+// the desktop app and Chord CLI service the main run loop.
 
 import AppKit
 import AXorcistRuntime
 import ApplicationServices
-import ChordNodeSupport
 import CoreGraphics
 import Foundation
-import NodeAPI
 
 enum TrayClickType: String {
     case left = "LEFT"
@@ -71,7 +69,7 @@ enum TrayError: Error, CustomStringConvertible {
     }
 }
 
-private enum SystemTrayItem: String {
+enum SystemTrayItem: String {
     case battery = "BATTERY"
     case dateTime = "DATE_TIME"
     case wifi = "WIFI"
@@ -85,7 +83,7 @@ private enum SystemTrayItem: String {
     }
 }
 
-private enum ControlCenterSection: String {
+enum ControlCenterSection: String {
     case display = "DISPLAY"
     case sound = "SOUND"
     case wifi = "WIFI"
@@ -115,7 +113,7 @@ private enum ControlCenterSection: String {
     }
 }
 
-private enum ControlCenterAction: String {
+enum ControlCenterAction: String {
     case click = "CLICK"
     case decrease = "DECREASE"
     case increase = "INCREASE"
@@ -136,7 +134,7 @@ private enum ControlCenterAction: String {
 }
 
 /// Validate before moving to MainActor or touching the system UI.
-private enum TrayAction: Sendable {
+enum TrayAction: Sendable {
     case item(Int, TrayClickType)
     case hover(Int)
     case notch
@@ -193,46 +191,22 @@ private enum TrayAction: Sendable {
     }
 }
 
-@NodeActor
-func menuBarActionPromise(focusedAppId: String?, scope: String, index: String, steps: String, clickType: String) throws -> NodePromise {
-        let selection: MenuBarSelection
-        do {
-            selection = try MenuBarSelection(scope: scope, index: index, steps: steps, clickType: clickType)
-        } catch {
-            let deferred = try NodePromise.Deferred()
-            try deferred(.failure(error) as Result<Void, Error>)
-            return deferred.promise
-        }
-        return try mainActorPromise {
-            try await selection.run(focusedAppId: focusedAppId)
-        }
+@MainActor
+func performTrayAction(_ command: TrayAction) async throws {
+    switch command {
+    case .item(let index, let clickType):
+        try await runTrayItemAction(trayIndex: index, clickType: clickType)
+    case .hover(let index):
+        try await runTrayItemAction(trayIndex: index, clickType: nil)
+    case .notch:
+        try await runNotchAction()
+    case .systemItem(let item, let toggle):
+        try await runSystemTrayAction(item, toggle: toggle)
+    case .controlCenter(let section, let command):
+        try await runControlCenterAction(section: section, action: command)
+    }
 }
 
-@NodeActor
-func trayActionPromise(type: String, value: String, action: String) throws -> NodePromise {
-        let command: TrayAction
-        do {
-            command = try TrayAction(type: type, value: value, action: action)
-        } catch {
-            let deferred = try NodePromise.Deferred()
-            try deferred(.failure(error) as Result<Void, Error>)
-            return deferred.promise
-        }
-        return try mainActorPromise {
-            switch command {
-            case .item(let index, let clickType):
-                try await runTrayItemAction(trayIndex: index, clickType: clickType)
-            case .hover(let index):
-                try await runTrayItemAction(trayIndex: index, clickType: nil)
-            case .notch:
-                try await runNotchAction()
-            case .systemItem(let item, let toggle):
-                try await runSystemTrayAction(item, toggle: toggle)
-            case .controlCenter(let section, let command):
-                try await runControlCenterAction(section: section, action: command)
-            }
-        }
-}
 // MARK: - Item discovery
 
 struct TrayElement {

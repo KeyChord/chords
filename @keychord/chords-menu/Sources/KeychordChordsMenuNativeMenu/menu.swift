@@ -4,38 +4,49 @@ import AVFoundation
 // Behaviour mirrors the query language documented in `readme.md`, talking to the Accessibility
 // API through AXorcist, in-process without an `osascript` round trip.
 //
-// `@keychord/config` builds this package's Package.swift into a NodeSwift addon at
-// `target/<triple>/menu/menu.node`; `src/js/menu.ts` loads it through Node-API.
+// `@keychord/config` builds this package's Package.swift into a Rex add-on at
+// `target/<triple>/menu/menu.node`; `src/js/*.ts` load it through `src/js/generated/menu.ts`.
 //
-// NodeSwift returns a Promise to Chord's JS worker. Accessibility work runs on MainActor;
+// Rex returns a Promise to Chord's JS worker. Accessibility work runs on MainActor;
 // both the desktop app and the updated Chord CLI service the main run loop.
 
 import AppKit
 import AXorcistRuntime
 import ApplicationServices
-import ChordNodeSupport
 import Foundation
-import NodeAPI
+import RexCore
+#if REX_NODE
+import RexNodeAPI
+#endif
 
-#NodeModule(exports: [
-    "pressMediaKey": try NodeFunction { (action: String) throws -> NodePromise in
-        try mainActorPromise { try pressMediaKey(action) }
-    },
-    "runMenuBarAction": try NodeFunction {
-        (focusedAppId: String?, scope: String, index: String, steps: String, clickType: String) throws -> NodePromise in
-        try menuBarActionPromise(focusedAppId: focusedAppId, scope: scope, index: index, steps: steps, clickType: clickType)
-    },
-    "runTrayAction": try NodeFunction {
-        (type: String, value: String, action: String) throws -> NodePromise in
-        try trayActionPromise(type: type, value: value, action: action)
-    },
-    "runMenuAction": try NodeFunction {
-        (processName: String?, action: String, value: String) throws -> NodePromise in
-        try mainActorPromise {
-            try await runMenuAction(processName: processName, action: action, value: value)
-        }
-    },
-])
+// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `MenuSpec`, into
+// `generated/`.
+@RexModule
+public final class MenuModule: MenuSpec {
+    /// Presses a brightness or volume key (`BRIGHTNESS_UP`, `VOLUME_MUTE`, ...).
+    @MainActor public func pressMediaKey(action: String) async throws {
+        try postMediaKey(action)
+    }
+
+    /// Acts on a menu bar item selected by `scope`, `index` and `steps`; `focusedAppId` is the app the menu belongs to.
+    @MainActor public func runMenuBarAction(
+        focusedAppId: String?, scope: String, index: String, steps: String, clickType: String
+    ) async throws {
+        let selection = try MenuBarSelection(scope: scope, index: index, steps: steps, clickType: clickType)
+        try await selection.run(focusedAppId: focusedAppId)
+    }
+
+    /// Acts on a menu bar extra or system item.
+    @MainActor public func runTrayAction(kind: String, value: String, action: String) async throws {
+        let command = try TrayAction(type: kind, value: value, action: action)
+        try await performTrayAction(command)
+    }
+
+    /// Drives an application's menu bar (`processName` is nil for the frontmost app).
+    @MainActor public func runMenuAction(processName: String?, action: String, value: String) async throws {
+        try await performMenuAction(processName: processName, action: action, value: value)
+    }
+}
 
 public enum MenuError: Error, CustomStringConvertible {
     case invalidAction(String)
@@ -833,7 +844,7 @@ private extension NSWorkspace {
 
 /// Drives the menu bar on MainActor; the JS entrypoint returns a Promise.
 @MainActor
-public func runMenuAction(processName: String?, action: String, value: String) async throws {
+public func performMenuAction(processName: String?, action: String, value: String) async throws {
     if action == "FOLDER_ACTIONS" {
         try await openFolderActions(path: value)
         return

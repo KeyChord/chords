@@ -138,11 +138,11 @@ Apple (0), and tray native indexes are zero-based. Negative indexes count from t
 The selection handler forwards Chord's captured application identifier for menu discovery.
 The `ITEM` / `HOVER` actions address tray icons only.
 
-The native addon is built from `Sources/KeychordChordsMenuNativeMenu` and exposes
-`runMenuAction`, `runMenuBarAction`, and `runTrayAction`. The menu, tray, and selection
-handlers import `menu.node` (the `;bv` visibility handler runs `osascript` instead); the build
-packages it, `libNodeAPI.dylib`, and `libAXorcistRuntime.dylib` under `js/native/<triple>/menu/`,
-including when vendored into other chord packages. Requires macOS 14+ and Accessibility access.
+The native add-on is a Rex module (`@RexModule("Menu")`) built from `Sources/KeychordChordsMenuNativeMenu`. It
+exposes `pressMediaKey`, `runMenuAction`, `runMenuBarAction`, and `runTrayAction`. The menu, tray, media, and
+selection handlers open it with `loadMenu()` from `src/js/generated/menu.ts` (the `;bv` visibility handler runs
+`osascript` instead); the build packages the add-on and `libAXorcistRuntime.dylib` under `js/native/<triple>/menu/`,
+including when vendored into other chord packages. Requires macOS 15+ and Accessibility access.
 
 Build with `vp pack` (Swift 6.2+). Run unit tests with `vp run test` (`bun test --isolate`)
 in this directory, and real menu/tray checks in the disposable macOS VM with

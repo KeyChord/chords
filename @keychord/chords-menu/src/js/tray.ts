@@ -1,9 +1,9 @@
 /**
- * Thin Node-API binding over the native menu-bar-extra scanner in `Sources/KeychordChordsMenuNativeMenu/tray.swift`.
+ * Thin binding over the native menu-bar-extra scanner in `Sources/KeychordChordsMenuNativeMenu/tray.swift`.
  * `@keychord/config` compiles the Swift source to
  * `target/<triple>/menu/menu.node`.
  */
-import addon from "./menu.node";
+import { loadMenu } from "./generated/menu.ts";
 
 export type TrayClickType = "LEFT" | "RIGHT";
 
@@ -21,7 +21,7 @@ export async function runMenuBarAction(
 ): Promise<void> {
   if (!Number.isSafeInteger(selection.index))
     throw new TypeError("menu bar index must be a safe integer");
-  return addon.runMenuBarAction(
+  return loadMenu().runMenuBarAction(
     focusedAppId,
     selection.scope,
     String(selection.index),
@@ -59,7 +59,7 @@ export async function runTrayAction(...args: TrayAction): Promise<void> {
   if ((type === "ITEM" || type === "HOVER") && !Number.isSafeInteger(value)) {
     throw new TypeError("tray index must be a safe integer");
   }
-  return addon.runTrayAction(
+  return loadMenu().runTrayAction(
     type,
     value === undefined ? "" : String(value),
     action ?? (type === "ITEM" ? "LEFT" : ""),

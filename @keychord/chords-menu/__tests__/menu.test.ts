@@ -56,7 +56,9 @@ test.each([
   [";b/100% … 日本語", "SEARCH", "100% … 日本語"],
 ])("%s dispatches %s %s with the captured application", async (sequence, action, value) => {
   const nativeAction = mock().mockResolvedValue(undefined);
-  mock.module("../src/js/menu.node", () => ({ default: { runMenuAction: nativeAction } }));
+  mock.module("../src/js/generated/menu.ts", () => ({
+    loadMenu: () => ({ runMenuAction: nativeAction }),
+  }));
   const menu = buildMenuHandler();
   const [resolvedAction, argument] = menuAction(sequence);
   expect([resolvedAction, argument]).toEqual([action, value]);
@@ -146,7 +148,9 @@ test(";bwq, ;bwh and ;bwm quit, hide and minimize with the application shortcuts
 
 test("Window-menu chords invoke exact menu paths and share the unified menu-bar addon", async () => {
   const nativeAction = mock().mockResolvedValue(undefined);
-  mock.module("../src/js/menu.node", () => ({ default: { runMenuAction: nativeAction } }));
+  mock.module("../src/js/generated/menu.ts", () => ({
+    loadMenu: () => ({ runMenuAction: nativeAction }),
+  }));
   const menu = buildMenuHandler();
   const windows = Object.entries(bindings).filter(
     ([chord]) => chord.startsWith(";bw") && !(chord in applicationShortcuts),

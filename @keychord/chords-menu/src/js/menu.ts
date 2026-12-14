@@ -1,5 +1,5 @@
 /**
- * macOS menu bar handler: a thin Node-API binding over the Swift implementation in
+ * macOS menu bar handler: a thin binding over the Swift implementation in
  * `Sources/KeychordChordsMenuNativeMenu/menu.swift`, which `@keychord/config` compiles to
  * `target/<triple>/menu/menu.node`. Chord runs handlers on Bun, so the addon is
  * opened in-process — no helper process, no `osascript` round trip.
@@ -7,7 +7,7 @@
  * `@keychord/config` resolves the native import and packages the addon with its runtime,
  * including when the JavaScript bundle is vendored into another package.
  */
-import addon from "./menu.node";
+import { loadMenu } from "./generated/menu.ts";
 
 export type MenuAction =
   | "BY_INDEX"
@@ -122,7 +122,7 @@ export async function runMenuAction(
     if (!Array.isArray(value) || !value.length || !value.every(isMenuPath)) {
       throw new TypeError('"BY_FIRST_PATH" expects one or more exact menu paths');
     }
-    return addon.runMenuAction(processName, action, JSON.stringify(value));
+    return loadMenu().runMenuAction(processName, action, JSON.stringify(value));
   }
   if (
     action === "BY_PATH" ||
@@ -148,7 +148,7 @@ export async function runMenuAction(
         '"REQUIRE_CONTROL_ABSENT" expects a control identifier and an error message',
       );
     }
-    return addon.runMenuAction(processName, action, JSON.stringify(value));
+    return loadMenu().runMenuAction(processName, action, JSON.stringify(value));
   }
   if (action === "SEARCH" && (typeof value !== "string" || !value.trim())) {
     throw new TypeError('"search" expects non-empty text');
@@ -161,7 +161,7 @@ export async function runMenuAction(
     if (!isMenuPath(target) || target.length > 2) {
       throw new TypeError('"CLICK_RADIO_BUTTON" expects a label and an optional popup selector');
     }
-    return addon.runMenuAction(processName, action, JSON.stringify(target));
+    return loadMenu().runMenuAction(processName, action, JSON.stringify(target));
   }
   if (action === "CLICK_TOOLBAR_BUTTON" && (typeof value !== "string" || !value.trim())) {
     throw new TypeError(`"${action}" expects an exact accessibility label`);
@@ -169,7 +169,7 @@ export async function runMenuAction(
   if (action === "FOLDER_ACTIONS" && (typeof value !== "string" || !value.trim())) {
     throw new TypeError('"FOLDER_ACTIONS" expects a folder path');
   }
-  return addon.runMenuAction(processName, action, String(value));
+  return loadMenu().runMenuAction(processName, action, String(value));
 }
 
 /**

@@ -1,19 +1,9 @@
-import { loadNativeAddon } from "@keychord/chordtest/native";
+import { buildNative } from "@keychord/config";
 import { waitFor } from "@keychord/chordtest/macos";
 import { macOSUITestsEnabled, withMacOSRunLoop } from "@keychord/chordtest/runtime";
-import { beforeAll, describe, expect, test } from "bun:test";
-import { buildNative } from "../scripts/build-native";
-
-type TrayAddon = {
-  runTrayAction(type: string, value: string, action: string): Promise<void>;
-  runMenuBarAction(
-    app: string | undefined,
-    scope: string,
-    index: string,
-    steps: string,
-    click: string,
-  ): Promise<void>;
-};
+import { beforeAll, describe, expect, mock, test } from "bun:test";
+import { join } from "node:path";
+import type { MenuModule } from "../src/js/generated/menu.ts";
 
 const { chords } = Bun.TOML.parse(
   await Bun.file(new URL("../chords/macos.toml", import.meta.url)).text(),
@@ -26,13 +16,20 @@ const trayBinding = (type: string, value = "", action = "") =>
 
 // These tests load the real Swift addon. Validation happens before accessibility/UI actions.
 describe.skipIf(process.platform !== "darwin")("Swift tray addon in Bun", () => {
-  let addon: TrayAddon;
+  let addon: MenuModule;
   beforeAll(async () => {
-    const directory = Bun.fileURLToPath(
-      new URL("../node_modules/.cache/chord/native/test-addon", import.meta.url),
-    );
-    const binary = await buildNative(directory, "debug");
-    addon = loadNativeAddon<TrayAddon>(binary);
+    // The chordtest preload stubs the generated loader's `./menu.node` import; make it the path
+    // of the debug build, which the loader then opens with Rex.
+    const root = Bun.fileURLToPath(new URL("..", import.meta.url));
+    const [built] = await buildNative(root, {
+      optimize: false,
+      targetDir: "node_modules/.cache/chord/native/test-addon",
+    });
+    mock.module("../src/js/generated/menu.node", () => ({
+      default: join(built!.outputDir, "menu.node"),
+    }));
+    const { loadMenu } = await import("../src/js/generated/menu.ts");
+    addon = loadMenu();
   }, 300_000);
 
   // Exercise the live native action with the arguments used by its shipped chord.

@@ -17,10 +17,10 @@ const nativeSelection = mock(
   ) => {},
 );
 const openAddon = mock(() => ({
-  default: { runTrayAction: nativeAction, runMenuBarAction: nativeSelection },
+  loadMenu: () => ({ runTrayAction: nativeAction, runMenuBarAction: nativeSelection }),
 }));
-// The chordtest preload stubs the handler's native import; replace it with the mocked addon.
-mock.module("../src/js/menu.node", openAddon);
+// Replace the generated loader with the mocked add-on.
+mock.module("../src/js/generated/menu.ts", openAddon);
 const { default: buildHandler } = await import("../src/js/tray.ts");
 const handler = buildHandler();
 const { default: buildSelectionHandler, parseMenuBarSelection } =

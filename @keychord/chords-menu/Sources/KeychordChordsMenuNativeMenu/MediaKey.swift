@@ -3,7 +3,7 @@ import ApplicationServices
 import IOKit.hidsystem
 
 @MainActor
-func pressMediaKey(_ action: String) throws {
+func postMediaKey(_ action: String) throws {
     let key: Int32
     switch action {
     case "BRIGHTNESS_UP": key = NX_KEYTYPE_BRIGHTNESS_UP
