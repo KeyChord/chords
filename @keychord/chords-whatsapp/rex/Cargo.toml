@@ -1,0 +1,16 @@
+[package]
+name = "chords-whatsapp-rex"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "The Whatsapp add-on's Rex module, declared for rex-codegen"
+
+[dependencies]
+rex = { path = "../node_modules/@improvelabs/rex/crates/rex" }
+
+[package.metadata.rex]
+# The Spec and types land in the Swift target that implements them (under its generated/).
+swift-dir = "../Sources/KeychordChordsWhatsAppNativeWhatsapp"
+
+# A crate of its own, outside any Cargo workspace.
+[workspace]

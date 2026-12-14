@@ -1,9 +1,11 @@
 import AppKit
 import AXorcistRuntime
 import ApplicationServices
-import ChordNodeSupport
 import Foundation
-import NodeAPI
+import RexCore
+#if REX_NODE
+import RexNodeAPI
+#endif
 
 private struct WhatsAppError: Error, CustomStringConvertible {
     let description: String
@@ -57,12 +59,16 @@ private struct Selector: Decodable, Sendable {
     let role: String?
 }
 
-#NodeModule(exports: [
-    "perform": try NodeFunction { (bundleId: String, json: String) throws -> NodePromise in
+// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `WhatsappSpec`,
+// into `generated/`.
+@RexModule
+public final class WhatsappModule: WhatsappSpec {
+    /// Runs the WhatsApp steps in `json` (a JSON array of requests) in the app `bundleId`; resolves to its result.
+    @MainActor public func perform(bundleId: String, json: String) async throws -> String {
         let requests = try JSONDecoder().decode([Request].self, from: Data(json.utf8))
-        return try mainActorPromise { try await perform(bundleId: bundleId, requests: requests) }
-    },
-])
+        return try await performRequests(bundleId: bundleId, requests: requests)
+    }
+}
 
 // Keep AXChildren order: numbered chats and palette positions follow the displayed order.
 @MainActor
@@ -944,7 +950,7 @@ private func postShortcuts(_ keys: [(CGKeyCode, CGEventFlags)], processId: pid_t
 }
 
 @MainActor
-private func perform(bundleId: String, requests: [Request]) async throws -> String {
+private func performRequests(bundleId: String, requests: [Request]) async throws -> String {
     guard AXPermissionHelpers.hasAccessibilityPermissions() else { throw WhatsAppError("Chord needs Accessibility permission") }
     let app = try await activate(bundleId)
     invalidateSnapshots()

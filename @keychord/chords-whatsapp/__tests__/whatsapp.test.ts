@@ -7,7 +7,7 @@ import { cases } from "./cases";
 const perform = mock();
 const click = mock();
 const getAppWindows = mock();
-mock.module("../src/js/whatsapp.node", () => ({ default: { perform } }));
+mock.module("../src/js/generated/whatsapp.ts", () => ({ loadWhatsapp: () => ({ perform }) }));
 mock.module("chord", () => ({ click, getAppWindows }));
 // Import after the mocks, as vitest's hoisted vi.mock did.
 const { default: buildWhatsAppHandler } = await import("../src/js/whatsapp");

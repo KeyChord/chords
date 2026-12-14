@@ -1,4 +1,4 @@
-import addon from "./whatsapp.node";
+import { loadWhatsapp } from "./generated/whatsapp.ts";
 import { click, getAppWindows, type WindowBounds } from "chord";
 
 type Selector = { identifiers?: string[]; description?: string; role?: string };
@@ -581,7 +581,7 @@ export default function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp")
       // window-targeted click returns it with the step to resume from.
       let steps = Array.isArray(request) ? request : [request];
       while (steps.length > 0) {
-        const resolved = await addon.perform(bundleId, JSON.stringify(steps));
+        const resolved = await loadWhatsapp().perform(bundleId, JSON.stringify(steps));
         if (!resolved) break;
         const target = JSON.parse(resolved) as {
           processId: number;

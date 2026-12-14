@@ -14,6 +14,9 @@
   "scripts": {
     "test": "bun test --isolate"
   },
+  "dependencies": {
+    "@improvelabs/rex": "catalog:"
+  },
   "devDependencies": {
     "@keychord/chordtest": "workspace:*",
     "@keychord/config": "catalog:",
