@@ -1,14 +1,20 @@
 import AppKit
 import ApplicationServices
-import ChordNodeSupport
 import Darwin
-import NodeAPI
+import RexCore
+#if REX_NODE
+import RexNodeAPI
+#endif
 
-#NodeModule(exports: [
-    "switchSpace": try NodeFunction { (command: String) throws -> NodePromise in
-        try mainActorPromise { try await switchSpace(command) }
-    },
-])
+// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `SpacesSpec`,
+// into `generated/`.
+@RexModule
+public final class SpacesModule: SpacesSpec {
+    /// Switches to the desktop `command` names: a number, `PREVIOUS` or `NEXT`.
+    @MainActor public func switchSpace(command: String) async throws {
+        try await moveToSpace(command)
+    }
+}
 
 private struct SpaceError: Error, CustomStringConvertible {
     let description: String
@@ -132,7 +138,7 @@ private func openMissionControl() throws {
 }
 
 @MainActor
-private func switchSpace(_ command: String) async throws {
+private func moveToSpace(_ command: String) async throws {
     guard AXIsProcessTrusted() else { throw SpaceError("Grant Chord Accessibility access to switch Spaces") }
     let layout = try SpaceLayout()
     let displays = try layout.displays()
