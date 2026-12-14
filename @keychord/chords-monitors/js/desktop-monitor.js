@@ -1,5 +1,5 @@
-import { n as displayOfWindow, r as targetDisplay, t as center } from "./layout-79vuwJn2.js";
-//#region src/js/desktop-monitor/linux.ts
+import { n as displayOfWindow, r as targetDisplay, t as center } from "./layout-b535b777.js";
+// src/js/desktop-monitor/linux.ts
 async function x11(program, ...args) {
 	const executable = Bun.which(program);
 	if (!executable) throw new Error(`Monitor Chords requires ${program} on Linux`);
@@ -84,8 +84,7 @@ async function focusLinux(target) {
 	await x11("xdotool", "mousemove", "--", String(point.x), String(point.y));
 	if (candidate) await x11("xdotool", "windowactivate", "--sync", candidate);
 }
-//#endregion
-//#region src/js/desktop-monitor.ts
+// src/js/desktop-monitor.ts
 function buildMonitorHandler() {
 	let pending = Promise.resolve();
 	return function monitor(target) {
@@ -93,7 +92,7 @@ function buildMonitorHandler() {
 		const result = pending.then(async () => {
 			if (process.platform === "linux") await focusLinux(target);
 			else if (process.platform === "win32") {
-				const { focusWindows } = await import("./windows-Deg5pluc.js");
+				const { focusWindows } = await import("./windows-7e6f411b.js");
 				focusWindows(target);
 			} else throw new Error("This monitor handler is available on Linux and Windows");
 		});
@@ -101,5 +100,4 @@ function buildMonitorHandler() {
 		return result;
 	};
 }
-//#endregion
 export { buildMonitorHandler as default };

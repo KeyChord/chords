@@ -36,7 +36,9 @@ test.each([
   [";mb", "DOWN"],
 ])("%s resolves one monitor action", async (input, expected) => {
   const native = mock().mockResolvedValue(undefined);
-  mock.module("../src/js/monitor.node", () => ({ default: { focusMonitor: native } }));
+  mock.module("../src/js/generated/monitor.ts", () => ({
+    loadMonitor: () => ({ focusMonitor: native }),
+  }));
   const matches = Object.entries(definition.chords).flatMap(([pattern, binding]) => {
     const captures = chordPattern(pattern, definition.placeholders).exec(input);
     const args = binding["@input:monitor"];
@@ -53,7 +55,9 @@ test("invalid targets never reach native code; native failures reject and the qu
   const native = mock()
     .mockRejectedValueOnce(new Error("Monitor 2 does not exist"))
     .mockResolvedValue(undefined);
-  mock.module("../src/js/monitor.node", () => ({ default: { focusMonitor: native } }));
+  mock.module("../src/js/generated/monitor.ts", () => ({
+    loadMonitor: () => ({ focusMonitor: native }),
+  }));
   const handler = buildMonitorHandler();
   for (const target of ["", "0", "-1", "1.5", "01", "9007199254740992", "sideways"]) {
     await expect(handler(target)).rejects.toThrow(TypeError);
@@ -74,7 +78,9 @@ test("monitor actions wait for the previous focus change before reading the poin
         }),
     )
     .mockResolvedValue(undefined);
-  mock.module("../src/js/monitor.node", () => ({ default: { focusMonitor: native } }));
+  mock.module("../src/js/generated/monitor.ts", () => ({
+    loadMonitor: () => ({ focusMonitor: native }),
+  }));
   const handler = buildMonitorHandler();
   const first = handler("NEXT");
   const second = handler("NEXT");
@@ -140,7 +146,9 @@ test.each([
   "9007199254740992x200",
 ])("resolution %s is rejected before native code", async (expression) => {
   const resolution = mock().mockResolvedValue(undefined);
-  mock.module("../src/js/monitor.node", () => ({ default: { setMonitorResolution: resolution } }));
+  mock.module("../src/js/generated/monitor.ts", () => ({
+    loadMonitor: () => ({ setMonitorResolution: resolution }),
+  }));
   await expect(buildMonitorHandler()(expression, "SIZE")).rejects.toThrow(TypeError);
   expect(resolution).not.toHaveBeenCalled();
 });
@@ -156,8 +164,8 @@ test("the native resolution API preserves the focus queue; /ms belongs to Better
   const resolution = mock()
     .mockRejectedValueOnce(new Error("Unsupported monitor resolution"))
     .mockResolvedValue(undefined);
-  mock.module("../src/js/monitor.node", () => ({
-    default: { focusMonitor: focus, setMonitorResolution: resolution },
+  mock.module("../src/js/generated/monitor.ts", () => ({
+    loadMonitor: () => ({ focusMonitor: focus, setMonitorResolution: resolution }),
   }));
   const handler = buildMonitorHandler();
   const first = handler("NEXT");

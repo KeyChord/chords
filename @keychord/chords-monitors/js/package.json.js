@@ -1,4 +1,4 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-monitors";
 var displayName = "Monitor Chords";
 var version = "0.0.1";
@@ -10,6 +10,7 @@ var repository = {
 };
 var type = "module";
 var scripts = { "test": "bun test --isolate" };
+var dependencies = { "@improvelabs/rex": "catalog:" };
 var devDependencies = {
 	"@keychord/chordtest": "workspace:*",
 	"@keychord/config": "catalog:",
@@ -151,9 +152,9 @@ var package_default = {
 	repository,
 	type,
 	scripts,
+	dependencies,
 	devDependencies,
 	packageManager,
 	chords
 };
-//#endregion
-export { categories, chords, package_default as default, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };
+export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

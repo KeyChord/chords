@@ -1,20 +1,28 @@
 import AppKit
 import AXorcistRuntime
 import ApplicationServices
-import ChordNodeSupport
-import NodeAPI
+import RexCore
+#if REX_NODE
+import RexNodeAPI
+#endif
 
-#NodeModule(exports: [
-    "focusMonitor": try NodeFunction { (target: String) throws -> NodePromise in
-        try mainActorPromise { try await focusMonitor(target) }
-    },
-    "setMonitorResolution": try NodeFunction { (width: Int, height: Int) throws -> NodePromise in
-        try mainActorPromise { try setMonitorResolution(width: width, height: height) }
-    },
-])
+// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `MonitorSpec`,
+// into `generated/`.
+@RexModule
+public final class MonitorModule: MonitorSpec {
+    /// Moves the pointer and keyboard focus to the monitor `target` names: a number, `PREVIOUS`, `NEXT`, `LEFT`, `RIGHT`, `UP` or `DOWN`.
+    @MainActor public func focusMonitor(target: String) async throws {
+        try await moveFocusToMonitor(target)
+    }
+
+    /// Switches the monitor under the pointer to the mode closest to `width`x`height`.
+    @MainActor public func setMonitorResolution(width: Int, height: Int) async throws {
+        try applyMonitorResolution(width: width, height: height)
+    }
+}
 
 @MainActor
-private func focusMonitor(_ command: String) async throws {
+private func moveFocusToMonitor(_ command: String) async throws {
     let screens = NSScreen.screens
     guard let primary = screens.first, let pointer = CGEvent(source: nil)?.location else {
         throw MonitorError("Could not read the connected monitors and pointer position")

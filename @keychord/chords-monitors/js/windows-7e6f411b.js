@@ -1,7 +1,7 @@
-import { r as targetDisplay, t as center } from "./layout-79vuwJn2.js";
 import { JSCallback, dlopen } from "bun:ffi";
 import { join } from "node:path";
-//#region src/js/desktop-monitor/windows.ts
+import { r as targetDisplay, t as center } from "./layout-b535b777.js";
+// src/js/desktop-monitor/windows.ts
 const MONITORINFO_INTS = 10;
 const MONITORINFO_PRIMARY = 1;
 const PER_MONITOR_AWARE_V2 = -4n;
@@ -156,5 +156,4 @@ function focusWindows(target) {
 		user.SetThreadDpiAwarenessContext(previousDpi);
 	}
 }
-//#endregion
 export { focusWindows };

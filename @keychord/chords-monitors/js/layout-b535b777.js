@@ -1,4 +1,4 @@
-//#region src/js/desktop-monitor/layout.ts
+// src/js/desktop-monitor/layout.ts
 function center({ x, y, width, height }) {
 	return {
 		x: x + Math.floor(width / 2),
@@ -51,5 +51,4 @@ function displayOfWindow(displays, window) {
 	}
 	return selected;
 }
-//#endregion
 export { displayOfWindow as n, targetDisplay as r, center as t };

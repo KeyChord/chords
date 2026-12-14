@@ -1,4 +1,4 @@
-import addon from "./monitor.node";
+import { loadMonitor } from "./generated/monitor.ts";
 
 /** Resolution changes require a complete pair of absolute integer dimensions. */
 export function parseMonitorResolution(expression: string): { width: number; height: number } {
@@ -19,7 +19,7 @@ export default function buildMonitorHandler() {
     try {
       if (action === "SIZE") {
         const { width, height } = parseMonitorResolution(target);
-        operation = () => addon.setMonitorResolution(width, height);
+        operation = () => loadMonitor().setMonitorResolution(width, height);
       } else if (action === "FOCUS") {
         if (
           typeof target !== "string" ||
@@ -28,7 +28,7 @@ export default function buildMonitorHandler() {
         ) {
           throw new TypeError("Expected a positive monitor number or direction");
         }
-        operation = () => addon.focusMonitor(target);
+        operation = () => loadMonitor().focusMonitor(target);
       } else {
         throw new TypeError("Unknown monitor action");
       }

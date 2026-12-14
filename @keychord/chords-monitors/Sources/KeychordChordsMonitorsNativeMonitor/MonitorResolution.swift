@@ -70,7 +70,7 @@ func monitorContainingPointer() throws -> CGDirectDisplayID {
 }
 
 @MainActor
-func setMonitorResolution(width: Int, height: Int) throws {
+func applyMonitorResolution(width: Int, height: Int) throws {
     guard width > 0, height > 0 else { throw MonitorError("Monitor resolutions must be positive absolute integers") }
     let display = try monitorContainingPointer()
     guard let current = CGDisplayCopyDisplayMode(display) else { throw MonitorError("Could not read the monitor's current mode") }
