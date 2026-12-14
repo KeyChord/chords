@@ -1,7 +1,7 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-menu";
 var displayName = "Menu Chords";
-var version = "0.0.6";
+var version = "0.0.7";
 var description = "System shortcuts for Linux and Windows, plus application menus and the menu bar on macOS.";
 var categories = ["macOS"];
 var repository = {
@@ -11,6 +11,7 @@ var repository = {
 var type = "module";
 var imports = { "#/*": "./src/js/*" };
 var scripts = { "test": "bun test --isolate" };
+var dependencies = { "@improvelabs/rex": "catalog:" };
 var devDependencies = {
 	"@keychord/chordtest": "workspace:*",
 	"@keychord/config": "catalog:",
@@ -518,9 +519,9 @@ var package_default = {
 	type,
 	imports,
 	scripts,
+	dependencies,
 	devDependencies,
 	packageManager,
 	chords
 };
-//#endregion
-export { categories, chords, package_default as default, description, devDependencies, displayName, imports, name, packageManager, repository, scripts, type, version };
+export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, imports, name, packageManager, repository, scripts, type, version };

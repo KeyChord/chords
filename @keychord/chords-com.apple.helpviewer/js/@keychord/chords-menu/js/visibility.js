@@ -1,4 +1,4 @@
-//#region src/js/visibility.ts
+// src/js/visibility.ts
 const toggleMenuBar = "tell application \"System Events\" to tell dock preferences to set autohide menu bar to not autohide menu bar";
 function buildVisibilityHandler() {
 	return async function toggleVisibility() {
@@ -18,5 +18,4 @@ function buildVisibilityHandler() {
 		}
 	};
 }
-//#endregion
 export { buildVisibilityHandler as default };
