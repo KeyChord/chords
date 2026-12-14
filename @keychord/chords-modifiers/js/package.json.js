@@ -11,6 +11,7 @@ var repository = {
 var type = "module";
 var exports = { ".": "./src/js/keys.ts" };
 var scripts = { "test": "bun test --isolate" };
+var dependencies = { "@improvelabs/rex": "catalog:" };
 var devDependencies = {
 	"@keychord/chordtest": "workspace:*",
 	"@keychord/config": "catalog:",
@@ -131,8 +132,9 @@ var package_default = {
 	type,
 	exports,
 	scripts,
+	dependencies,
 	devDependencies,
 	packageManager,
 	chords
 };
-export { categories, chords, package_default as default, description, devDependencies, displayName, exports, name, packageManager, repository, scripts, type, version };
+export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, exports, name, packageManager, repository, scripts, type, version };

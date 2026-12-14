@@ -1,6 +1,5 @@
-import { n as __toESM } from "./rolldown-runtime-DXIUcv95.js";
 import { tap } from "chord";
-//#region src/js/keys.ts
+// src/js/keys.ts
 const modifierKeys = {
 	a: "alt",
 	c: "ctrl",
@@ -18,9 +17,8 @@ function modifierShortcut(sequence) {
 function buildKeysHandler() {
 	return function keys(sequence) {
 		const shortcut = modifierShortcut(sequence);
-		if (shortcut.split("+").includes("fn")) return import("./_keychord-native_keys-DNTBQye2.js").then((m) => /* @__PURE__ */ __toESM(m.default, 1)).then(({ default: addon }) => addon.tapWithFunctionKey(shortcut));
+		if (shortcut.split("+").includes("fn")) return import("./keys-f2117338.js").then(({ loadKeys }) => loadKeys().tapWithFunctionKey(shortcut));
 		tap(shortcut);
 	};
 }
-//#endregion
 export { buildKeysHandler as default, modifierShortcut };

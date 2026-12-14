@@ -1,6 +1,6 @@
 import { tap } from "chord";
 import { chordPattern, type ChordPlaceholders } from "@keychord/chordtest/patterns";
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, mock, test } from "bun:test";
 import { mocked } from "@keychord/chordtest/test";
 import buildKeysHandler, { modifierShortcut } from "../src/js/keys";
 
@@ -181,4 +181,12 @@ test("native input failures propagate", () => {
     throw new Error("Accessibility denied");
   });
   expect(() => buildKeysHandler()("mv")).toThrow("Accessibility denied");
+});
+
+test("Fn shortcuts go to the native add-on instead of tap", async () => {
+  const tapWithFunctionKey = mock().mockResolvedValue(undefined);
+  mock.module("../src/js/generated/keys.ts", () => ({ loadKeys: () => ({ tapWithFunctionKey }) }));
+  await buildKeysHandler()("fvm");
+  expect(tapWithFunctionKey).toHaveBeenCalledWith("fn+cmd+v");
+  expect(tap).not.toHaveBeenCalled();
 });

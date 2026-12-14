@@ -22,7 +22,10 @@ export default function buildKeysHandler() {
     // The native helper validates the entire shortcut sequence before sending any input.
     const shortcut = modifierShortcut(sequence);
     if (shortcut.split("+").includes("fn")) {
-      return import("./keys.node").then(({ default: addon }) => addon.tapWithFunctionKey(shortcut));
+      // Imported on first use: the add-on exists only for macOS.
+      return import("./generated/keys.ts").then(({ loadKeys }) =>
+        loadKeys().tapWithFunctionKey(shortcut),
+      );
     }
     tap(shortcut);
   };

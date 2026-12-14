@@ -1,7 +1,9 @@
 import ApplicationServices
 import Carbon
-import ChordNodeSupport
-import NodeAPI
+import RexCore
+#if REX_NODE
+import RexNodeAPI
+#endif
 
 private let keyCodes: [String: Int] = [
     "a": kVK_ANSI_A, "b": kVK_ANSI_B, "c": kVK_ANSI_C, "d": kVK_ANSI_D, "e": kVK_ANSI_E,
@@ -26,7 +28,7 @@ private struct ShortcutError: Error, CustomStringConvertible {
 }
 
 @MainActor
-private func tapWithFunctionKey(_ shortcut: String) throws {
+private func postWithFunctionKey(_ shortcut: String) throws {
     let parts = shortcut.components(separatedBy: "+")
     guard let key = parts.last.flatMap({ keyCodes[$0] }),
           parts.dropLast().contains("fn"),
@@ -51,8 +53,12 @@ private func tapWithFunctionKey(_ shortcut: String) throws {
     }
 }
 
-#NodeModule(exports: [
-    "tapWithFunctionKey": try NodeFunction { (shortcut: String) throws -> NodePromise in
-        try mainActorPromise { try tapWithFunctionKey(shortcut) }
-    },
-])
+// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `KeysSpec`,
+// into `generated/`.
+@RexModule
+public final class KeysModule: KeysSpec {
+    /// Posts `shortcut` (for example `fn+cmd+v`) to the focused app, with Fn as a flag on both key events.
+    @MainActor public func tapWithFunctionKey(shortcut: String) async throws {
+        try postWithFunctionKey(shortcut)
+    }
+}
