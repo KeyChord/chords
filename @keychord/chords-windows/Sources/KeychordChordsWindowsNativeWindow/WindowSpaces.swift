@@ -97,7 +97,7 @@ private struct WindowSpacesAPI {
 }
 
 @MainActor
-func moveWindowToSpace(bundleId: String?, windowId: Int?, command: String) async throws {
+func moveWindowToSpaceCommand(bundleId: String?, windowId: Int?, command: String) async throws {
     let target = try targetWindow(bundleId: bundleId, windowId: windowId)
     // A selected window that an earlier repetition moved off the visible Space has no
     // Accessibility element; the Space checks below still apply to it.

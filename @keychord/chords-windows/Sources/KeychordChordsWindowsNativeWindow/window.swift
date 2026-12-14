@@ -1,24 +1,31 @@
 import AppKit
 import AXorcistRuntime
 import ApplicationServices
-import ChordNodeSupport
 import Foundation
-import NodeAPI
+import RexCore
+#if REX_NODE
+import RexNodeAPI
+#endif
 
-#NodeModule(exports: [
-    "moveWindowToSpace": try NodeFunction { (bundleId: String?, windowId: Int?, target: String) throws -> NodePromise in
-        try mainActorPromise { try await moveWindowToSpace(bundleId: bundleId, windowId: windowId, command: target) }
-    },
-    "cycleWindows": try NodeFunction { (bundleId: String?, direction: String) throws -> NodePromise in
-        try mainActorPromise { try await cycleWindows(bundleId: bundleId, direction: direction) }
-    },
-    "runWindowAction": try NodeFunction {
-        (bundleId: String?, windowId: Int?, action: String, request: String) throws -> NodePromise in
-        try mainActorPromise {
-            try await runWindowAction(bundleId: bundleId, windowId: windowId, action: action, request: request)
-        }
-    },
-])
+// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `WindowSpec`,
+// into `generated/`.
+@RexModule
+public final class WindowModule: WindowSpec {
+    /// Moves the window to the Space `target` names (a number, `PREVIOUS` or `NEXT`).
+    @MainActor public func moveWindowToSpace(bundleId: String?, windowId: Int?, target: String) async throws {
+        try await moveWindowToSpaceCommand(bundleId: bundleId, windowId: windowId, command: target)
+    }
+
+    /// Focuses the next or previous window of the application.
+    @MainActor public func cycleWindows(bundleId: String?, direction: String) async throws {
+        try await cycleWindowsCommand(bundleId: bundleId, direction: direction)
+    }
+
+    /// Resizes, moves or otherwise acts on the window: `action` names the operation and `request` carries its JSON arguments.
+    @MainActor public func runWindowAction(bundleId: String?, windowId: Int?, action: String, request: String) async throws {
+        try await runWindowActionRequest(bundleId: bundleId, windowId: windowId, action: action, request: request)
+    }
+}
 
 struct WindowError: Error, CustomStringConvertible {
     let description: String
@@ -171,7 +178,7 @@ private func resizeWindow(_ window: Element, to target: CGSize, at origin: CGPoi
 }
 
 @MainActor
-private func runWindowAction(bundleId: String?, windowId: Int?, action: String, request: String) async throws {
+private func runWindowActionRequest(bundleId: String?, windowId: Int?, action: String, request: String) async throws {
     let relative = action == "DIMENSIONS_INCREASE" || action == "DIMENSIONS_DECREASE"
     let resizing = action == "DIMENSIONS" || relative
     guard resizing || ["POSITION", "FRAME", "PRESET"].contains(action) else { throw WindowError("Unknown window action") }

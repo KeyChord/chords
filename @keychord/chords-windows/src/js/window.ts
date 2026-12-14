@@ -1,4 +1,4 @@
-import addon from "./window.node";
+import { loadWindow } from "./generated/window.ts";
 import { parseWindowDimensions, type WindowAction } from "./utils/window-dimensions";
 
 export type WindowHandlerAction = WindowAction | "CYCLE" | "SPACE";
@@ -30,7 +30,9 @@ export default function buildWindowHandler() {
         )
           throw new TypeError("Expected a positive Space number, NEXT, or PREVIOUS");
         const appId = this?.focusedAppId;
-        const result = pending.then(() => addon.moveWindowToSpace(appId, windowId, expression));
+        const result = pending.then(() =>
+          loadWindow().moveWindowToSpace(appId, windowId, expression),
+        );
         pending = result.catch(() => {});
         return result;
       }
@@ -39,7 +41,7 @@ export default function buildWindowHandler() {
           throw new TypeError("Unknown window cycle direction");
         // Each repetition cycles on from the window the previous one focused.
         const appId = this?.focusedAppId;
-        const result = pending.then(() => addon.cycleWindows(appId, expression));
+        const result = pending.then(() => loadWindow().cycleWindows(appId, expression));
         pending = result.catch(() => {});
         return result;
       }
@@ -69,7 +71,9 @@ export default function buildWindowHandler() {
       return Promise.reject(error);
     }
     const appId = this?.focusedAppId;
-    const result = pending.then(() => addon.runWindowAction(appId, windowId, action, request));
+    const result = pending.then(() =>
+      loadWindow().runWindowAction(appId, windowId, action, request),
+    );
     pending = result.catch(() => {});
     return result;
   };

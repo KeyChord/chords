@@ -20,7 +20,9 @@ test.each([
 ])("%s moves the captured application's window to the requested Space", async (input, target) => {
   const moveWindowToSpace = mock().mockResolvedValue(undefined);
   const runWindowAction = mock();
-  mock.module("../src/js/window.node", () => ({ default: { moveWindowToSpace, runWindowAction } }));
+  mock.module("../src/js/generated/window.ts", () => ({
+    loadWindow: () => ({ moveWindowToSpace, runWindowAction }),
+  }));
   const matches = Object.entries(definition.chords).flatMap(([pattern, binding]) => {
     const capture = chordPattern(pattern, definition.placeholders).exec(input);
     const args = binding["@input:window"];
@@ -38,7 +40,9 @@ test.each([
 test("Space targets are validated and failed moves do not block subsequent geometry", async () => {
   const moveWindowToSpace = mock().mockRejectedValueOnce(new Error("Space does not exist"));
   const runWindowAction = mock().mockResolvedValue(undefined);
-  mock.module("../src/js/window.node", () => ({ default: { moveWindowToSpace, runWindowAction } }));
+  mock.module("../src/js/generated/window.ts", () => ({
+    loadWindow: () => ({ moveWindowToSpace, runWindowAction }),
+  }));
   const handler = buildWindowHandler();
   for (const target of ["", "0", "01", "-1", "1.5", "9007199254740992", "SIDEWAYS"])
     await expect(handler("SPACE", target)).rejects.toThrow(TypeError);
@@ -57,7 +61,9 @@ test("Space moves wait for preceding window actions and retain their application
       }),
   );
   const moveWindowToSpace = mock().mockResolvedValue(undefined);
-  mock.module("../src/js/window.node", () => ({ default: { moveWindowToSpace, runWindowAction } }));
+  mock.module("../src/js/generated/window.ts", () => ({
+    loadWindow: () => ({ moveWindowToSpace, runWindowAction }),
+  }));
   const handler = buildWindowHandler();
   const geometry = handler.call({ focusedAppId: "first" }, "DIMENSIONS", "22");
   const move = handler.call({ focusedAppId: "second" }, "SPACE", "NEXT");
@@ -74,8 +80,8 @@ test("repetitions act on the window Chord selected for the run, not the focused 
   const moveWindowToSpace = mock().mockResolvedValue(undefined);
   const runWindowAction = mock().mockResolvedValue(undefined);
   const cycleWindows = mock().mockResolvedValue(undefined);
-  mock.module("../src/js/window.node", () => ({
-    default: { moveWindowToSpace, runWindowAction, cycleWindows },
+  mock.module("../src/js/generated/window.ts", () => ({
+    loadWindow: () => ({ moveWindowToSpace, runWindowAction, cycleWindows }),
   }));
   const handler = buildWindowHandler();
   const run = { focusedAppId: "dev.fixture", focusedWindowId: 42, input: ";ws]" };
@@ -222,7 +228,9 @@ test.each([";wd22", ";wd-1", ";wdh1", ";wd200x200", ";wp22", ";wpr1", ";wp-1", "
   "%s dispatches the TOML capture to the native handler with the captured app",
   async (input) => {
     const native = mock().mockResolvedValue(undefined);
-    mock.module("../src/js/window.node", () => ({ default: { runWindowAction: native } }));
+    mock.module("../src/js/generated/window.ts", () => ({
+      loadWindow: () => ({ runWindowAction: native }),
+    }));
     const bindings = Object.entries(definition.chords).flatMap(([pattern, binding]) => {
       const capture = chordPattern(pattern, definition.placeholders).exec(input);
       return capture && binding["@input:window"]
@@ -283,7 +291,9 @@ test.each(
   "$input adjusts only the selected dimensions with an unambiguous binding",
   async ({ input, action, expression, expected }) => {
     const native = mock().mockResolvedValue(undefined);
-    mock.module("../src/js/window.node", () => ({ default: { runWindowAction: native } }));
+    mock.module("../src/js/generated/window.ts", () => ({
+      loadWindow: () => ({ runWindowAction: native }),
+    }));
     const matches = Object.entries(definition.chords).flatMap(([pattern, binding]) => {
       const capture = chordPattern(pattern, definition.placeholders).exec(input);
       return capture && binding["@input:window"]
@@ -310,7 +320,9 @@ test.each([";wd-0", ";wdw-0", ";wdh-0"])(
   "%s rejects a zero-sized result before calling native code",
   async (input) => {
     const native = mock();
-    mock.module("../src/js/window.node", () => ({ default: { runWindowAction: native } }));
+    mock.module("../src/js/generated/window.ts", () => ({
+      loadWindow: () => ({ runWindowAction: native }),
+    }));
     const handler = buildWindowHandler();
     const args = resolve(input);
     expect(args.slice(0, 2)).toEqual(["DIMENSIONS_DECREASE", "0"]);
@@ -334,7 +346,9 @@ test.each([
 ])("%s cycles windows natively in the captured application", async (input, direction) => {
   const cycleWindows = mock().mockResolvedValue(undefined);
   const runWindowAction = mock();
-  mock.module("../src/js/window.node", () => ({ default: { cycleWindows, runWindowAction } }));
+  mock.module("../src/js/generated/window.ts", () => ({
+    loadWindow: () => ({ cycleWindows, runWindowAction }),
+  }));
   const binding = definition.chords[input.replace(/^;w/, "<>")];
   expect(binding.shortcut).toBeUndefined();
   expect(binding["@input:window"]).toEqual(["CYCLE", direction]);
@@ -351,7 +365,9 @@ test("window cycling validates directions and recovers from native failures", as
     .mockRejectedValueOnce(new Error("Focus failed"))
     .mockResolvedValue(undefined);
   const runWindowAction = mock().mockResolvedValue(undefined);
-  mock.module("../src/js/window.node", () => ({ default: { cycleWindows, runWindowAction } }));
+  mock.module("../src/js/generated/window.ts", () => ({
+    loadWindow: () => ({ cycleWindows, runWindowAction }),
+  }));
   const handler = buildWindowHandler();
   await expect(handler("CYCLE", "SIDEWAYS")).rejects.toThrow(TypeError);
   expect(cycleWindows).not.toHaveBeenCalled();
@@ -372,7 +388,9 @@ test("window focus and geometry actions share the same queue", async () => {
       }),
   );
   const runWindowAction = mock().mockResolvedValue(undefined);
-  mock.module("../src/js/window.node", () => ({ default: { cycleWindows, runWindowAction } }));
+  mock.module("../src/js/generated/window.ts", () => ({
+    loadWindow: () => ({ cycleWindows, runWindowAction }),
+  }));
   const handler = buildWindowHandler();
   const focus = handler.call({ focusedAppId: "dev.fixture" }, "CYCLE", "NEXT");
   const resize = handler.call({ focusedAppId: "dev.fixture" }, "DIMENSIONS", "22");
@@ -399,7 +417,9 @@ test.each([
   [";wpy-200x", "POSITION", "-200x", { height: pixels(-200) }],
 ])("named axis %s changes only its named field", async (input, action, expression, expected) => {
   const native = mock().mockResolvedValue(undefined);
-  mock.module("../src/js/window.node", () => ({ default: { runWindowAction: native } }));
+  mock.module("../src/js/generated/window.ts", () => ({
+    loadWindow: () => ({ runWindowAction: native }),
+  }));
   const args = resolve(input);
   expect(args.slice(0, 2)).toEqual([action, expression]);
   await buildWindowHandler().call({ input, focusedAppId: "dev.fixture" }, ...args);
@@ -414,7 +434,9 @@ test.each([
   ["DIMENSIONS", "DEPTH"],
 ] as const)("%s rejects the %s axis before calling native code", async (action, axis) => {
   const native = mock();
-  mock.module("../src/js/window.node", () => ({ default: { runWindowAction: native } }));
+  mock.module("../src/js/generated/window.ts", () => ({
+    loadWindow: () => ({ runWindowAction: native }),
+  }));
   const handler = buildWindowHandler();
   await expect(handler(action, "2", axis as WindowAxis)).rejects.toThrow(TypeError);
   expect(native).not.toHaveBeenCalled();
@@ -422,7 +444,9 @@ test.each([
 
 test("invalid input never calls native code, and failed actions do not block the next chord", async () => {
   const native = mock().mockRejectedValueOnce(new Error("No window")).mockResolvedValue(undefined);
-  mock.module("../src/js/window.node", () => ({ default: { runWindowAction: native } }));
+  mock.module("../src/js/generated/window.ts", () => ({
+    loadWindow: () => ({ runWindowAction: native }),
+  }));
   const handler = buildWindowHandler();
   await expect(handler("DIMENSIONS", "200xgarbage")).rejects.toThrow(TypeError);
   expect(native).not.toHaveBeenCalled();
@@ -441,7 +465,9 @@ test("overlapping actions are serialized and keep their own application context"
         }),
     )
     .mockResolvedValue(undefined);
-  mock.module("../src/js/window.node", () => ({ default: { runWindowAction: native } }));
+  mock.module("../src/js/generated/window.ts", () => ({
+    loadWindow: () => ({ runWindowAction: native }),
+  }));
   const handler = buildWindowHandler();
   const first = handler.call({ focusedAppId: "first" }, "DIMENSIONS", "22");
   const second = handler.call({ focusedAppId: "second" }, "POSITION", "r1");

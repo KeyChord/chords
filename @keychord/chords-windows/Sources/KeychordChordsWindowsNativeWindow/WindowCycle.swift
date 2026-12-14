@@ -27,7 +27,7 @@ private func visibleWindows(_ app: Element, pid: pid_t, resolver: AXWindowResolv
 }
 
 @MainActor
-func cycleWindows(bundleId: String?, direction: String) async throws {
+func cycleWindowsCommand(bundleId: String?, direction: String) async throws {
     guard direction == "NEXT" || direction == "PREVIOUS" else { throw WindowError("Unknown window cycle direction") }
     guard AXPermissionHelpers.hasAccessibilityPermissions() else { throw WindowError("Accessibility permission is required to manage windows") }
     let application: NSRunningApplication?
