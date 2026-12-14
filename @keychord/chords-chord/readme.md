@@ -24,6 +24,7 @@ on every platform.
 | `0b<digit><sequence>` | Save a temporary buffer, numbered 1–9   |
 | `0=<name>=<sequence>` | Save a named macro                      |
 
-Leading digits before any chord set its repeat count. See Chord's
+`0` and then a count before any chord sets its repeat count: `02ab` runs `ab` twice,
+`01ab` loops it. Chords that start with 1–9 are ordinary global chords. See Chord's
 [scripting.md](https://github.com/KeyChord/Chord/blob/dev/scripting.md) for repeat
 counts, loops, buffers and macros.
