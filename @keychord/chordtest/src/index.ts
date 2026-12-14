@@ -1,4 +1,4 @@
-export { buildNativeAddon, hostTriple, loadNativeAddon } from "./native";
+export { hostTriple, loadNativeAddon } from "./native";
 export { withChordPackage, type ChordApp } from "./chord-app";
 export {
   flattenAX,
@@ -27,7 +27,6 @@ export {
 } from "./vm";
 export {
   launchMacOSFixture,
-  nativeTestTargets,
   prepareMacOSPackage,
   runChordScript,
   runCommand,

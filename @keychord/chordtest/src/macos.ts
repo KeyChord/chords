@@ -2,7 +2,7 @@ import { chmod, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { requireMacOSVM } from "./runtime";
-import { buildNativeAddon, hostTriple } from "./native";
+import { buildNative } from "@keychord/config";
 
 export async function runCommand(
   args: string[],
@@ -58,27 +58,13 @@ export function runChordScript(
 
 export type NativeTestTarget = { product: string; name: string };
 
-export async function nativeTestTargets(root: string): Promise<NativeTestTarget[]> {
-  const file = Bun.file(join(root, "Package.swift"));
-  if (!(await file.exists())) return [];
-  return [
-    ...(await file.text()).matchAll(/\.library\(name:\s*"([^"]+)"[^\n]*type:\s*\.dynamic/g),
-  ].map((match) => {
-    const suffix = match[1].split("Native")[1];
-    if (!suffix) throw new Error(`Cannot infer native output name for ${match[1]}`);
-    return { product: match[1], name: suffix[0].toLowerCase() + suffix.slice(1) };
-  });
-}
-
+/**
+ * Build the package's add-ons (debug) into `target/<host triple>/` with the same builder `vp pack` uses.
+ * An empty `native` list keeps the prebuilt `target/` as it is.
+ */
 export async function prepareMacOSPackage(root: string, native?: NativeTestTarget[]) {
-  for (const target of native ?? (await nativeTestTargets(root))) {
-    await buildNativeAddon({
-      packageRoot: root,
-      ...target,
-      mode: "debug",
-      outputDirectory: join(root, "target", hostTriple, target.name),
-    });
-  }
+  if (native?.length === 0) return;
+  await buildNative(root, { optimize: false });
 }
 
 /** Validate the package's shipped definitions and load its production JS in the guest. */

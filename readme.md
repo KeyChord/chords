@@ -209,10 +209,12 @@ vp config --hooks-dir .vite-hooks
 ### Native add-ons
 
 Packages with a `Package.swift` at their root ship
-[NodeSwift](https://github.com/kabiroberai/node-swift) add-ons built from their Swift
-sources (usually `Sources/`). `vp pack` in such a package compiles them through
+[Rex](https://github.com/ImproveLabs/Rex) add-ons built from their Swift sources (usually
+`Sources/`). Each add-on's members are declared in Rust, in the package's `rex/` crate;
+rex-codegen writes the Swift protocol the module implements (its `generated/` folder) and
+the typed loader in `src/js/generated/`. `vp pack` in such a package compiles them through
 `@keychord/config`, stages them in `target/<triple>/`, and bundles hashed copies with
-their runtime libraries under `js/native/`. They can only be compiled on macOS, so
+the libraries they load under `js/native/`. They can only be compiled on macOS, so
 the built files are committed. Mirrors copy all committed files, including JS and
 native artifacts, as-is. Build and commit generated handlers before pushing changes
 to their source.

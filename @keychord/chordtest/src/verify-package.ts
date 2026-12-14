@@ -57,6 +57,7 @@ for (const path of nativeAddons) {
   // The plugin's loaders already require these files. Share Bun's cache so validating
   // exports doesn't register the same Swift classes from a second copy under target/.
   const exports = require(join(root, path));
-  if (!Object.keys(exports).length) throw new Error(`${path}: addon has no exports`);
+  // A Rex add-on exports its Node half (`module(className)`), which the generated loader opens.
+  if (typeof exports.module !== "function") throw new Error(`${path}: addon has no Rex Node half`);
 }
 console.log(`package-macos-ok ${manifest.name} (${definitions.length} definitions)`);

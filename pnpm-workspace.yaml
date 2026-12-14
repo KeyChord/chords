@@ -5,7 +5,8 @@ packages:
   - packages/dev/improve/chords/configs/*
   - packages/dev/improve/chords/configs/mirrors/*
 catalog:
-  "@keychord/config": ^0.0.12
+  "@improvelabs/rex": ^0.5.3
+  "@keychord/config": ^0.1.1
   "@keychord/tsconfig": ^0.0.6
   typescript: ^7.0.2
   vite-plus: ^1.10.0
@@ -22,6 +23,10 @@ allowBuilds:
 #   "@keychord/config": "link:../config"
 
 minimumReleaseAgeExclude:
-  - "@keychord/config@0.0.12"
-patchedDependencies:
-  "@keychord/config@0.0.12": patches/@keychord__config@0.0.12.patch
+  - "@keychord/config@0.1.1"
+  - "@improvelabs/rex@0.5.3"
+  - "@improvelabs/rex-darwin-arm64@0.5.3"
+  - "@improvelabs/rex-darwin-x64@0.5.3"
+  - "@improvelabs/rex-linux-arm64@0.5.3"
+  - "@improvelabs/rex-linux-x64@0.5.3"
+  - "@improvelabs/rex-win32-x64@0.5.3"

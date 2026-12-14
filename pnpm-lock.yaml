@@ -164,9 +164,12 @@ settings:
 
 catalogs:
   default:
+    '@improvelabs/rex':
+      specifier: ^0.5.3
+      version: 0.5.3
     '@keychord/config':
-      specifier: ^0.0.12
-      version: 0.0.12
+      specifier: ^0.1.1
+      version: 0.1.1
     '@keychord/tsconfig':
       specifier: ^0.0.6
       version: 0.0.6
@@ -176,9 +179,6 @@ catalogs:
     vite-plus:
       specifier: ^1.10.0
       version: 1.10.0
-
-patchedDependencies:
-  '@keychord/config@0.0.12': 89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8
 
 importers:
 
@@ -210,7 +210,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-betterdisplay':
     dependencies:
@@ -229,7 +229,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -247,7 +247,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-chromium':
     dependencies:
@@ -272,7 +272,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -293,7 +293,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -308,7 +308,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.AccessibilityInspector':
     dependencies:
@@ -321,7 +321,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.ActivityMonitor':
     dependencies:
@@ -334,7 +334,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.AddressBook':
     dependencies:
@@ -347,7 +347,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.AppStore':
     dependencies:
@@ -360,7 +360,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Automator':
     dependencies:
@@ -373,7 +373,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.BluetoothFileExchange':
     dependencies:
@@ -386,7 +386,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Chess':
     dependencies:
@@ -399,7 +399,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.ColorSyncUtility':
     dependencies:
@@ -412,7 +412,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Console':
     dependencies:
@@ -425,7 +425,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.DVDPlayer':
     dependencies:
@@ -438,7 +438,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.DeskCam':
     dependencies:
@@ -451,7 +451,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Dictionary':
     dependencies:
@@ -464,7 +464,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.DigitalColorMeter':
     dependencies:
@@ -477,7 +477,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.DirectoryUtility':
     dependencies:
@@ -490,7 +490,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.DiskUtility':
     dependencies:
@@ -503,7 +503,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.FaceTime':
     dependencies:
@@ -516,7 +516,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.FolderActionsSetup':
     dependencies:
@@ -529,7 +529,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.FontBook':
     dependencies:
@@ -542,7 +542,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.GenerativePlaygroundApp':
     dependencies:
@@ -555,7 +555,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Home':
     dependencies:
@@ -568,7 +568,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Image_Capture':
     dependencies:
@@ -581,7 +581,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Magnifier':
     dependencies:
@@ -594,7 +594,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Maps':
     dependencies:
@@ -607,7 +607,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.MigrateAssistant':
     dependencies:
@@ -620,7 +620,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.MobileSMS':
     dependencies:
@@ -633,7 +633,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Music':
     dependencies:
@@ -646,7 +646,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Notes':
     dependencies:
@@ -659,7 +659,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Passwords':
     dependencies:
@@ -672,7 +672,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.PhotoBooth':
     dependencies:
@@ -685,7 +685,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Photos':
     dependencies:
@@ -698,7 +698,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Preview':
     dependencies:
@@ -711,7 +711,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.QuickTimePlayerX':
     dependencies:
@@ -724,10 +724,13 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Safari':
     dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
       '@keychord/chords-menu':
         specifier: workspace:*
         version: link:../chords-menu
@@ -737,7 +740,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -747,6 +750,9 @@ importers:
 
   '@keychord/chords-com.apple.ScreenContinuity':
     dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
       '@keychord/chords-click':
         specifier: workspace:*
         version: link:../chords-click
@@ -759,7 +765,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -778,7 +784,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.ScriptEditor2':
     dependencies:
@@ -791,16 +797,20 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Spotlight':
+    dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
     devDependencies:
       '@keychord/chordtest':
         specifier: workspace:*
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -819,7 +829,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.SystemProfiler':
     dependencies:
@@ -832,7 +842,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.TV':
     dependencies:
@@ -845,7 +855,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.TextEdit':
     dependencies:
@@ -858,7 +868,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.Ticket-Viewer':
     dependencies:
@@ -871,7 +881,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.VoiceMemos':
     dependencies:
@@ -884,7 +894,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.VoiceOverUtility':
     dependencies:
@@ -897,7 +907,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.airport.airportutility':
     dependencies:
@@ -910,7 +920,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.appleseed.FeedbackAssistant':
     dependencies:
@@ -923,7 +933,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.archiveutility':
     dependencies:
@@ -936,7 +946,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.audio.AudioMIDISetup':
     dependencies:
@@ -949,7 +959,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.calculator':
     dependencies:
@@ -962,7 +972,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.clock':
     dependencies:
@@ -975,7 +985,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.finder':
     dependencies:
@@ -988,7 +998,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.findmy':
     dependencies:
@@ -1001,7 +1011,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.freeform':
     dependencies:
@@ -1014,7 +1024,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.games':
     dependencies:
@@ -1027,7 +1037,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.grapher':
     dependencies:
@@ -1040,7 +1050,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.helpviewer':
     dependencies:
@@ -1053,7 +1063,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.iBooksX':
     dependencies:
@@ -1066,7 +1076,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.iCal':
     dependencies:
@@ -1079,7 +1089,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.journal':
     dependencies:
@@ -1092,7 +1102,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.keychainaccess':
     dependencies:
@@ -1105,7 +1115,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.mail':
     dependencies:
@@ -1118,7 +1128,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.mobilephone':
     dependencies:
@@ -1131,7 +1141,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.news':
     dependencies:
@@ -1144,7 +1154,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.podcasts':
     dependencies:
@@ -1157,7 +1167,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.printcenter':
     dependencies:
@@ -1170,7 +1180,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.reminders':
     dependencies:
@@ -1183,7 +1193,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.screencaptureui':
     dependencies:
@@ -1196,7 +1206,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.shortcuts':
     dependencies:
@@ -1209,7 +1219,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.stocks':
     dependencies:
@@ -1222,7 +1232,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.systempreferences':
     devDependencies:
@@ -1231,7 +1241,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1250,7 +1260,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-com.apple.wifi.diagnostics':
     dependencies:
@@ -1263,9 +1273,13 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-dock':
+    dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
     devDependencies:
       '@keychord/chords-menu':
         specifier: workspace:*
@@ -1275,7 +1289,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1290,7 +1304,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1318,7 +1332,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1333,7 +1347,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1345,13 +1359,17 @@ importers:
         version: 21.0.1
 
   '@keychord/chords-menu':
+    dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
     devDependencies:
       '@keychord/chordtest':
         specifier: workspace:*
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1360,13 +1378,17 @@ importers:
         version: 1.4.5
 
   '@keychord/chords-modifiers':
+    dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
     devDependencies:
       '@keychord/chordtest':
         specifier: workspace:*
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1375,13 +1397,17 @@ importers:
         version: 1.4.5
 
   '@keychord/chords-monitors':
+    dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
     devDependencies:
       '@keychord/chordtest':
         specifier: workspace:*
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1390,6 +1416,10 @@ importers:
         version: 1.4.5
 
   '@keychord/chords-navigation':
+    dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
     devDependencies:
       '@keychord/chords-whatsapp':
         specifier: workspace:*
@@ -1399,7 +1429,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1409,6 +1439,9 @@ importers:
 
   '@keychord/chords-raycast':
     dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
       array-uniq:
         specifier: latest
         version: 3.0.0
@@ -1427,7 +1460,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1448,7 +1481,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1457,13 +1490,17 @@ importers:
         version: 1.4.3
 
   '@keychord/chords-spaces':
+    dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
     devDependencies:
       '@keychord/chordtest':
         specifier: workspace:*
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1481,7 +1518,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1499,7 +1536,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
 
   '@keychord/chords-vscode':
     dependencies:
@@ -1512,7 +1549,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1537,7 +1574,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1547,6 +1584,9 @@ importers:
 
   '@keychord/chords-web':
     dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
       jquery-as-string:
         specifier: ^0.4.0
         version: 0.4.0
@@ -1559,7 +1599,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1568,13 +1608,17 @@ importers:
         version: 1.4.5
 
   '@keychord/chords-whatsapp':
+    dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
     devDependencies:
       '@keychord/chordtest':
         specifier: workspace:*
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1583,13 +1627,17 @@ importers:
         version: 1.4.5
 
   '@keychord/chords-windows':
+    dependencies:
+      '@improvelabs/rex':
+        specifier: 'catalog:'
+        version: 0.5.3
     devDependencies:
       '@keychord/chordtest':
         specifier: workspace:*
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1604,7 +1652,7 @@ importers:
         version: link:../chordtest
       '@keychord/config':
         specifier: 'catalog:'
-        version: 0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)
+        version: 0.1.1
       '@keychord/tsconfig':
         specifier: 'catalog:'
         version: 0.0.6
@@ -1617,12 +1665,12 @@ importers:
 
   '@keychord/chordtest':
     dependencies:
+      '@keychord/config':
+        specifier: 'catalog:'
+        version: 0.1.1
       '@sinonjs/fake-timers':
         specifier: 15.4.0
         version: 15.4.0
-      node-swift:
-        specifier: 1.5.1
-        version: 1.5.1
     devDependencies:
       '@types/bun':
         specifier: latest
@@ -1891,6 +1939,38 @@ packages:
     resolution: {integrity: sha512-ZF0UyXWGETs3wOqwxFL+eOo0nhIzY7GsFDlfvDNrUoQmrHWAVDvBL11yMJBsHUn/XePol1Gh5KXf0CCJkNBhOA==}
     engines: {node: '>=18.0.0'}
 
+  '@improvelabs/rex-darwin-arm64@0.5.3':
+    resolution: {integrity: sha512-92HP+AGY+gMV38lTEp2iRRw8D0DbZLTiulesjvHLvxWA138gjnicuqQM8v/l36WD+WSJ7KnC0jeOrwYqvr2svA==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@improvelabs/rex-darwin-x64@0.5.3':
+    resolution: {integrity: sha512-8TdQAYS0BCyZKxrT+wbr56wihz4u7efTotuVgAkhkqQpTtIKNMO/DT1EUH/5gQ9E3oUkHOR1WwvIQ1G9/IqdbQ==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@improvelabs/rex-linux-arm64@0.5.3':
+    resolution: {integrity: sha512-szb3QnOxOpXu/KovZ5Q82Ifgr6Wr3//itXtJgNFPubKGIsl1oAhy6GNGK7/XOedKHIIJmHyMNh/s5N0JBmXtmQ==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@improvelabs/rex-linux-x64@0.5.3':
+    resolution: {integrity: sha512-bydtkmMxvcqSg1L7DDdV145VeXM2FrLtsVeFq8F3uLaHvnrPHiHzWi37YWQZWhM+RjHQaxX+NYi454fSuLyLQQ==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@improvelabs/rex-win32-x64@0.5.3':
+    resolution: {integrity: sha512-xDRZdXONh/h4PWm1QNiclv7ezs4CMBhmMD838n3fefzsDZuuR73SP4IpLr4XtbfMtvCSWpl5GZr9Ht9XC8W0gg==}
+    cpu: [x64]
+    os: [win32]
+
+  '@improvelabs/rex@0.5.3':
+    resolution: {integrity: sha512-wg2PDQldNtaciDnjipsVfB2Co4rj1f9RPbUfeY2+Tahr5fLK6uA5pO68KgjVy8Uz5S7eqDCNI3p4S07OMTCbBw==}
+    engines: {bun: '>=1.4.5', node: '>=26'}
+    hasBin: true
+
   '@jridgewell/resolve-uri@3.1.2':
     resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
     engines: {node: '>=6.0.0'}
@@ -1901,8 +1981,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@keychord/config@0.0.12':
-    resolution: {integrity: sha512-UINsdlO2NWTrrYR3SXScrrNnE6TSIvf4UY1YGLCZ8x+u/Pg6ZYSyizCgDcGeSUSCOe+MblkavxVgMFJikEFm5A==}
+  '@keychord/config@0.1.1':
+    resolution: {integrity: sha512-iiTwY1pQZA7QdDsE9aS0td+vJF4yqPNIwxcAjK5wVfm/ff2gfepEBNzNvGsOV/KHYO6ZEwohHzsfsRkAE+cVtQ==}
     hasBin: true
 
   '@keychord/tsconfig@0.0.6':
@@ -2760,6 +2840,9 @@ packages:
     resolution: {integrity: sha512-rTTcTZ3zemx8I+nvBii7d8BAF0Ms8LLEroypfvwwZOwSpyNGLE28nStXyCA6VwGp2YSQfmCrQH21F/E+oBFvMw==}
     hasBin: true
 
+  citty-universal@0.2.2:
+    resolution: {integrity: sha512-7EnbCINWG7mcKuOp2cFIHHbL05sCyAqZ9L3VARZUIcGem1s87pbHJX/iohhgAN9qwfi1GtAAh9WWRnnQrrFhwQ==}
+
   citty@0.2.2:
     resolution: {integrity: sha512-+6vJA3L98yv+IdfKGZHBNiGW5KHn22e/JwID0Strsz8h4S/csAu/OuICwxrg44k5MRiZHWIo8XXuJgQTriRP4w==}
 
@@ -2891,14 +2974,6 @@ packages:
   human-signals@8.0.1:
     resolution: {integrity: sha512-eKCa6bwnJhvxj14kZk5NCPc6Hb6BdsU9DZcOnmQKSnO1VKrfV0zCvtttPZUsBvjmNDn8rpcJfpwSYnHBjc95MQ==}
     engines: {node: '>=18.18.0'}
-
-  import-cwd@3.0.0:
-    resolution: {integrity: sha512-4pnzH16plW+hgvRECbDWpQl3cqtvSofHWh44met7ESfZ8UZOWWddm8hEyDTqREJ9RbYHY8gi8DqmaelApoOGMg==}
-    engines: {node: '>=8'}
-
-  import-from@3.0.0:
-    resolution: {integrity: sha512-CiuXOFFSzkU5x/CR0+z7T91Iht4CXgfCxVOFRhh2Zyhg5wOpWvvDLQUsWl+gcN+QscYBjez8hDCt85O7RLDttQ==}
-    engines: {node: '>=8'}
 
   is-extglob@2.1.1:
     resolution: {integrity: sha512-SbKbANkN603Vi4jEZv49LeVJMn4yGwsbzZworEoyEiutsN3nJYdbO36zfhGJ6QEDpOZIFkDtnq5JRxmvl3jsoQ==}
@@ -3053,11 +3128,6 @@ packages:
     cpu: [x64, arm64]
     os: [win32]
 
-  node-swift@1.5.1:
-    resolution: {integrity: sha512-bA4+HeSihdKIyyBFx+X5FFS5Nby6QI+O7KsLs14J/EkcrN88RZKjfPY/uXaeSY6k4tEB60Hu2mH4D/ZMgwCXbQ==}
-    engines: {node: ^20.19.0 || ^22.13.0 || >=24}
-    hasBin: true
-
   npm-run-path@6.0.0:
     resolution: {integrity: sha512-9qny7Z9DsQU8Ou39ERsPU4OZQlSTP47ShQzuKZ6PRXpYLtIFgl/DEBYEXKlvcEa+9tHVcK8CF81Y2V72qaZhWA==}
     engines: {node: '>=18'}
@@ -3128,10 +3198,6 @@ packages:
     resolution: {integrity: sha512-LKWqWJRhstyYo9pGvgor/ivk2w94eSjE3RGVuzLGlr3NmD8bf7RcYGze1mNdEHRP6TRP6rMuDHk5t44hnTRyow==}
     engines: {node: '>=14.19.0'}
 
-  postcss@8.5.32:
-    resolution: {integrity: sha512-LJlKCCAUFKOuZxipUdYw1NzIITEsPcgyOG9LkvRJvuKj/bRzbuRY0ARXvL0pWGpsZvn8jku+LMep2eU0seHp8g==}
-    engines: {node: ^10 || ^12 || >=14}
-
   postcss@8.5.35:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
@@ -3154,10 +3220,6 @@ packages:
     resolution: {integrity: sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==}
     engines: {node: '>=0.10.0'}
 
-  resolve-from@5.0.0:
-    resolution: {integrity: sha512-qYg9KP24dD5qka9J47d0aVky0N+b4fTU89LN9iDnjB5waksiC49rvMB0PrUJQGoTmH50XPiqOvAjDfaijGxYZw==}
-    engines: {node: '>=8'}
-
   reusify@1.1.0:
     resolution: {integrity: sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw==}
     engines: {iojs: '>=1.0.0', node: '>=0.10.0'}
@@ -3170,6 +3232,11 @@ packages:
   run-parallel@1.2.0:
     resolution: {integrity: sha512-5l4VyZR86LZ/lDxZTR6jqL8AFE2S0IFLMP26AbjsLVADxHdhB/c0GUsH+y39UfCi3dzz8OlQuPmnaJOMoDHQBA==}
 
+  semver@7.7.3:
+    resolution: {integrity: sha512-SdsKMrI9TdgjdweUSR9MweHA4EJ8YxHn8DFaDisvhVlUOe4BF1tLD7GAj0lIqWVl+dPb/rExr0Btby5loQm20Q==}
+    engines: {node: '>=10'}
+    hasBin: true
+
   signal-exit@4.1.0:
     resolution: {integrity: sha512-bzyZ1e88w9O1iNJbKnOlvYTrWPDl46O1bG0D3XInv+9tkPrxrN8jUUTiFlDkkmKWgn1M6CfIA13SuGqOa9Korw==}
     engines: {node: '>=14'}
@@ -3181,10 +3248,6 @@ packages:
   smol-toml@1.9.1:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
-
-  source-map-js@1.2.2:
-    resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
-    engines: {node: '>=0.10.0'}
 
   source-map-js@1.3.0:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
@@ -3456,6 +3519,9 @@ packages:
       '@yuku-toolchain/wasm':
         optional: true
 
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
 snapshots:
 
   '@babel/code-frame@7.29.7':
@@ -3566,6 +3632,34 @@ snapshots:
 
   '@github-actions-workflow-ts/lib@2.6.1': {}
 
+  '@improvelabs/rex-darwin-arm64@0.5.3':
+    optional: true
+
+  '@improvelabs/rex-darwin-x64@0.5.3':
+    optional: true
+
+  '@improvelabs/rex-linux-arm64@0.5.3':
+    optional: true
+
+  '@improvelabs/rex-linux-x64@0.5.3':
+    optional: true
+
+  '@improvelabs/rex-win32-x64@0.5.3':
+    optional: true
+
+  '@improvelabs/rex@0.5.3':
+    dependencies:
+      citty-universal: 0.2.2
+      semver: 7.7.3
+      smol-toml: 1.9.1
+      zod: 4.6.7
+    optionalDependencies:
+      '@improvelabs/rex-darwin-arm64': 0.5.3
+      '@improvelabs/rex-darwin-x64': 0.5.3
+      '@improvelabs/rex-linux-arm64': 0.5.3
+      '@improvelabs/rex-linux-x64': 0.5.3
+      '@improvelabs/rex-win32-x64': 0.5.3
+
   '@jridgewell/resolve-uri@3.1.2': {}
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
@@ -3575,9 +3669,8 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@keychord/config@0.0.12(patch_hash=89b2877a29a2b736a8d488118fb480fa1e633a928f85962b30e55018395a66a8)':
+  '@keychord/config@0.1.1':
     dependencies:
-      node-swift: 1.5.1
       smol-toml: 1.9.1
 
   '@keychord/tsconfig@0.0.6': {}
@@ -4144,6 +4237,8 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
+  citty-universal@0.2.2: {}
+
   citty@0.2.2: {}
 
   cliui@8.0.1:
@@ -4297,14 +4392,6 @@ snapshots:
 
   human-signals@8.0.1: {}
 
-  import-cwd@3.0.0:
-    dependencies:
-      import-from: 3.0.0
-
-  import-from@3.0.0:
-    dependencies:
-      resolve-from: 5.0.0
-
   is-extglob@2.1.1: {}
 
   is-fullwidth-code-point@3.0.0: {}
@@ -4408,10 +4495,6 @@ snapshots:
   napi-windows-process-start-time@0.1.0:
     optional: true
 
-  node-swift@1.5.1:
-    dependencies:
-      import-cwd: 3.0.0
-
   npm-run-path@6.0.0:
     dependencies:
       path-key: 4.0.0
@@ -4485,12 +4568,6 @@ snapshots:
 
   pngjs@7.0.0: {}
 
-  postcss@8.5.32:
-    dependencies:
-      nanoid: 3.3.20
-      picocolors: 1.1.1
-      source-map-js: 1.2.2
-
   postcss@8.5.35:
     dependencies:
       nanoid: 3.3.20
@@ -4512,8 +4589,6 @@ snapshots:
   react-is@17.0.2: {}
 
   require-directory@2.1.1: {}
-
-  resolve-from@5.0.0: {}
 
   reusify@1.1.0: {}
 
@@ -4542,6 +4617,8 @@ snapshots:
     dependencies:
       queue-microtask: 1.2.3
 
+  semver@7.7.3: {}
+
   signal-exit@4.1.0: {}
 
   sirv@3.0.2:
@@ -4551,8 +4628,6 @@ snapshots:
       totalist: 3.0.1
 
   smol-toml@1.9.1: {}
-
-  source-map-js@1.2.2: {}
 
   source-map-js@1.3.0: {}
 
@@ -4713,7 +4788,7 @@ snapshots:
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
-      postcss: 8.5.32
+      postcss: 8.5.35
       rolldown: 1.2.18
       tinyglobby: 0.2.17
     optionalDependencies:
@@ -4812,3 +4887,5 @@ snapshots:
       '@yuku-toolchain/linux-x64': 0.30.1
       '@yuku-toolchain/win32-arm64': 0.30.1
       '@yuku-toolchain/win32-x64': 0.30.1
+
+  zod@4.6.7: {}
