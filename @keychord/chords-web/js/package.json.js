@@ -1,4 +1,4 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-web";
 var displayName = "Web Chords";
 var version = "0.0.1";
@@ -11,6 +11,7 @@ var repository = {
 var type = "module";
 var scripts = { "test": "bun test --isolate" };
 var dependencies = {
+	"@improvelabs/rex": "catalog:",
 	"jquery-as-string": "^0.4.0",
 	"outdent": "^0.8.0"
 };
@@ -98,5 +99,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

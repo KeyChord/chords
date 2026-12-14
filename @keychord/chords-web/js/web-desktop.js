@@ -1,4 +1,4 @@
-//#region src/js/web-desktop.ts
+// src/js/web-desktop.ts
 const BROWSER_IDS = /* @__PURE__ */ new Set([
 	"com.google.chrome",
 	"org.chromium.chromium",
@@ -107,5 +107,4 @@ function buildHandler(port = 9222) {
     )`) !== true) throw new Error("Browser focus changed before scrolling.");
 	};
 }
-//#endregion
 export { buildHandler as default };

@@ -1,11 +1,11 @@
 /**
  * Web chord handler for Chromium-family browsers. The generated JavaScript is sent to the
  * frontmost browser by `Sources/KeychordChordsWebNativeWeb/web.swift`; this file builds commands and calls its
- * NodeSwift addon through Node-API.
+ * Rex add-on.
  */
 import jquery from "jquery-as-string";
 import outdent from "outdent";
-import addon from "./web.node";
+import { loadWeb } from "./generated/web.ts";
 
 type Args =
   | [type: "PLACEHOLDER", input: string]
@@ -16,7 +16,7 @@ type Args =
   | [type: "SCROLL", direction: "NORTH" | "SOUTH" | "EAST" | "WEST"];
 
 export function runWebJavaScript(source: string): void {
-  addon.runJavaScript(source);
+  loadWeb().runJavaScript(source);
 }
 
 export default function buildHandler() {

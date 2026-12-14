@@ -1,4 +1,4 @@
-// Native Chromium-family browser automation exported to `src/js/web.ts` through NodeSwift.
+// Native Chromium-family browser automation exported to `src/js/web.ts` as a Rex module.
 //
 // The implementation sends the browser's `execute javascript` Apple event directly to the active
 // tab of its front window. No `osascript` helper process is involved.
@@ -8,7 +8,10 @@ import AppKit
 import Carbon
 import CoreFoundation
 import Foundation
-import NodeAPI
+import RexCore
+#if REX_NODE
+import RexNodeAPI
+#endif
 import ScriptingBridge
 
 private let supportedBrowserNames: Set<String> = [
@@ -35,14 +38,17 @@ private enum WebError: Error, CustomStringConvertible {
     }
 }
 
-#NodeModule(exports: [
-    "runJavaScript": try NodeFunction { (source: String) throws in
+// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `WebSpec`,
+// into `generated/`.
+@RexModule
+public final class WebModule: WebSpec {
+    /// Runs `source` in the active tab of the frontmost Chromium-family browser.
+    public func runJavaScript(source: String) throws {
         try autoreleasepool {
-            try runJavaScript(source)
+            try runBrowserJavaScript(source)
         }
-        return try NodeUndefined()
-    },
-])
+    }
+}
 
 private func describe(_ error: Error) -> String {
     if let error = error as? WebError {
@@ -91,7 +97,7 @@ private func displayUnsupportedBrowser(_ name: String) {
     )
 }
 
-private func runJavaScript(_ source: String) throws {
+private func runBrowserJavaScript(_ source: String) throws {
     guard !source.isEmpty else {
         throw WebError.invalidJavaScript
     }
