@@ -1,37 +1,36 @@
 // swift-tools-version: 6.2
 //
-// NodeSwift addon for the `@keychord/chords-com.apple.ScreenContinuity` chord package.
+// The Rex add-on for the `@keychord/chords-com.apple.ScreenContinuity` chord package.
 //
-// `@keychord/config` builds each dynamic library product with NodeSwift and stages the
-// resulting addon at `target/<triple>/<name>/<name>.node` alongside `libNodeAPI.dylib`.
-// NodeAPI stays dynamic on purpose: Chord loads several addons into one process, and
-// statically linking it would register duplicate Swift/Objective-C classes.
+// `@keychord/config` builds each dynamic library product as a Rex add-on and stages it at
+// `target/<triple>/<name>/<name>.node`. Rex's macros generate the Node-API functions (RexNodeAPI,
+// under REX_NODE).
 //
-// Product names are the Swift module names `#NodeModule` registers, and must stay unique
-// across every chord package loaded together.
+// Product names are the Swift module names `@RexModule` registers, and must stay unique across
+// every chord package loaded together.
 import PackageDescription
 
 let package = Package(
     name: "ChordsComAppleScreenContinuity",
-    platforms: [.macOS("14.0")],
+    platforms: [.macOS("15.0")],
     products: [
         .library(name: "KeychordChordsComAppleNativeScreenContinuity", type: .dynamic, targets: ["KeychordChordsComAppleNativeScreenContinuity"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/kabiroberai/node-swift.git", exact: "1.5.1"),
-        .package(url: "https://github.com/KeyChord/config.git", exact: "0.0.10"),
+        .package(path: "node_modules/@improvelabs/rex/apple"),
+        .package(path: "node_modules/@keychord/config"),
     ],
     targets: [
         .target(
             name: "KeychordChordsComAppleNativeScreenContinuity",
             dependencies: [
-                .product(name: "NodeAPI", package: "node-swift"),
-                .product(name: "NodeModuleSupport", package: "node-swift"),
+                .product(name: "RexCore", package: "apple"),
+                .product(name: "RexNodeAPI", package: "apple"),
                 .product(name: "AXorcistRuntime", package: "config"),
-                .product(name: "ChordNodeSupport", package: "config"),
             ],
-            path: "src/swift/screen-continuity"
+            path: "src/swift/screen-continuity",
+            swiftSettings: [.define("REX_NODE")]
         ),
     ],
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )

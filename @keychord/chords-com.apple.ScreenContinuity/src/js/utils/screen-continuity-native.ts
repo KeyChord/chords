@@ -1,7 +1,7 @@
 import { clickPoints, type ClickBounds } from "@keychord/chords-click";
 import { mouse } from "chord";
 import type { ClickPoint, ScreenBounds } from "@keychord/chords-click/sequence";
-import geometry from "./screenContinuity.node";
+import { loadScreenContinuity } from "../generated/screenContinuity.ts";
 import { clampDevicePoints } from "./screen-continuity-points";
 
 export type ScreenContinuityAddon = {
@@ -11,7 +11,7 @@ export type ScreenContinuityAddon = {
 
 export function openScreenContinuityAddon(): ScreenContinuityAddon {
   return {
-    getScreenBounds: () => geometry.getScreenBounds(),
+    getScreenBounds: () => loadScreenContinuity().getScreenBounds(),
     async clickPoints(request: string) {
       const { bounds, points, hover } = JSON.parse(request) as {
         bounds: ClickBounds & { windowBounds: ScreenBounds };
@@ -27,7 +27,7 @@ export function openScreenContinuityAddon(): ScreenContinuityAddon {
         hover
           ? points.map(({ x, y }) => ({ x, y, click: "MOVE" as const }))
           : clampDevicePoints(points, bounds),
-        () => geometry.validateScreenBounds(JSON.stringify(bounds)),
+        () => loadScreenContinuity().validateScreenBounds(JSON.stringify(bounds)),
       );
     },
   };

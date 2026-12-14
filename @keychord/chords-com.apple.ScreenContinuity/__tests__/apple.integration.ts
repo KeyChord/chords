@@ -28,8 +28,7 @@ for (const [sequence, event] of [
   assert.equal(matches.length, 1, sequence);
   await assert.rejects(handlers[event](matches[0]), /iPhone Mirroring/);
 }
-// Exercise repeated MainActor completions after Safari's separate Node-API
-// environment has disabled NodeSwift's single-environment fallback queue.
+// Exercise repeated MainActor completions while Safari's add-on is loaded in the same process.
 for (let round = 0; round < 100; round++) {
   await assert.rejects(handlers["@input:tap"]("=20bi"), /iPhone Mirroring/);
 }

@@ -4,10 +4,12 @@
 import AppKit
 import AXorcistRuntime
 import ApplicationServices
-import ChordNodeSupport
 import CoreGraphics
 import Foundation
-import NodeAPI
+import RexCore
+#if REX_NODE
+import RexNodeAPI
+#endif
 
 private let mirroringBundleID = "com.apple.ScreenContinuity"
 
@@ -44,17 +46,21 @@ private struct WindowBounds: Codable, Equatable {
     }
 }
 
-#NodeModule(exports: [
-    "getScreenBounds": try NodeFunction { () throws -> NodePromise in
-        try mainActorPromise { try getScreenBounds() }
-    },
-    "validateScreenBounds": try NodeFunction { (request: String) throws -> NodePromise in
-        try mainActorPromise {
-            let decoded = try JSONDecoder().decode(ScreenBounds.self, from: Data(request.utf8))
-            try validateScreenBounds(decoded)
-        }
-    },
-])
+// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `ScreenContinuitySpec`,
+// into `generated/`.
+@RexModule
+public final class ScreenContinuityModule: ScreenContinuitySpec {
+    /// The mirrored iPhone screen's bounds, as JSON.
+    @MainActor public func getScreenBounds() async throws -> String {
+        try readScreenBounds()
+    }
+
+    /// Throws unless the mirrored iPhone screen still has the bounds in `request` (JSON).
+    @MainActor public func validateScreenBounds(request: String) async throws {
+        let decoded = try JSONDecoder().decode(ScreenBounds.self, from: Data(request.utf8))
+        try checkScreenBounds(decoded)
+    }
+}
 
 @MainActor
 private func screenWindow(_ application: Element) throws -> Element {
@@ -100,7 +106,7 @@ private func mirroringApplication() throws -> (NSRunningApplication, Element) {
 }
 
 @MainActor
-private func getScreenBounds() throws -> String {
+private func readScreenBounds() throws -> String {
     let (app, application) = try mirroringApplication()
     let window = try screenWindow(application)
     guard !hasConnectionOverlay(window) else {
@@ -135,7 +141,7 @@ private func screenBounds(_ element: Element, processIdentifier: pid_t) throws -
 }
 
 @MainActor
-private func validateScreenBounds(_ expected: ScreenBounds) throws {
+private func checkScreenBounds(_ expected: ScreenBounds) throws {
     guard expected.isValid, expected.windowId != 0, expected.windowBounds != nil else {
         throw MirroringError("Invalid mirrored iPhone window")
     }

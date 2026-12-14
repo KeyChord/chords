@@ -68,13 +68,10 @@ or is replaced. Other windows may cover Mirroring without blocking the targeted 
 
 ## Development
 
-`src/js/screen-continuity.ts` uses the NodeSwift add-on built from
-`src/swift/screen-continuity/` for geometry and connection checks, then sends input
-through `@keychord/chords-click`, which uses the built-in `chord` module's `click`
+`src/js/screen-continuity.ts` uses the Rex add-on built from
+`src/swift/screen-continuity/` (a `@RexModule` whose members run on the main actor) for geometry and connection
+checks, then sends input through `@keychord/chords-click`, which uses the built-in `chord` module's `click`
 helper. That helper stamps the actual window ID and private `CGEventSetWindowLocation`
 coordinates, then posts to the target process. It reports an error if the private API
-is unavailable. Geometry callbacks capture their originating Node-API queue and
-complete their promises through that queue, avoiding NodeSwift's async actor fallback
-across multiple addons. The read-only regression runs 500 successful and rejected
-main-actor completions:
-`CHORD_NATIVE_TEST_HOST=<Chord executable> bun test @keychord/chords-com.apple.ScreenContinuity/__tests__/actor-queue.vm.test.ts`.
+is unavailable. The typed loader `src/js/generated/screenContinuity.ts` is written by
+`@keychord/config` when it builds the add-on.

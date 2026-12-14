@@ -27,7 +27,9 @@ const geometry = {
   getScreenBounds: mock(),
   validateScreenBounds: mock(),
 };
-mock.module("../src/js/utils/screenContinuity.node", () => ({ default: geometry }));
+mock.module("../src/js/generated/screenContinuity.ts", () => ({
+  loadScreenContinuity: () => geometry,
+}));
 
 beforeEach(() => {
   geometry.getScreenBounds.mockReset().mockResolvedValue(JSON.stringify(bounds));

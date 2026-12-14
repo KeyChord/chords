@@ -1,4 +1,4 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-com.apple.ScreenContinuity";
 var displayName = "iPhone Mirroring Chords";
 var version = "0.0.1";
@@ -10,7 +10,10 @@ var repository = {
 };
 var type = "module";
 var scripts = { "test": "bun test --isolate" };
-var dependencies = { "@keychord/chords-click": "workspace:*" };
+var dependencies = {
+	"@improvelabs/rex": "catalog:",
+	"@keychord/chords-click": "workspace:*"
+};
 var devDependencies = {
 	"@keychord/chords-com.apple.Safari": "workspace:*",
 	"@keychord/chordtest": "workspace:*",
@@ -89,5 +92,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };
