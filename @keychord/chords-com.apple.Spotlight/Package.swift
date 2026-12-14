@@ -1,27 +1,31 @@
 // swift-tools-version: 6.2
 //
-// NodeSwift addon for `@keychord/chords-com.apple.Spotlight`. `@keychord/config` builds the
-// dynamic product and stages it as `spotlight.node`. Product names are the Swift module names
-// `#NodeModule` registers, and must stay unique across every chord package loaded together.
+// The Rex add-on for `@keychord/chords-com.apple.Spotlight`. `@keychord/config` builds the
+// dynamic product and stages it as `spotlight.node`; Rex's macros generate its Node-API functions
+// (RexNodeAPI, under REX_NODE). Product names are the Swift module names `@RexModule` registers,
+// and must stay unique across every chord package loaded together. Rex comes from the
+// installed @improvelabs/rex.
 import PackageDescription
 
 let package = Package(
     name: "ChordsComAppleSpotlight",
-    platforms: [.macOS("14.0")],
+    platforms: [.macOS("15.0")],
     products: [
         .library(name: "KeychordChordsComAppleNativeSpotlight", type: .dynamic,
                  targets: ["KeychordChordsComAppleNativeSpotlight"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/kabiroberai/node-swift.git", exact: "1.5.1"),
-        .package(url: "https://github.com/KeyChord/config.git", exact: "0.0.10"),
+        .package(path: "node_modules/@improvelabs/rex/apple"),
     ],
     targets: [
-        .target(name: "KeychordChordsComAppleNativeSpotlight", dependencies: [
-            .product(name: "NodeAPI", package: "node-swift"),
-            .product(name: "NodeModuleSupport", package: "node-swift"),
-            .product(name: "ChordNodeSupport", package: "config"),
-        ]),
+        .target(
+            name: "KeychordChordsComAppleNativeSpotlight",
+            dependencies: [
+                .product(name: "RexCore", package: "apple"),
+                .product(name: "RexNodeAPI", package: "apple"),
+            ],
+            swiftSettings: [.define("REX_NODE")]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

@@ -1,4 +1,4 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-com.apple.Spotlight";
 var displayName = "Spotlight Chords";
 var version = "0.0.2";
@@ -11,6 +11,7 @@ var repository = {
 var type = "module";
 var imports = { "#/*": "./src/js/*" };
 var scripts = { "test": "bun test --isolate" };
+var dependencies = { "@improvelabs/rex": "catalog:" };
 var devDependencies = {
 	"@keychord/chordtest": "workspace:*",
 	"@keychord/config": "catalog:",
@@ -45,9 +46,9 @@ var package_default = {
 	type,
 	imports,
 	scripts,
+	dependencies,
 	devDependencies,
 	packageManager,
 	chords
 };
-//#endregion
-export { categories, chords, package_default as default, description, devDependencies, displayName, imports, name, packageManager, repository, scripts, type, version };
+export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, imports, name, packageManager, repository, scripts, type, version };

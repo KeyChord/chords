@@ -1,18 +1,18 @@
-let addon: Promise<typeof import("./spotlight.node")> | undefined;
-const native = async () => (await (addon ??= import("./spotlight.node"))).default;
+// Imported on first use: the add-on exists only for macOS.
+const native = async () => (await import("../generated/spotlight.ts")).loadSpotlight();
 
 /** Whether this Mac has the Spotlight panel the launcher drives (macOS 27's Siri AI app). */
 export async function isSpotlightSupported(): Promise<boolean> {
-  return JSON.parse(await (await native()).isSupported());
+  return (await native()).isSupported();
 }
 
 export async function isSpotlightPanelOpen(): Promise<boolean> {
-  return JSON.parse(await (await native()).isPanelOpen());
+  return (await native()).isPanelOpen();
 }
 
 /** Waits for the panel and leaves any scoped view; false if it never opened. */
 export async function prepareSpotlight(remainingMs: number): Promise<boolean> {
-  return JSON.parse(await (await native()).prepare(remainingMs));
+  return (await native()).prepare(remainingMs);
 }
 
 export type SpotlightSearch = "ready" | "nothing" | "timeout" | "closed";
@@ -33,10 +33,10 @@ export async function searchSpotlight(
  * the keyboard even after another app was activated since it opened.
  */
 export async function focusSpotlight(query: string): Promise<boolean> {
-  return JSON.parse(await (await native()).focus(query));
+  return (await native()).focus(query);
 }
 
 /** Resolves true once the panel closes, which Spotlight does after opening the result. */
 export async function awaitSpotlightClosed(remainingMs: number): Promise<boolean> {
-  return JSON.parse(await (await native()).awaitClosed(remainingMs));
+  return (await native()).awaitClosed(remainingMs);
 }

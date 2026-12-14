@@ -1,8 +1,10 @@
 import AppKit
 import ApplicationServices
-import ChordNodeSupport
 import Foundation
-import NodeAPI
+import RexCore
+#if REX_NODE
+import RexNodeAPI
+#endif
 
 // Spotlight on macOS 27 is a panel of the Siri AI app (`com.apple.campo`), not of Spotlight.app.
 // Everything here matches accessibility identifiers, which stay the same in every language.
@@ -10,38 +12,41 @@ import NodeAPI
 // general search. Only Return opens the selected result: AXConfirm on the field reports success
 // but opens nothing and leaves the panel without keyboard focus.
 
-#NodeModule(exports: [
-    "isSupported": try NodeFunction { () throws -> NodePromise in
-        try mainActorPromise {
-            NSWorkspace.shared.urlForApplication(withBundleIdentifier: panelBundleId) != nil ? "true" : "false"
-        }
-    },
-    "isPanelOpen": try NodeFunction { () throws -> NodePromise in
-        try mainActorPromise { try currentPanel() != nil ? "true" : "false" }
-    },
-    // Waits for the panel, then leaves any scoped view for the general search.
-    "prepare": try NodeFunction { (remainingMs: Double) throws -> NodePromise in
-        let deadline = Date(timeIntervalSinceNow: remainingMs / 1000)
-        return try mainActorPromise { try await prepare(deadline: deadline) ? "true" : "false" }
-    },
-    // Runs `query` from an empty search, so no result of an earlier query can count as its own,
-    // and waits until Spotlight has selected a result for it.
-    "search": try NodeFunction { (query: String, remainingMs: Double) throws -> NodePromise in
-        let deadline = Date(timeIntervalSinceNow: remainingMs / 1000)
-        return try mainActorPromise { try await search(query, deadline: deadline) }
-    },
-    // Re-reads the panel right before Return is sent, and gives it the keyboard.
-    "focus": try NodeFunction { (query: String) throws -> NodePromise in
-        try mainActorPromise { try focus(query) ? "true" : "false" }
-    },
-    // Spotlight closes the panel once it has opened the selected result.
-    "awaitClosed": try NodeFunction { (remainingMs: Double) throws -> NodePromise in
-        let deadline = Date(timeIntervalSinceNow: remainingMs / 1000)
-        return try mainActorPromise {
-            try await awaitChange(deadline: deadline) { try currentPanel() == nil } ? "true" : "false"
-        }
-    },
-])
+// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `SpotlightSpec`,
+// into `generated/`.
+@RexModule
+public final class SpotlightModule: SpotlightSpec {
+    /// Whether this Mac has the Spotlight panel the launcher drives.
+    @MainActor public func isSupported() async -> Bool {
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: panelBundleId) != nil
+    }
+
+    /// Whether the Spotlight panel is open.
+    @MainActor public func isPanelOpen() async throws -> Bool {
+        try currentPanel() != nil
+    }
+
+    /// Waits for the panel, then leaves any scoped view for the general search.
+    @MainActor public func prepare(remainingMs: Double) async throws -> Bool {
+        try await preparePanel(deadline: Date(timeIntervalSinceNow: remainingMs / 1000))
+    }
+
+    /// Runs `query` from an empty search, so no result of an earlier query can count as its own,
+    /// and waits until Spotlight has selected a result for it.
+    @MainActor public func search(query: String, remainingMs: Double) async throws -> String {
+        try await searchPanel(query, deadline: Date(timeIntervalSinceNow: remainingMs / 1000))
+    }
+
+    /// Re-reads the panel right before Return is sent, and gives it the keyboard.
+    @MainActor public func focus(query: String) async throws -> Bool {
+        try focusPanel(query)
+    }
+
+    /// Spotlight closes the panel once it has opened the selected result.
+    @MainActor public func awaitClosed(remainingMs: Double) async throws -> Bool {
+        try await awaitChange(deadline: Date(timeIntervalSinceNow: remainingMs / 1000)) { try currentPanel() == nil }
+    }
+}
 
 private let panelBundleId = "com.apple.campo"
 private let searchFieldId = "SpotlightSearchField"
@@ -211,7 +216,7 @@ private func readiness(_ panel: Panel, _ query: String) throws -> Readiness {
 /// opened before another app was activated loses the keyboard to it, so Return would go there.
 /// Raising the window gives the keyboard back without activating Spotlight's app.
 @MainActor
-private func focus(_ query: String) throws -> Bool {
+private func focusPanel(_ query: String) throws -> Bool {
     guard let panel = try currentPanel(), try readiness(panel, query) == .ready else { return false }
     let error = AXUIElementPerformAction(panel.window, kAXRaiseAction as CFString)
     guard error == .success || error == .cannotComplete else {
@@ -231,7 +236,7 @@ private func setValue(_ field: AXUIElement, _ value: String) throws {
 }
 
 @MainActor
-private func prepare(deadline: Date) async throws -> Bool {
+private func preparePanel(deadline: Date) async throws -> Bool {
     var pressedBack = false
     return try await awaitChange(deadline: deadline) {
         guard let panel = try currentPanel() else { return false }
@@ -252,7 +257,7 @@ private func prepare(deadline: Date) async throws -> Bool {
 /// "closed" when the panel goes away mid-search. Spotlight closes it when another app is
 /// activated, and a closing panel stays in the accessibility tree for a moment, so a run can
 /// start on one that is about to go.
-private func search(_ query: String, deadline: Date) async throws -> String {
+private func searchPanel(_ query: String, deadline: Date) async throws -> String {
     guard let panel = try currentPanel() else { return "closed" }
     var closed = false
     if try string(panel.field, kAXValueAttribute)?.isEmpty == false {

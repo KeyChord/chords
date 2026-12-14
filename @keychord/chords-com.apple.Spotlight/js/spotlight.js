@@ -1,18 +1,16 @@
-import { n as __toESM } from "./rolldown-runtime-DXIUcv95.js";
 import { tap } from "chord";
-//#region src/js/utils/native.ts
-let addon;
-const native = async () => (await (addon ??= import("./_keychord-native_spotlight-DQ4qlvDk.js").then((m) => /* @__PURE__ */ __toESM(m.default, 1)))).default;
+// src/js/utils/native.ts
+const native = async () => (await import("./spotlight-eaa9dfae.js")).loadSpotlight();
 /** Whether this Mac has the Spotlight panel the launcher drives (macOS 27's Siri AI app). */
 async function isSpotlightSupported() {
-	return JSON.parse(await (await native()).isSupported());
+	return (await native()).isSupported();
 }
 async function isSpotlightPanelOpen() {
-	return JSON.parse(await (await native()).isPanelOpen());
+	return (await native()).isPanelOpen();
 }
 /** Waits for the panel and leaves any scoped view; false if it never opened. */
 async function prepareSpotlight(remainingMs) {
-	return JSON.parse(await (await native()).prepare(remainingMs));
+	return (await native()).prepare(remainingMs);
 }
 /**
 * Runs `query` from an empty search and waits until Spotlight selects a result for it. "closed"
@@ -26,14 +24,13 @@ async function searchSpotlight(query, remainingMs) {
 * the keyboard even after another app was activated since it opened.
 */
 async function focusSpotlight(query) {
-	return JSON.parse(await (await native()).focus(query));
+	return (await native()).focus(query);
 }
 /** Resolves true once the panel closes, which Spotlight does after opening the result. */
 async function awaitSpotlightClosed(remainingMs) {
-	return JSON.parse(await (await native()).awaitClosed(remainingMs));
+	return (await native()).awaitClosed(remainingMs);
 }
-//#endregion
-//#region src/js/spotlight.ts
+// src/js/spotlight.ts
 /** macOS 27 shows Spotlight in the Siri AI app, which opens it for this URL. */
 const PANEL_BUNDLE_ID = "com.apple.campo";
 const PANEL_URL = "spotlight://apps";
@@ -91,5 +88,4 @@ function buildSpotlightHandler(timeoutMs = 5e3) {
 		return action;
 	};
 }
-//#endregion
 export { buildSpotlightHandler as default };
