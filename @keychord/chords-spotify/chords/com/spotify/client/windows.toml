@@ -2,7 +2,7 @@ name = 'Spotify'
 executables = ['Spotify.exe']
 
 [[import]]
-file = 'desktop.toml'
+file = 'spotify.desktop.toml'
 
 [chords]
 'b[' = { name = 'Bar: Previous track', shortcut = 'ctrl+left' }

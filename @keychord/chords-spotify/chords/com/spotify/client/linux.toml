@@ -2,4 +2,4 @@ name = 'Spotify'
 executables = ['spotify', 'spotify-client', 'com.spotify.Client']
 
 [[import]]
-file = 'desktop.toml'
+file = 'spotify.desktop.toml'

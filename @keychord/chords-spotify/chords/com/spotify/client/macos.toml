@@ -5,35 +5,39 @@ file = 'spotify.js'
 
 [chords]
 
+# Shortcuts: https://support.spotify.com/us/article/keyboard-shortcuts/
+# The commented-out chords have no action yet, so they would do nothing.
+
 # Goto
 '?g' = { name = 'Goto' }
-'g/' = { name = 'Goto: Search' }
-'gh' = { name = 'Goto: Home' }
-'gb' = { name = 'Goto: Browse' }
-'gn' = { name = '''Goto: Notifications (What's New)''' }
-'gla' = { name = 'Goto: Listening Activity' }
+'g/' = { name = 'Goto: Search', shortcut = 'cmd+k' }
+'gh' = { name = 'Goto: Home', shortcut = 'alt+shift+h' }
+# 'gb' = { name = 'Goto: Browse' }
+# 'gn' = { name = '''Goto: Notifications (What's New)''' }
+# 'gla' = { name = 'Goto: Listening Activity' }
 'gls' = { name = 'Goto: Liked Songs', '@input:spotify' = ['LIKED_SONGS'] }
-'gl' = { name = 'Goto: Library' }
-'gl/' = { name = 'Goto: Library > Search' }
-'glpl' = { name = 'Goto: Library > Playlists' }
-'glpy' = { name = 'Goto: Library > Playlists (by) You' }
-'glps' = { name = 'Goto: Library > Playlists (by) Spotify' }
-'glpo' = { name = 'Goto: Library > Podcasts' }
-'glal' = { name = 'Goto: Library > Albums' }
-'glar' = { name = 'Goto: Library > Artists' }
-'glev' = { name = 'Goto: Library > Events' }
-'gleu' = { name = 'Goto: Library > Events Upcoming' }
-'gc' = { name = 'Goto: Create' }
-'gl(.+)' = { name = 'Goto: Library > Item @ #' }
+'gl' = { name = 'Goto: Library', shortcut = 'alt+shift+0' }
+# 'gl/' = { name = 'Goto: Library > Search' }
+'glpl' = { name = 'Goto: Library > Playlists', shortcut = 'alt+shift+1' }
+# 'glpy' = { name = 'Goto: Library > Playlists (by) You' }
+# 'glps' = { name = 'Goto: Library > Playlists (by) Spotify' }
+'glpo' = { name = 'Goto: Library > Podcasts', shortcut = 'alt+shift+2' }
+'glal' = { name = 'Goto: Library > Albums', shortcut = 'alt+shift+4' }
+'glar' = { name = 'Goto: Library > Artists', shortcut = 'alt+shift+3' }
+# 'glev' = { name = 'Goto: Library > Events' }
+# 'gleu' = { name = 'Goto: Library > Events Upcoming' }
+# 'gc' = { name = 'Goto: Create' }
+# 'gl(.+)' = { name = 'Goto: Library > Item @ #' }
 
-'g[' = { name = 'Go: Back' }
-'g]' = { name = 'Go: Forward' }
+# 'g[' = { name = 'Go: Back' }
+# 'g]' = { name = 'Go: Forward' }
 
 '?l' = { name = 'Library (Sidebar)' }
+'lv' = { name = 'Library: Toggle sidebar', shortcut = 'alt+shift+l' }
 
 # Playlist
 '?p' = { name = 'Playlist' }
-'p/' = { name = 'Playlist: Search' }
+'p/' = { name = 'Playlist: Search', shortcut = 'cmd+f' }
 
 'pm(\d+)' = { name = 'Playlist: More @ #$1', '@input:spotify' = ['MORE', '$1'] }
 'pr(\d+)' = { name = 'Playlist: Remove @ #$1', '@input:spotify' = ['REMOVE', '$1'] }

@@ -1,3 +1,5 @@
+name = 'Spotify Linux and Windows Shortcuts'
+
 # Spotify's native desktop hotkeys for Linux and Windows.
 [chords]
 '?g' = { name = 'Goto' }
