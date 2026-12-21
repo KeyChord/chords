@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test, vi, onTestFinished } from "@chord/com.npmjs.vite-plus/test";
@@ -89,4 +97,17 @@ test("fails when two packages declare the same native module", () => {
   expect(errors.mock.calls.flat().join("\n")).toContain("Clash");
   // The duplicate check runs before any rebuild.
   expect(run).not.toHaveBeenCalledWith("moon", expect.anything(), expect.anything());
+});
+
+test("moon rebuilds every package with native code, so none is checked against itself", () => {
+  const root = new URL("../../../../../../../", import.meta.url);
+  const listed = readFileSync(new URL(".moon/workspace.yml", root), "utf8");
+  const native = readdirSync(new URL("@keychord/", root)).filter((name) =>
+    existsSync(new URL(`@keychord/${name}/Package.swift`, root)),
+  );
+  expect(native.length).toBeGreaterThan(0);
+  for (const name of native) {
+    expect(listed).toContain(`"@keychord/${name}"`);
+    expect(existsSync(new URL(`@keychord/${name}/moon.yml`, root))).toBe(true);
+  }
 });

@@ -7,6 +7,7 @@ projects:
   chords-web: "@keychord/chords-web"
   chords-com.apple.Safari: "@keychord/chords-com.apple.Safari"
   chords-com.apple.ScreenContinuity: "@keychord/chords-com.apple.ScreenContinuity"
+  chords-com.apple.Spotlight: "@keychord/chords-com.apple.Spotlight"
   chords-dock: "@keychord/chords-dock"
   chords-windows: "@keychord/chords-windows"
   chords-monitors: "@keychord/chords-monitors"
@@ -14,6 +15,8 @@ projects:
   chords-navigation: "@keychord/chords-navigation"
   chords-spaces: "@keychord/chords-spaces"
   chords-livesplit: "@keychord/chords-livesplit"
+  chords-raycast: "@keychord/chords-raycast"
+  chords-whatsapp: "@keychord/chords-whatsapp"
 
 vcs:
   defaultBranch: trunk
