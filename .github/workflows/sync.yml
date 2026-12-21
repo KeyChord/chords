@@ -23,16 +23,19 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        branch: ${{ fromJSON(github.event_name == 'push' && format('["{0}"]', github.ref_name) || '["trunk","staging","production"]') }}
+        branch:
+          - trunk
+          - staging
+          - production
       max-parallel: 1
       fail-fast: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ matrix.branch }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: voidzero-dev/setup-vp@v1
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb
         with:
           cache: true
       - name: Verify generated workflow

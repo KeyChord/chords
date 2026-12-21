@@ -1,5 +1,9 @@
 import { Workflow } from "@github-actions-workflow-ts/lib";
 
+// Exact commits, because this workflow holds a token that can write to every mirror.
+const CHECKOUT_V4 = "11d5960a326750d5838078e36cf38b85af677262";
+const SETUP_VP_V1 = "250f29ce396baf5e8f24498e17c0dfdebabc26eb";
+
 export const syncWorkflow = new Workflow("sync", {
   name: "Sync",
   on: {
@@ -21,18 +25,16 @@ export const syncWorkflow = new Workflow("sync", {
       "runs-on": "ubuntu-latest",
       "timeout-minutes": 20,
       strategy: {
-        // A push syncs its branch; scheduled and manual runs reconcile all three.
-        matrix: {
-          branch:
-            '${{ fromJSON(github.event_name == \'push\' && format(\'["{0}"]\', github.ref_name) || \'["trunk","staging","production"]\') }}',
-        },
+        // Always all three: GitHub keeps one waiting run per group and drops the others, so a
+        // run for the pushed branch alone would lose a push to another branch behind it.
+        matrix: { branch: ["trunk", "staging", "production"] },
         // One at a time, so two branches never both create a new mirror repository.
         "max-parallel": 1,
         "fail-fast": false,
       },
       steps: [
         {
-          uses: "actions/checkout@v4",
+          uses: `actions/checkout@${CHECKOUT_V4}`,
           with: {
             // Queued and manual runs always reconcile the branch's latest commit.
             ref: "${{ matrix.branch }}",
@@ -40,7 +42,7 @@ export const syncWorkflow = new Workflow("sync", {
             "persist-credentials": false,
           },
         },
-        { uses: "voidzero-dev/setup-vp@v1", with: { cache: true } },
+        { uses: `voidzero-dev/setup-vp@${SETUP_VP_V1}`, with: { cache: true } },
         {
           name: "Verify generated workflow",
           run: "git diff --exit-code -- .github/workflows",
