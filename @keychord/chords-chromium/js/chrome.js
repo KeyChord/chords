@@ -1,23 +1,22 @@
 import process from "node:process";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
+import { fileURLToPath as fileURLToPath$1 } from "node:url";
+import { spawn as spawn$1 } from "node:child_process";
 import fs from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
-import { fileURLToPath as fileURLToPath$1 } from "url";
+import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import { onAppLaunch, onAppTerminate, setAppNeedsRelaunch } from "chord";
 import net from "node:net";
 import os from "node:os";
-//#region ../../node_modules/.pnpm/ansi-regex@6.4.0/node_modules/ansi-regex/index.js
+// ../../node_modules/.pnpm/ansi-regex@6.4.0/node_modules/ansi-regex/index.js
 function ansiRegex({ onlyFirst = false } = {}) {
   return new RegExp(
     `(?:(?:\\u001B\\]|\\u009D)[^\\u0007\\u001B\\u009C\\u009D]*(?:\\u0007|\\u001B\\u005C|\\u009C))|[\\u001B\\u009B][[\\]()#;?]*(?:\\d{1,4}(?:[;:]\\d{0,4})*)?[\\dA-PR-TZcf-nq-uy=><~]`,
     onlyFirst ? void 0 : "g",
   );
 }
-//#endregion
-//#region ../../node_modules/.pnpm/strip-ansi@7.2.0/node_modules/strip-ansi/index.js
+// ../../node_modules/.pnpm/strip-ansi@7.2.0/node_modules/strip-ansi/index.js
 const regex = ansiRegex();
 function stripAnsi(string) {
   if (typeof string !== "string")
@@ -25,8 +24,7 @@ function stripAnsi(string) {
   if (!string.includes("\x1B") && !string.includes("")) return string;
   return string.replace(regex, "");
 }
-//#endregion
-//#region ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/context.js
+// ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/context.js
 const getContext = (raw) => ({
   start: process.hrtime.bigint(),
   command: raw.map((part) => getCommandPart(stripAnsi(part))).join(" "),
@@ -40,8 +38,7 @@ const getContext = (raw) => ({
 });
 const getCommandPart = (part) =>
   /[^\w./-]/.test(part) ? `'${part.replaceAll("'", "'\\''")}'` : part;
-//#endregion
-//#region ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/options.js
+// ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/options.js
 const getOptions = ({
   stdin,
   stdout,
@@ -52,7 +49,7 @@ const getOptions = ({
   cwd: cwdOption = ".",
   ...options
 }) => {
-  const cwd = cwdOption instanceof URL ? fileURLToPath(cwdOption) : path.resolve(cwdOption);
+  const cwd = cwdOption instanceof URL ? fileURLToPath$1(cwdOption) : path.resolve(cwdOption);
   const env = envOption
     ? {
         ...process.env,
@@ -82,8 +79,7 @@ const getLocalPaths = (localPaths, localPath) =>
   localPaths.at(-1) === localPath
     ? localPaths
     : getLocalPaths([...localPaths, localPath], path.resolve(localPath, ".."));
-//#endregion
-//#region ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/windows.js
+// ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/windows.js
 const applyForceShell = async (file, commandArguments, options) =>
   (await shouldForceShell(file, options))
     ? [
@@ -127,8 +123,7 @@ const escapeArgument = (argument) =>
     escapeFile(`"${argument.replaceAll(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, "$1$1")}"`),
   );
 const escapeFile = (file) => file.replaceAll(/([()\][%!^"`<>&|;, *?])/g, "^$1");
-//#endregion
-//#region ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/once.js
+// ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/once.js
 function once(emitter, event) {
   return new Promise((resolve, reject) => {
     function onEvent(...arguments_) {
@@ -153,8 +148,7 @@ function once(emitter, event) {
     if (event !== "error") emitter.on("error", onError);
   });
 }
-//#endregion
-//#region ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/result.js
+// ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/result.js
 const getResult = async (nodeChildProcess, { input }, context) => {
   const instance = await nodeChildProcess;
   if (input !== void 0) {
@@ -210,13 +204,12 @@ const getOutputs = ({ state: { stdout, stderr, output }, command, start }) => ({
 });
 const getOutput = (output) =>
   output.at(-1) === "\n" ? output.slice(0, output.at(-2) === "\r" ? -2 : -1) : output;
-//#endregion
-//#region ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/spawn.js
+// ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/spawn.js
 const spawnSubprocess = async (file, commandArguments, options, context) => {
   try {
     [file, commandArguments, options] = await applyForceShell(file, commandArguments, options);
     [file, commandArguments, options] = concatenateShell(file, commandArguments, options);
-    const instance = spawn(file, commandArguments, options);
+    const instance = spawn$1(file, commandArguments, options);
     bufferOutput(instance.stdout, context, "stdout");
     bufferOutput(instance.stderr, context, "stderr");
     instance.once("error", () => {});
@@ -241,8 +234,7 @@ const bufferOutput = (stream, { state }, streamName) => {
     }
   }
 };
-//#endregion
-//#region ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/pipe.js
+// ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/pipe.js
 const handlePipe = async (subprocesses) => {
   const [[from, to]] = await Promise.all([
     Promise.allSettled(subprocesses),
@@ -283,8 +275,7 @@ const closeStdin = async (nodeChildProcess) => {
   const { stdin } = await nodeChildProcess;
   stdin.end();
 };
-//#endregion
-//#region ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/iterable.js
+// ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/iterable.js
 const lineIterator = async function* (subprocess, { state }, streamName, index) {
   if (state.isIterating[streamName] === false)
     throw new Error(`The subprocess must be iterated right away, for example:
@@ -346,9 +337,8 @@ const getNext = async (iterator, index, { nonIterable }) => {
 };
 const shouldIgnoreError = (nonIterable, index) =>
   nonIterable.every(Boolean) ? index !== nonIterable.length - 1 : nonIterable[index];
-//#endregion
-//#region ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/index.js
-function spawn$1(file, second, third, previous) {
+// ../../node_modules/.pnpm/nano-spawn-compat@2.0.6/node_modules/nano-spawn-compat/source/index.js
+function spawn(file, second, third, previous) {
   const [commandArguments = [], options = {}] = Array.isArray(second)
     ? [second, third]
     : [[], second];
@@ -365,19 +355,17 @@ function spawn$1(file, second, third, previous) {
     stdout,
     stderr,
     [Symbol.asyncIterator]: () => combineAsyncIterators(context, stdout, stderr),
-    pipe: (file, second, third) => spawn$1(file, second, third, subprocess),
+    pipe: (file, second, third) => spawn(file, second, third, subprocess),
   });
 }
-//#endregion
-//#region ../../node_modules/.pnpm/desm@1.3.1/node_modules/desm/index.js
+// ../../node_modules/.pnpm/desm@1.3.1/node_modules/desm/index.js
 function urlDirname(url) {
-  return dirname(fileURLToPath$1(url));
+  return dirname(fileURLToPath(url));
 }
 function urlJoin(url, ...str) {
   return join(urlDirname(url), ...str);
 }
-//#endregion
-//#region ../../node_modules/.pnpm/get-port@7.2.0/node_modules/get-port/index.js
+// ../../node_modules/.pnpm/get-port@7.2.0/node_modules/get-port/index.js
 var Locked = class extends Error {
   constructor(port) {
     super(`${port} is locked`);
@@ -488,28 +476,27 @@ async function getPorts(options) {
     }
   throw new Error("No available ports found");
 }
-//#endregion
-//#region src/js/chrome.ts
+// src/js/chrome.ts
 async function createChromiumHandler(appPath) {
   let isPendingRestart = false;
   let remoteDebuggingPort = null;
   if (this.enableDebuggingPort) {
     setAppNeedsRelaunch(this.bundleId, true);
     const hasRemoteDebuggingPort = async (pid) => {
-      const { stdout } = await spawn$1("ps", ["-p", pid.toString(), "-o", "command="]);
+      const { stdout } = await spawn("ps", ["-p", pid.toString(), "-o", "command="]);
       return stdout.includes("remote-debugging-port");
     };
     onAppLaunch(this.bundleId, async (app) => {
       if (!(await hasRemoteDebuggingPort(app.pid))) {
         isPendingRestart = true;
-        await spawn$1("kill", ["-15", app.pid.toString()]);
+        await spawn("kill", ["-15", app.pid.toString()]);
       }
     });
     onAppTerminate(this.bundleId, async () => {
       if (isPendingRestart) {
         isPendingRestart = false;
         remoteDebuggingPort = await getPorts();
-        await spawn$1("open", [
+        await spawn("open", [
           "-na",
           appPath,
           "--args",
@@ -520,15 +507,17 @@ async function createChromiumHandler(appPath) {
   }
   const chromeRemoteInterfaceBinPath = urlJoin(import.meta.url, "../bin/chrome-remote-interface");
   async function handlerJs(code) {
-    if (!remoteDebuggingPort) return false;
-    await spawn$1(chromeRemoteInterfaceBinPath, [remoteDebuggingPort.toString()], {
+    if (!remoteDebuggingPort)
+      throw new Error(
+        "Chord can't run a script in this page, because the browser isn't open for debugging.",
+      );
+    await spawn(chromeRemoteInterfaceBinPath, [remoteDebuggingPort.toString()], {
       stdin: { string: code },
     });
   }
   return async function handler(action, code) {
-    if (action === "JS") return handlerJs(code);
-    return false;
+    if (action !== "JS") throw new Error(`Unknown browser action: ${String(action)}`);
+    await handlerJs(code);
   };
 }
-//#endregion
 export { createChromiumHandler as default };

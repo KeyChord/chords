@@ -42,7 +42,9 @@ export default async function createChromiumHandler(this: ImportMeta, appPath: s
 
   async function handlerJs(code: string) {
     if (!remoteDebuggingPort) {
-      return false;
+      throw new Error(
+        "Chord can't run a script in this page, because the browser isn't open for debugging.",
+      );
     }
 
     await spawn(chromeRemoteInterfaceBinPath, [remoteDebuggingPort.toString()], {
@@ -51,10 +53,7 @@ export default async function createChromiumHandler(this: ImportMeta, appPath: s
   }
 
   return async function handler(action: "JS", code: string) {
-    if (action === "JS") {
-      return handlerJs(code);
-    }
-
-    return false;
+    if (action !== "JS") throw new Error(`Unknown browser action: ${String(action)}`);
+    await handlerJs(code);
   };
 }

@@ -17,7 +17,7 @@ name = "Chromium Base Shortcuts"
 'tn' = { name = "Tab: New", command = "Open a new tab, and jump to it", shortcut = "cmd+t" }
 'to' = { name = "Tab: Reopen", command = "Reopen previously closed tabs in the order they were closed", shortcut = "cmd+shift+t" }
 't]' = { name = "Tab: Next", command = "Jump to the next open tab", shortcut = "ctrl+tab" }
-'t[' = { name = "Tab: Previous", command = "Jump to the previous open tab", shortcut = "cmd+shift+tab" }
+'t[' = { name = "Tab: Previous", command = "Jump to the previous open tab", shortcut = "ctrl+shift+tab" }
 't1' = { name = "Tab 1", command = "Jump to a specific tab", shortcut = "cmd+1" }
 't2' = { name = "Tab 2", command = "Jump to a specific tab", shortcut = "cmd+2" }
 't3' = { name = "Tab 3", command = "Jump to a specific tab", shortcut = "cmd+3" }
@@ -31,8 +31,8 @@ name = "Chromium Base Shortcuts"
 
 # History
 '?h' = { name = "History" }
-'hb' = { name = "History: Back", command = "Open the next page from your browsing history in the current tab", shortcut = "cmd+]" }
-'hf' = { name = "History: Forward", command = "Open the previous page from your browsing history in the current tab", shortcut = "cmd+[" }
+'hb' = { name = "History: Back", command = "Open the previous page from your browsing history in the current tab", shortcut = "cmd+[" }
+'hf' = { name = "History: Forward", command = "Open the next page from your browsing history in the current tab", shortcut = "cmd+]" }
 
 # Pages
 '?p' = { name = "Page" }
@@ -50,7 +50,7 @@ name = "Chromium Base Shortcuts"
 
 # Bookmarks
 '?b' = { name = "Bookmarks" }
-'bt' = { name = "Bookmarks: Toggle", command = "Show or hide the Bookmarks Bar", shortcut = "cmd+b" }
+'bt' = { name = "Bookmarks: Toggle", command = "Show or hide the Bookmarks Bar", shortcut = "cmd+shift+b" }
 'bm' = { name = "Bookmarks: Manager", command = "Open the Bookmark Manager", shortcut = "cmd+option+b" }
 'bs' = { name = "Bookmark: Save", command = "Save your current webpage as a bookmark", shortcut = "cmd+d" }
 'bf' = { name = "Bookmarks: Folder from tabs", command = "Save all open tabs as bookmarks in a new folder", shortcut = "cmd+shift+d" }
@@ -76,7 +76,7 @@ name = "Chromium Base Shortcuts"
 'fs' = { name = "Full Screen", command = "Turn on full-screen mode", shortcut = "fn+f" }
 'fso' = { name = "Full Screen Off", command = "Turn off full-screen mode", shortcut = "fn+f" }
 'dt' = { name = "Developer Tools", command = "Open Developer Tools", shortcut = "cmd+option+i" }
-'odb' = { name = "Open Delete Browsing Data", command = "Open the Delete Browsing Data options", shortcut = "cmd+shift+delete" }
+'odb' = { name = "Open Delete Browsing Data", command = "Open the Delete Browsing Data options", shortcut = "cmd+shift+backspace" }
 'fd]' = { name = "Focus Dialog Next", command = "Cycle focus to unfocused dialog (if showing) and all toolbars", shortcut = "cmd+option+up" }
 'fd[' = { name = "Focus Dialog Previous", command = "Cycle focus to unfocused dialog (if showing) and all toolbars", shortcut = "cmd+option+down" }
 'ofb' = { name = "Open Feedback", command = "Open a feedback form", shortcut = "cmd+option+shift+i" }
