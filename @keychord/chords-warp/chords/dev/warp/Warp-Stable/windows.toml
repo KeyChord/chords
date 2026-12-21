@@ -2,4 +2,4 @@ name = 'Warp'
 executables = ['warp.exe']
 
 [[import]]
-file = 'desktop.toml'
+file = 'warp.desktop.toml'

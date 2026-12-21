@@ -1,10 +1,12 @@
+name = 'Warp Linux and Windows Shortcuts'
+
 [meta]
 url = 'https://docs.warp.dev/getting-started/keyboard-shortcuts'
 
 [on.command]
 type = 'js'
 file = 'warp.js'
-args = ['configured']
+args = []
 
 [chords]
 '?f' = { name = 'Find' }

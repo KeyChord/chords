@@ -1,11 +1,11 @@
-import { generateSyntheticKeybinds } from "./utils/keybinds";
-import { expand } from "brace-expansion";
-import { dump, FAILSAFE_SCHEMA, load, loadAll } from "js-yaml";
-import { tap, type BuilderThis } from "chord";
+import { FAILSAFE_SCHEMA, loadAll } from "js-yaml";
+import { tap } from "chord";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 
+/** Where Warp keeps the shortcuts its user changed. Chord only reads it. */
 function configuredKeybindingsPath(): string {
+  if (process.platform === "darwin") return join(homedir(), ".warp", "keybindings.yaml");
   if (process.platform === "win32") {
     const root = Bun.env.LOCALAPPDATA || join(homedir(), "AppData", "Local");
     return join(root, "warp", "Warp", "config", "keybindings.yaml");
@@ -100,62 +100,6 @@ function configuredWarpHandler(keybindingsPath: string) {
   };
 }
 
-function extractCommands(chords: Record<string, any>): string[] {
-  const result: string[] = [];
-
-  for (const chord of Object.values(chords)) {
-    if (chord?.args?.[0] && !chord.shortcut) {
-      result.push(chord.args[0]);
-    }
-  }
-
-  return result;
-}
-
-// TODO: call `setAppNeedsRelaunch` if we updated the keybindings
-export default async function buildWarpHandler(
-  this: BuilderThis,
-  mode?: "configured",
-  keybindingsPath?: string,
-) {
-  if (mode === "configured") {
-    return configuredWarpHandler(keybindingsPath ?? configuredKeybindingsPath());
-  }
-  const commands = extractCommands(this.chordsFile.chords);
-
-  const syntheticKeybinds = generateSyntheticKeybinds(
-    commands,
-    ["alt+shift+cmd+{0..9}", "ctrl+cmd+shift+{0..9}", "ctrl+alt+shift+{0..9}"].flatMap((pattern) =>
-      expand(pattern),
-    ),
-  );
-
-  // write warp keybindings
-  const sortedCommands = Object.keys(syntheticKeybinds).sort();
-
-  const macKeybindingsPath = `${Bun.env.HOME}/.warp/keybindings.yaml`;
-  let keybindings: Record<string, string> = {};
-  if (await Bun.file(macKeybindingsPath).exists()) {
-    const yml = load(await Bun.file(macKeybindingsPath).text());
-    if (typeof yml === "object" && yml !== null) {
-      keybindings = yml as Record<string, string>;
-    }
-  }
-
-  for (const cmd of sortedCommands) {
-    // Warp uses - instead of + as their keybind separator
-    const keybind = syntheticKeybinds[cmd]!.replaceAll("+", "-");
-    keybindings[cmd] = keybind;
-  }
-  await Bun.write(macKeybindingsPath, "---\n" + dump(keybindings));
-
-  return function command(cmd: string): boolean {
-    const keybind = keybindings[cmd];
-    if (!keybind) {
-      return false;
-    }
-
-    tap(keybind.replaceAll("-", "+"));
-    return true;
-  };
+export default function buildWarpHandler(keybindingsPath = configuredKeybindingsPath()) {
+  return configuredWarpHandler(keybindingsPath);
 }

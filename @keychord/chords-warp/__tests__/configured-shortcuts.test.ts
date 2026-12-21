@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { tap, type BuilderThis } from "chord";
+import { tap } from "chord";
 import { mocked } from "@keychord/chordtest/test";
 import buildWarpHandler from "../src/js/warp";
 
@@ -21,16 +21,11 @@ afterEach(async () => {
 
 test("uses the packaged Warp default when there is no custom keybindings file", async () => {
   const bindings = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/dev/warp/Warp-Stable/desktop.toml", import.meta.url)).text(),
+    await Bun.file(new URL("../chords/warp.desktop.toml", import.meta.url)).text(),
   ) as {
-    on: { command: { args: ["configured"] } };
     chords: { tn: { "@input:command": [string, string] } };
   };
-  const command = await buildWarpHandler.call(
-    {} as BuilderThis,
-    ...bindings.on.command.args,
-    overrides,
-  );
+  const command = buildWarpHandler(overrides);
   expect(await command(...bindings.chords.tn["@input:command"])).toBe(true);
   expect(mocked(tap).mock.calls).toEqual([["ctrl+shift+t"]]);
   expect(await Bun.file(overrides).exists()).toBe(false);
@@ -41,7 +36,7 @@ test("uses the packaged Warp default when there is no custom keybindings file", 
 });
 
 test("reads edits to Warp's shortcuts and sends one or more keystrokes", async () => {
-  const command = await buildWarpHandler.call({} as BuilderThis, "configured", overrides);
+  const command = buildWarpHandler(overrides);
   await Bun.write(overrides, '"workspace:decrease_font_size": ctrl--\n');
   await command("workspace:decrease_font_size", "ctrl+-");
   expect(tap).toHaveBeenCalledWith("ctrl+-");
@@ -54,7 +49,7 @@ test("reads edits to Warp's shortcuts and sends one or more keystrokes", async (
 });
 
 test("runs a native Warp action with no default after the user assigns it a shortcut", async () => {
-  const command = await buildWarpHandler.call({} as BuilderThis, "configured", overrides);
+  const command = buildWarpHandler(overrides);
   await expect(command("pane_group:resize_left")).rejects.toThrow("Assign a keyboard shortcut");
   expect(tap).not.toHaveBeenCalled();
 
@@ -64,7 +59,7 @@ test("runs a native Warp action with no default after the user assigns it a shor
 });
 
 test("honors removed shortcuts and rejects invalid values without sending input", async () => {
-  const command = await buildWarpHandler.call({} as BuilderThis, "configured", overrides);
+  const command = buildWarpHandler(overrides);
   await Bun.write(
     overrides,
     '"workspace:new_tab": none\n"workspace:move_tab_left": [ctrl, left]\n',

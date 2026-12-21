@@ -15,10 +15,7 @@
     "test": "bun test --isolate"
   },
   "dependencies": {
-    "array-uniq": "latest",
-    "brace-expansion": "latest",
-    "js-yaml": "latest",
-    "just-zip-it": "latest"
+    "js-yaml": "latest"
   },
   "devDependencies": {
     "@keychord/chordtest": "workspace:*",
