@@ -37,8 +37,7 @@ These terminals use Command-9 for their last tab rather than tab 9, so only Term
 GNOME Terminal also supports `t9` for tab 9. Alacritty's built-in tab shortcuts
 apply to [macOS](https://alacritty.org/config-alacritty-bindings.html#macos-only).
 
-To install it, add the `KeyChord/chords` monorepo under Settings → Chords → Chord Monorepos and
-tick `@keychord/chords-terminal`.
+To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 Build with `vp pack`. Run `vp run test` for Bun tests or
 `vp run test:macos -- @keychord/chords-terminal` from the monorepo root for VM tests.

@@ -3,9 +3,8 @@
 > [!NOTE]
 > This document is largely AI-written, so parts of it may not be fully accurate. It will be replaced with a hand-written version when I get the time.
 
-Web Chords scrolls the active Chromium browser tab in four directions. Install
-`@keychord/chords-web` in Chord from Settings → Chords → **Chord Monorepos** →
-**Add Monorepo**, enter `KeyChord/chords`, and select the package.
+Web Chords scrolls the active Chromium browser tab in four directions. To install it, see
+[Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 ## Linux (X11) and Windows
 

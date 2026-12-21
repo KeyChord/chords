@@ -8,8 +8,7 @@ Set the resolution of the display containing the pointer with
 [`chords-monitors`](https://github.com/KeyChord/chords/tree/trunk/@keychord/chords-monitors)
 provides monitor focusing.
 
-To install it, add the `KeyChord/chords` monorepo under Settings → Chords → Chord
-Monorepos and tick `@keychord/chords-betterdisplay`.
+To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 Every chord starts with the package's `<>` prefix, `;m` by default. To reach them with fewer
 keys, choose another prefix under Settings → Chords → **Placeholders**, and use the same one as `@keychord/chords-monitors`. The examples

@@ -7,8 +7,7 @@ These chords control Instagram in [Brave](https://brave.com/). On macOS, install
 as a Brave app (`com.brave.Browser.app.akpamiohjfcnimfljfndmaldlcfphjmp`). Linux (X11) and
 Windows use a dedicated Brave profile with local debugging enabled.
 
-To install the package, add the `KeyChord/chords` monorepo under Settings → Chords →
-Chord Monorepos and tick `@keychord/chords-instagram`.
+To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 On macOS, use the listed chords inside the installed Instagram app. On Linux and Windows,
 prefix them with `/i`, for example `/igh` opens Home and `/ihsr1` opens the first story's reply

@@ -3,9 +3,7 @@
 > [!NOTE]
 > This document is largely AI-written, so parts of it may not be fully accurate. It will be replaced with a hand-written version when I get the time.
 
-macOS Space navigation shortcuts for Chord. To install, in [Chord](https://github.com/KeyChord/Chord)
-open Settings → Chords → **Chord Monorepos** → **Add Monorepo**, enter `KeyChord/chords`, then
-tick `@keychord/chords-spaces` under **Packages to use**.
+macOS Space navigation shortcuts for Chord. To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 Every chord starts with the package's `<>` prefix, `;s` by default. To reach them with fewer
 keys, choose another prefix under Settings → Chords → **Placeholders**. The examples

@@ -96,8 +96,18 @@ In TOML chord keys, only parenthesized sections use regex syntax; all surroundin
 
 ## Installing packages
 
-Add the `KeyChord/chords` monorepo in Chord and enable the packages you want, or add
-an individual GitHub mirror. The [built-in macOS package list](./@keychord/chords-com.apple)
+In Chord, open **Settings → Chords**, choose **Browse Chords**, and install the package from
+its page. Chord then keeps it up to date.
+
+To use this repository's current version of the packages instead, or one that isn't listed
+there, link a checkout into Chord's packages folder and restart Chord:
+
+```sh
+git clone https://github.com/KeyChord/chords
+ln -s "$PWD/chords" ~/.chord/packages/chords
+```
+
+Its packages then appear in **Settings → Chords**, waiting for your approval. The [built-in macOS package list](./@keychord/chords-com.apple)
 links each app to its package.
 
 ## Linux and Windows

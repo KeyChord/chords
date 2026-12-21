@@ -3,10 +3,7 @@
 > [!NOTE]
 > This document is largely AI-written, so parts of it may not be fully accurate. It will be replaced with a hand-written version when I get the time.
 
-Window management for the focused app in Chord. To install, in
-[Chord](https://github.com/KeyChord/Chord) open Settings → Chords →
-**Chord Monorepos** → **Add Monorepo**, enter `KeyChord/chords`, then tick
-`@keychord/chords-windows` under **Packages to use**.
+Window management for the focused app in Chord. To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 Every chord starts with the package's `<>` prefix, `;w` by default. To reach them with fewer
 keys, choose another prefix in Settings → Chords → **Placeholders**: with `-`, `;wl`

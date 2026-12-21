@@ -8,9 +8,7 @@ config reload require Rift to be running. The `;rm`, `;rf`, `;rk`, `;rt`, and `;
 handler that queries the current layout first. Rift reports success even for commands that
 have no effect, such as a master chord in another layout mode.
 
-Install it from Settings → Browse (**Rift Chords**), which adds this package's
-mirror repo. For the current version, add the `KeyChord/chords` monorepo under
-Settings → Chords → Chord Monorepos instead and tick `@keychord/chords-rift`.
+To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 AeroSpace's package uses the same keys after its `;a` prefix.
 
 Every chord starts with the same prefix, `;r` by default. To use another key, such as `-`,

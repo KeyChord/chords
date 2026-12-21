@@ -1,6 +1,6 @@
 # LiveSplit One chords
 
-Commands for the [LiveSplit One](https://github.com/LiveSplit/LiveSplitOne) desktop and web clients. To install, in [Chord](https://github.com/KeyChord/Chord) open Settings → Chords → **Chord Monorepos** → **Add Monorepo**, enter `KeyChord/chords`, then tick `@keychord/chords-livesplit` under **Packages to use**.
+Commands for the [LiveSplit One](https://github.com/LiveSplit/LiveSplitOne) desktop and web clients. To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 App bindings live in `chords/org/livesplit/one/`, using LiveSplit One's app ID. Chord 0.3.4 and later supports the Linux X11 and Windows bindings. The macOS release is a bare executable that macOS reports without a bundle identifier, so the file also claims it by name with `executables = ['LiveSplit One']`. Chord resolves such claims from the version that adds them (see "App IDs" in Chord's `scripting.md`); earlier versions activate these chords only for the bundled app.
 

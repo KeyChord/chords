@@ -30,6 +30,4 @@ On macOS, [`base.toml`](./chords/base.toml) mixes default shortcuts with actions
 invoked through the IDE's `ideScript` launcher. The launcher path comes from
 each IDE's chord file, for example `/Applications/IntelliJ IDEA.app/Contents/MacOS/idea`.
 
-Install it from Settings → Browse (**JetBrains Chords**), which adds this package's
-mirror repo. For the current version, add the `KeyChord/chords` monorepo under
-Settings → Chords → Chord Monorepos instead and tick `@keychord/chords-jetbrains`.
+To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).

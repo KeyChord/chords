@@ -27,10 +27,7 @@ Windows.
 
 ## Install
 
-In [Chord](https://github.com/KeyChord/Chord), open Settings → Chords → **Chord Monorepos** →
-**Add Monorepo**, enter `KeyChord/chords`, then tick `@keychord/chords-warp` under
-**Packages to use**. That loads the version documented here. Settings → Browse also lists this
-package, but that adds its standalone repository, which can be older than this readme.
+See [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 ## Development
 

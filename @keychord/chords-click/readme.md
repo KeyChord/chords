@@ -4,9 +4,7 @@
 > This document is largely AI-written, so parts of it may not be fully accurate. It will be replaced with a hand-written version when I get the time.
 
 Mouse clicks, drags and pointer moves by coordinates, in the focused app's window or
-on the screen. The package supports macOS, Linux on X11, and Windows. To install it,
-add the `KeyChord/chords` monorepo under Settings → Chords → Chord Monorepos and
-tick `@keychord/chords-click`.
+on the screen. The package supports macOS, Linux on X11, and Windows. To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 Every chord starts with the package's `<>` prefix, `;c` by default. To reach them with fewer
 keys, choose another prefix under Settings → Chords → **Placeholders**: with `.`, `;c13` becomes `.13`. The examples

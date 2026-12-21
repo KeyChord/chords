@@ -17,9 +17,7 @@ Chord's `PATH`.
 - **Linux** has no AeroSpace backend for this package. [i3](https://i3wm.org/docs/userguide.html)
   provides similar tiling controls on X11 and can be scripted with [`i3-msg`](https://i3wm.org/docs/i3-msg.html).
 
-Install it from Settings → Browse (**AeroSpace Chords**), which adds this package's
-mirror repo. For the current version, add the `KeyChord/chords` monorepo under
-Settings → Chords → Chord Monorepos instead and tick `@keychord/chords-aerospace`.
+To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 The keys after the prefix follow the same layout as [`@keychord/chords-rift`](../chords-rift/readme.md).
 

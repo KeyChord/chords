@@ -3,9 +3,7 @@
 > [!NOTE]
 > This document is largely AI-written, so parts of it may not be fully accurate. It will be replaced with a hand-written version when I get the time.
 
-Monitor focusing for macOS, Linux X11, and Windows. To install, in [Chord](https://github.com/KeyChord/Chord)
-open Settings → Chords → **Chord Monorepos** → **Add Monorepo**, enter `KeyChord/chords`, then
-tick `@keychord/chords-monitors` under **Packages to use**.
+Monitor focusing for macOS, Linux X11, and Windows. To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 Every chord starts with the package's `<>` prefix, `;m` by default. To reach them with fewer
 keys, choose another prefix under Settings → Chords → **Placeholders**, and use the same one for `@keychord/chords-betterdisplay`. The examples

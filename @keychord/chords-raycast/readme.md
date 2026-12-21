@@ -3,10 +3,7 @@
 > [!NOTE]
 > This document is largely AI-written, so parts of it may not be fully accurate. It will be replaced with a hand-written version when I get the time.
 
-Chords for [Raycast](https://www.raycast.com/), which must be installed. To install this
-package, in [Chord](https://github.com/KeyChord/Chord) open Settings → Chords →
-**Chord Monorepos** → **Add Monorepo**, enter `KeyChord/chords`, then tick
-`@keychord/chords-raycast` under **Packages to use**.
+Chords for [Raycast](https://www.raycast.com/), which must be installed. To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 On macOS, use `/<query>` to activate Raycast's first result. For example, `/calculator`
 searches for `calculator` and opens its first match. Complete the chord using

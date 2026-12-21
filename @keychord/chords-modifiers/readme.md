@@ -3,10 +3,7 @@
 > [!NOTE]
 > This document is largely AI-written, so parts of it may not be fully accurate. It will be replaced with a hand-written version when I get the time.
 
-Global chords that press a keyboard shortcut in whichever app is focused. To install, in
-[Chord](https://github.com/KeyChord/Chord) open Settings → Chords → **Chord Monorepos** →
-**Add Monorepo**, enter `KeyChord/chords`, then tick `@keychord/chords-modifiers` under
-**Packages to use**.
+Global chords that press a keyboard shortcut in whichever app is focused. To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 Every chord starts with the package's `<>` prefix, `;k` by default. To reach them with fewer
 keys, choose another prefix under Settings → Chords → **Placeholders**. The examples

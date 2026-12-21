@@ -3,7 +3,7 @@
 > [!NOTE]
 > This document is largely AI-written, so parts of it may not be fully accurate. It will be replaced with a hand-written version when I get the time.
 
-YouTube controls playback and search in a focused browser page. To install, in [Chord](https://github.com/KeyChord/Chord) open Settings → Chords → **Chord Monorepos** → **Add Monorepo**, enter `KeyChord/chords`, and select `@keychord/chords-youtube`. Follow the setup below for your platform.
+YouTube controls playback and search in a focused browser page. To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages). Follow the setup below for your platform.
 
 | macOS chord | Linux and Windows chord | Action                                                                                  |
 | ----------- | ----------------------- | --------------------------------------------------------------------------------------- |

@@ -3,8 +3,7 @@
 > [!NOTE]
 > This document is largely AI-written, so parts of it may not be fully accurate. It will be replaced with a hand-written version when I get the time.
 
-Chord package for the macOS Dock, GNOME Dash, and Windows taskbar. To install it, add the `KeyChord/chords` monorepo
-under Settings → Chords → Chord Monorepos and tick `@keychord/chords-dock`.
+Chord package for the macOS Dock, GNOME Dash, and Windows taskbar. To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 Every chord starts with the package's `<>` prefix. The default is `;d` on macOS and `;t` on Linux and Windows. To reach them with fewer
 keys, choose another prefix under Settings → Chords → **Placeholders**. The examples

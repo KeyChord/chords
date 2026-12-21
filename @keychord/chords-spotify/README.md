@@ -3,7 +3,7 @@
 > [!NOTE]
 > This document is largely AI-written, so parts of it may not be fully accurate. It will be replaced with a hand-written version when I get the time.
 
-Commands for the Spotify desktop app. To install, in [Chord](https://github.com/KeyChord/Chord) open Settings → Chords → **Chord Monorepos** → **Add Monorepo**, enter `KeyChord/chords`, then tick `@keychord/chords-spotify` under **Packages to use**. Spotify must be installed.
+Commands for the Spotify desktop app. To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages). Spotify must be installed.
 
 ## Linux and Windows
 

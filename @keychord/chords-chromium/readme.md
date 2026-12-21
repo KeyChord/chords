@@ -35,6 +35,4 @@ bindings are available in the macOS files.
 [Opera shortcuts](https://help.opera.com/en/latest/shortcuts/),
 [Vivaldi shortcuts](https://help.vivaldi.com/desktop/shortcuts/keyboard-shortcuts/)
 
-Install it from Settings → Browse (**Chromium Chords**), which adds this package's
-mirror repo. For the current version, add the `KeyChord/chords` monorepo under
-Settings → Chords → Chord Monorepos instead and tick `@keychord/chords-chromium`.
+To install it, see [Installing packages](https://github.com/KeyChord/chords#installing-packages).
