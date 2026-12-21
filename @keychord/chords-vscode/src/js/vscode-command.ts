@@ -3,7 +3,8 @@ import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { tap } from "chord";
 
-const SERVER_SHORTCUT = "ctrl+shift+alt+p";
+/** The Command Server extension's own shortcut for running the command in its request file. */
+const SERVER_SHORTCUT = process.platform === "darwin" ? "cmd+shift+f17" : "ctrl+shift+alt+p";
 const RESPONSE_TIMEOUT_MS = 2_000;
 
 interface CommandResponse {

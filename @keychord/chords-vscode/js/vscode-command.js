@@ -2,8 +2,9 @@ import { lstat } from "node:fs/promises";
 import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { tap } from "chord";
-//#region src/js/vscode-command.ts
-const SERVER_SHORTCUT = "ctrl+shift+alt+p";
+// src/js/vscode-command.ts
+/** The Command Server extension's own shortcut for running the command in its request file. */
+const SERVER_SHORTCUT = process.platform === "darwin" ? "cmd+shift+f17" : "ctrl+shift+alt+p";
 const RESPONSE_TIMEOUT_MS = 2e3;
 function missingFile(error) {
   return error instanceof Error && "code" in error && error.code === "ENOENT";
@@ -59,5 +60,4 @@ function buildAction() {
     throw new Error(`VS Code Command Server did not acknowledge ${commandId}`);
   };
 }
-//#endregion
 export { buildAction as default };

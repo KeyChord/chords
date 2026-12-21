@@ -1,8 +1,7 @@
 name = 'VSCode'
 
 [on.command]
-file = 'vscode.js'
-args = ['/Applications/Visual Studio Code.app']
+file = 'vscode-command.js'
 
 [chords]
 '?f' = { name = 'Find / File' }
@@ -191,7 +190,7 @@ args = ['/Applications/Visual Studio Code.app']
 'px' = { name = 'Panel: Next', '@input:command' = [
   'workbench.action.focusNextPart',
 ], shortcut = 'f6' }
-'pv' = { name = 'Panel: Forward', '@input:command' = [
+'pv' = { name = 'Panel: Previous', '@input:command' = [
   'workbench.action.focusPreviousPart',
 ], shortcut = 'shift+f6' }
 'pgk' = { name = 'Page: Keybindings', '@input:command' = [
@@ -264,7 +263,6 @@ args = ['/Applications/Visual Studio Code.app']
   'workbench.action.moveActiveEditorGroupUp',
 ], shortcut = 'cmd+k up' }
 
-
 '?t' = { name = 'Tab / Terminal' }
 't1' = { name = 'Tab 1', '@input:command' = [
   'workbench.action.openEditorAtIndex1',
@@ -328,21 +326,11 @@ args = ['/Applications/Visual Studio Code.app']
 'sa' = { name = 'Split: Auto', '@input:command' = [
   'workbench.action.splitEditor',
 ], shortcut = 'cmd+backslash' }
-'sl' = { name = 'Split: Left', '@input:command' = [
-  'workbench.action.splitEditorLeft',
-], shortcut = 'cmd+k cmd+backslash' }
-'sr' = { name = 'Split: Right', '@input:command' = [
-  'workbench.action.splitEditorRight',
-], shortcut = 'cmd+k cmd+backslash' }
-'su' = { name = 'Split Up', '@input:command' = [
-  'workbench.action.splitEditorUp',
-], shortcut = 'cmd+k cmd+backslash' }
-'sd' = { name = 'Split: Down', '@input:command' = [
-  'workbench.action.splitEditorDown',
-], shortcut = 'cmd+k cmd+backslash' }
-'so' = { name = 'Split: Orthogonal', '@input:command' = [
-  'workbench.action.splitEditorOrthogonal',
-], shortcut = 'cmd+k cmd+backslash' }
+'sl' = { name = 'Split: Left', '@input:command' = ['workbench.action.splitEditorLeft'] }
+'sr' = { name = 'Split: Right', '@input:command' = ['workbench.action.splitEditorRight'] }
+'su' = { name = 'Split Up', '@input:command' = ['workbench.action.splitEditorUp'] }
+'sd' = { name = 'Split: Down', '@input:command' = ['workbench.action.splitEditorDown'] }
+'so' = { name = 'Split: Orthogonal', '@input:command' = ['workbench.action.splitEditorOrthogonal'] }
 'si' = { name = 'Split: Inner', '@input:command' = [
   'workbench.action.splitEditorInGroup',
 ], shortcut = 'cmd+k shift+cmd+backslash' }
@@ -694,9 +682,7 @@ args = ['/Applications/Visual Studio Code.app']
 'ha' = { name = 'Hunk: Accept', '@input:command' = [
   'chatEditor.action.acceptHunk',
 ], shortcut = 'cmd+y' }
-'hu' = { name = 'Hunk: Undo', '@input:command' = [
-  'chatEditor.action.undoHunk',
-], shortcut = 'cmd+n' }
+'hu' = { name = 'Hunk: Undo', '@input:command' = ['chatEditor.action.undoHunk'] }
 
 '?ac' = { name = 'Accessibility' }
 'ach' = { name = 'Accessibility: Help', '@input:command' = [
@@ -812,9 +798,7 @@ args = ['/Applications/Visual Studio Code.app']
 
 # asc = { name = 'acceptSelectedCodeAction', '@input:command' = ['acceptSelectedCodeAction'] }
 
-
 # # ca = { name = 'Change All', '@input:command' = ['editor.action.changeAll'], shortcut = 'cmd+f2' }
-
 
 # cdt = { name = 'editor.changeDropType', '@input:command' = ['editor.changeDropType'], shortcut = 'cmd+.' }
 
@@ -847,9 +831,7 @@ args = ['/Applications/Visual Studio Code.app']
 #   'workbench.action.chat.openModePicker',
 # ], shortcut = 'cmd+.' }
 
-
 # cpt = { name = 'editor.changePasteType', '@input:command' = ['editor.changePasteType'], shortcut = 'cmd+.' }
-
 
 # cwc = { name = 'workbench.files.action.compareWithClipboard', '@input:command' = [
 #   'workbench.files.action.compareWithClipboard',
@@ -908,7 +890,6 @@ args = ['/Applications/Visual Studio Code.app']
 # fsg = { name = 'focusSuggestion', '@input:command' = ['focusSuggestion'] }
 
 # fws = { name = 'Find With Selection', '@input:command' = ['actions.findWithSelection'], shortcut = 'cmd+e' }
-
 
 # gns = { name = 'editor.gotoNextSymbolFromResult', '@input:command' = [
 #   'editor.gotoNextSymbolFromResult',
@@ -1009,11 +990,9 @@ args = ['/Applications/Visual Studio Code.app']
 #   'workbench.action.moveActiveEditorRightInGroup',
 # ] }
 
-
 # ms = { name = 'editor.action.moveSelectionToNextFindMatch', '@input:command' = [
 #   'editor.action.moveSelectionToNextFindMatch',
 # ], shortcut = 'cmd+k cmd+d' }
-
 
 # nc = [
 #   { name = 'workbench.action.editor.nextChange', '@input:command' = [
@@ -1032,7 +1011,6 @@ args = ['/Applications/Visual Studio Code.app']
 #   'editor.action.nextCommentThreadAction',
 # ], shortcut = 'alt+f9' }
 
-
 # nmfa = { name = 'editor.action.nextMatchFindAction', '@input:command' = [
 #   'editor.action.nextMatchFindAction',
 # ], shortcut = 'f3' }
@@ -1050,7 +1028,6 @@ args = ['/Applications/Visual Studio Code.app']
 # ofvw = { name = 'workbench.action.files.openFolderViaWorkspace', '@input:command' = [
 #   'workbench.action.files.openFolderViaWorkspace',
 # ], shortcut = 'cmd+o' }
-
 
 # olff = { name = 'workbench.action.files.openLocalFileFolder', '@input:command' = [
 #   'workbench.action.files.openLocalFileFolder',
@@ -1123,7 +1100,6 @@ args = ['/Applications/Visual Studio Code.app']
 #   'editor.action.revealDefinitionAside',
 # ], shortcut = 'cmd+k f12' }
 
-
 # rl = { name = 'Reload', '@input:command' = ['workbench.action.browser.reload'], shortcut = 'cmd+r' }
 
 # ro = { name = 'Replace One', '@input:command' = ['editor.action.replaceOne'], shortcut = 'shift+cmd+1' }
@@ -1169,7 +1145,6 @@ args = ['/Applications/Visual Studio Code.app']
 
 # sns = { name = 'selectNextSuggestion', '@input:command' = ['selectNextSuggestion'] }
 
-
 # spd = { name = 'Scroll Page Down', '@input:command' = ['scrollPageDown'], shortcut = 'cmd+pagedown' }
 
 # sps = { name = 'selectPrevSuggestion', '@input:command' = ['selectPrevSuggestion'] }
@@ -1209,7 +1184,6 @@ args = ['/Applications/Visual Studio Code.app']
 # ], shortcut = 'cmd+i' }
 
 # swc = { name = 'suggestWidgetCopy', '@input:command' = ['suggestWidgetCopy'] }
-
 
 # tab = { name = 'workbench.action.toggleAuxiliaryBar', '@input:command' = [
 #   'workbench.action.toggleAuxiliaryBar',
@@ -1277,7 +1251,6 @@ args = ['/Applications/Visual Studio Code.app']
 #   'workbench.action.toggleMaximizeEditorGroup',
 # ], shortcut = 'cmd+k cmd+m' }
 
-
 # to = { name = 'Toggle Output', '@input:command' = [
 #   'workbench.action.output.toggleOutput',
 # ], shortcut = 'shift+cmd+u' }
@@ -1299,7 +1272,6 @@ args = ['/Applications/Visual Studio Code.app']
 #   ] },
 # ]
 
-
 # tsg = { name = 'editor.action.triggerSuggest', '@input:command' = [
 #   'editor.action.triggerSuggest',
 # ], shortcut = 'cmd+i' }
@@ -1309,7 +1281,6 @@ args = ['/Applications/Visual Studio Code.app']
 # tsgf = { name = 'toggleSuggestionFocus', '@input:command' = ['toggleSuggestionFocus'] }
 
 # tsh = { name = 'Toggle Suggest Details', '@input:command' = ['toggleSuggestionDetails'], shortcut = 'cmd+i' }
-
 
 # tsr = { name = 'editor.action.toggleScreenReaderAccessibilityMode', '@input:command' = [
 #   'editor.action.toggleScreenReaderAccessibilityMode',
@@ -1329,7 +1300,6 @@ args = ['/Applications/Visual Studio Code.app']
 
 # tww = { name = 'Toggle Word Wrap', '@input:command' = ['editor.action.toggleWordWrap'], shortcut = 'alt+z' }
 
-
 # whn = { name = 'editor.action.wordHighlight.next', '@input:command' = [
 #   'editor.action.wordHighlight.next',
 # ], shortcut = 'f7' }
@@ -1337,7 +1307,6 @@ args = ['/Applications/Visual Studio Code.app']
 # whp = { name = 'editor.action.wordHighlight.prev', '@input:command' = [
 #   'editor.action.wordHighlight.prev',
 # ], shortcut = 'shift+f7' }
-
 
 # std = { name = 'workbench.action.terminal.suggestToggleDetails', '@input:command' = [
 #   'workbench.action.terminal.suggestToggleDetails',

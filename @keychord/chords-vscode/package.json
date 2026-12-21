@@ -14,9 +14,6 @@
   "scripts": {
     "test": "bun test --isolate"
   },
-  "dependencies": {
-    "nano-spawn-compat": "latest"
-  },
   "devDependencies": {
     "@keychord/chordtest": "workspace:*",
     "@keychord/config": "catalog:",

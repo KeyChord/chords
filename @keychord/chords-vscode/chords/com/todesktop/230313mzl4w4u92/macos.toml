@@ -2,8 +2,7 @@
 name = 'Cursor'
 
 [on.command]
-file = 'vscode.js'
-args = ['/Applications/Cursor.app']
+file = 'vscode-command.js'
 
 [[import]]
 file = 'com/microsoft/VSCode/macos.toml'

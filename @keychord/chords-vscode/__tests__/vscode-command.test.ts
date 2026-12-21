@@ -30,7 +30,7 @@ test("writes the command before sending its shortcut and waits for acknowledgmen
   const response = Bun.file(join(server, "response.json"));
   await Bun.write(response, '{"uuid":"old","error":"stale"}\n');
   mocked(tap).mockImplementation(async (shortcut) => {
-    expect(shortcut).toBe("ctrl+shift+alt+p");
+    expect(shortcut).toBe(process.platform === "darwin" ? "cmd+shift+f17" : "ctrl+shift+alt+p");
     expect(await response.exists()).toBe(false);
     const sent = await request.json();
     expect(sent).toMatchObject({

@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-vscode";
-var displayName = "VSCode Chords";
+var displayName = "VSCode";
 var version = "0.0.1";
 var description = "Chords for VSCode and its forks, including Cursor.";
 var categories = ["Editors"];
@@ -10,7 +10,6 @@ var repository = {
 };
 var type = "module";
 var scripts = { test: "bun test --isolate" };
-var dependencies = { "nano-spawn-compat": "latest" };
 var devDependencies = {
   "@keychord/chordtest": "workspace:*",
   "@keychord/config": "catalog:",
@@ -1090,12 +1089,7 @@ var chords = {
         },
         "macos.toml": {
           name: "VSCode",
-          on: {
-            command: {
-              file: "vscode.js",
-              args: ["/Applications/Visual Studio Code.app"],
-            },
-          },
+          on: { command: { file: "vscode-command.js" } },
           chords: {
             "?f": { name: "Find / File" },
             "f[": [
@@ -1414,7 +1408,7 @@ var chords = {
               shortcut: "f6",
             },
             pv: {
-              name: "Panel: Forward",
+              name: "Panel: Previous",
               "@input:command": ["workbench.action.focusPreviousPart"],
               shortcut: "shift+f6",
             },
@@ -1633,27 +1627,22 @@ var chords = {
             sl: {
               name: "Split: Left",
               "@input:command": ["workbench.action.splitEditorLeft"],
-              shortcut: "cmd+k cmd+backslash",
             },
             sr: {
               name: "Split: Right",
               "@input:command": ["workbench.action.splitEditorRight"],
-              shortcut: "cmd+k cmd+backslash",
             },
             su: {
               name: "Split Up",
               "@input:command": ["workbench.action.splitEditorUp"],
-              shortcut: "cmd+k cmd+backslash",
             },
             sd: {
               name: "Split: Down",
               "@input:command": ["workbench.action.splitEditorDown"],
-              shortcut: "cmd+k cmd+backslash",
             },
             so: {
               name: "Split: Orthogonal",
               "@input:command": ["workbench.action.splitEditorOrthogonal"],
-              shortcut: "cmd+k cmd+backslash",
             },
             si: {
               name: "Split: Inner",
@@ -2246,7 +2235,6 @@ var chords = {
             hu: {
               name: "Hunk: Undo",
               "@input:command": ["chatEditor.action.undoHunk"],
-              shortcut: "cmd+n",
             },
             "?ac": { name: "Accessibility" },
             ach: {
@@ -3495,12 +3483,7 @@ var chords = {
         },
         "macos.toml": {
           name: "Cursor",
-          on: {
-            command: {
-              file: "vscode.js",
-              args: ["/Applications/Cursor.app"],
-            },
-          },
+          on: { command: { file: "vscode-command.js" } },
           import: [{ file: "com/microsoft/VSCode/macos.toml" }],
         },
         "windows.toml": {
@@ -3521,17 +3504,14 @@ var package_default = {
   repository,
   type,
   scripts,
-  dependencies,
   devDependencies,
   packageManager,
   chords,
 };
-//#endregion
 export {
   categories,
   chords,
   package_default as default,
-  dependencies,
   description,
   devDependencies,
   displayName,
