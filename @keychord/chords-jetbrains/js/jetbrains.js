@@ -1,10 +1,10 @@
-//#region \0rolldown/runtime.js
+import { rm } from "node:fs/promises";
+// \0rolldown/runtime.js
 var __commonJSMin = (cb, mod) => () => (
-  mod || (cb((mod = { exports: {} }).exports, mod), (cb = null)),
+  mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), (cb = null)),
   mod.exports
 );
-//#endregion
-//#region src/js/jetbrains.ts
+// src/js/jetbrains.ts
 var import_lib = /* @__PURE__ */ __commonJSMin((exports, module) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.outdent = void 0;
@@ -147,7 +147,7 @@ function buildAction(ideBinPath) {
     };
   const tmp = Bun.env.TMPDIR ?? "/tmp";
   return async function action(commandId) {
-    const id = Math.random();
+    const id = crypto.randomUUID();
     const scriptPath = `${tmp}/jetbrains_action_${id}.groovy`;
     const resultPath = `${tmp}/jetbrains_action_${id}.txt`;
     const script = import_lib.outdent`
@@ -160,24 +160,32 @@ function buildAction(ideBinPath) {
         try {
           def action = actionManager.getAction(${JSON.stringify(commandId)})
           if (action == null) {
-            resultFile.text = "0"
+            resultFile.text = "This IDE has no action with that name."
             return
           }
 
           def result = actionManager.tryToExecute(action, null, null, null, false)
-          resultFile.text = result.rejected ? "0" : "1"
-        } catch (Throwable ignored) {
-          resultFile.text = "0"
+          resultFile.text = result.rejected ? "It isn't available right now." : ""
+        } catch (Throwable error) {
+          resultFile.text = error.toString()
         }
       }
     `;
-    await Bun.write(scriptPath, script);
-    await Bun.spawn([ideBinPath, "ideScript", scriptPath]).exited;
-    const result = await Bun.file(resultPath).text();
-    await Bun.file(scriptPath).delete();
-    await Bun.file(resultPath).delete();
-    return result == "1";
+    try {
+      await Bun.write(scriptPath, script);
+      const subprocess = Bun.spawn([ideBinPath, "ideScript", scriptPath], {
+        stdout: "ignore",
+        stderr: "pipe",
+      });
+      const [output] = await Promise.all([subprocess.stderr.text(), subprocess.exited]);
+      const result = Bun.file(resultPath);
+      const failure = (await result.exists())
+        ? await result.text()
+        : output.trim() || "The IDE didn't run Chord's script.";
+      if (failure) throw new Error(`${commandId} failed: ${failure}`);
+    } finally {
+      await Promise.all([rm(scriptPath, { force: true }), rm(resultPath, { force: true })]);
+    }
   };
 }
-//#endregion
 export { buildAction as default };

@@ -23,11 +23,11 @@ args = ['$execPath']
 'eqp' = { name = "Editor: Quit Pinless", '@input:command' = ['CloseUnpinnedEditors'] }
 
 '?t' = { name = "Tab" }
-'ta' = { name = "Tab: All", command = "action('TabList')" }
-'tv' = { name = "Tab: Previous", command = "action('PreviousTab')" }
-'tx' = { name = "Tab: Next", command = "action('NextTab')" }
-'tb' = { name = "Tab: Back", command = "action('GoToLastTab')" }
-'to' = { name = "Tab: Open Recently Closed", command = "action('ReopenClosedTab')" }
+'ta' = { name = "Tab: All", '@input:command' = ['TabList'] }
+'tv' = { name = "Tab: Previous", shortcut = "cmd+shift+[" }
+'tx' = { name = "Tab: Next", shortcut = "cmd+shift+]" }
+'tb' = { name = "Tab: Back", '@input:command' = ['GoToLastTab'] }
+'to' = { name = "Tab: Open Recently Closed", '@input:command' = ['ReopenClosedTab'] }
 't1' = { name = "Tab 1", '@input:command' = ['GoToTab1'] }
 't2' = { name = "Tab 2", '@input:command' = ['GoToTab2'] }
 't3' = { name = "Tab 3", '@input:command' = ['GoToTab3'] }
@@ -71,8 +71,8 @@ args = ['$execPath']
 'sr' = { name = "Split: Right", '@input:command' = ['SplitHorizontally'] }
 'sd' = { name = "Split: Down", '@input:command' = ['SplitVertically'] }
 'so' = { name = "Split: Orientation", '@input:command' = ['ChangeSplitOrientation'] }
-'sx' = { name = "Split: Next", shortcut = "opt+right" }
-'sv' = { name = "Split: Previous", shortcut = "opt+shift+right" }
+'sx' = { name = "Split: Next", shortcut = "opt+tab" }
+'sv' = { name = "Split: Previous", shortcut = "opt+shift+tab" }
 'sq' = { name = "Split: Quit", '@input:command' = ['Unsplit'] }
 'sqa' = { name = "Split: Quit All", '@input:command' = ['UnsplitAll'] }
 
@@ -83,7 +83,6 @@ args = ['$execPath']
 'sy' = { name = "Search: Symbols", shortcut = "cmd+option+o" }
 'sa' = { name = "Search: All", shortcut = "cmd+shift+a" }
 'sc' = { name = "Search: Content Text", shortcut = "cmd+shift+option+e" }
-
 
 # Basic editing
 # pap = { name = "Paste as Plain Text", command = "Paste as Plain Text", shortcut = "cmd+option+shift+v" }
@@ -110,12 +109,12 @@ args = ['$execPath']
 '?ff' = { name = "Folding" }
 'ff' = { name = "Folding: Fold", command = "Collapse", shortcut = "cmd+NumpadSubtract" }
 'ffs' = { name = "Folding: Fold Selection", command = "Fold Selection", shortcut = "cmd+." }
-'ffa' = { name = "Folding: Fold All", command = "Expand All", shortcut = "cmd+shift+NumpadAdd" }
+'ffa' = { name = "Folding: Fold All", command = "Collapse All", shortcut = "cmd+shift+NumpadSubtract" }
 'ffc' = { name = "Folding: Fold Comments", '@input:command' = ['CollapseDocComments'] }
 'ffr' = { name = "Folding: Fold Recursively", command = "Collapse Recursively", shortcut = "cmd+option+NumpadSubtract" }
 '?fu' = { name = "Folding Unfold" }
 'fu' = { name = "Folding: Unfold", command = "Expand", shortcut = "cmd+NumpadAdd" }
-'fua' = { name = "Folding: Unfold All", command = "Collapse All", shortcut = "cmd+shift+NumpadSubtract" }
+'fua' = { name = "Folding: Unfold All", command = "Expand All", shortcut = "cmd+shift+NumpadAdd" }
 'fuc' = { name = "Folding: Unfold Comments", '@input:command' = ['ExpandDocComments'] }
 'fur' = { name = "Folding: Unfold Recursively", command = "Expand Recursively", shortcut = "cmd+option+NumpadAdd" }
 '?f"1-5"' = { name = "Folding Level" }
@@ -204,7 +203,6 @@ args = ['$execPath']
 'gt' = { name = "Goto Test", command = "Go to Test", shortcut = "cmd+shift+t" }
 'gcv' = { name = "Goto Change: Previous", command = "Previous Change", shortcut = "ctrl+option+shift+up" }
 'gcx' = { name = "Goto Change: Next", command = "Next Change", shortcut = "ctrl+option+shift+down" }
-'gb`' = { name = "Go to Bookmark with Digit", command = "Go to Bookmark with Digit", shortcut = "ctrl" }
 
 '?gb' = { name = 'Goto Bookmark' }
 'gb0' = { name = "Goto Bookmark: 0", '@input:command' = ['GotoBookmark0'] }
@@ -261,7 +259,7 @@ args = ['$execPath']
 # Run and debug
 '?r' = { name = "Run" }
 'ru' = { name = "Run...", command = "Run...", shortcut = "ctrl+option+r" }
-'ra' = { name = "Run Anything", command = "Run Anything", shortcut = "ctrl+ctrl" }
+'ra' = { name = "Run Anything", command = "Run Anything", shortcut = "ctrl ctrl" }
 'rcc' = { name = "Run context configuration", command = "Run context configuration", shortcut = "ctrl+r" }
 'rs' = { name = "Run: Stop", command = "Stop", shortcut = "cmd+f2" }
 'rr' = { name = "Run: Resume Program", command = "Resume Program", shortcut = "cmd+option+r" }
@@ -317,21 +315,21 @@ args = ['$execPath']
 
 '?pr' = { name = "Panel: Run / Resize" }
 'pr' = { name = "Panel: Run", command = "Show Run window", shortcut = "cmd+4" }
-'prl' = { name = "Panel: Stretch Left", '@input:command' = "ResizeToolWindowLeft", shortcut = "ctrl+option+left" }
+'prl' = { name = "Panel: Stretch Left", command = "ResizeToolWindowLeft", shortcut = "ctrl+option+left" }
 'prr' = { name = "Panel: Resize Right", command = "ResizeToolWindowRight", shortcut = "ctrl+option+right" }
 'pru' = { name = "Panel: Resize Top", command = "ResizeToolWindowUp", shortcut = "ctrl+option+up" }
 'prd' = { name = "Panel: Resize Down", command = "ResizeToolWindowDown", shortcut = "ctrl+option+down" }
 
 'p[' = { name = "Panel: Back", command = "Jump to Last Tool Window", shortcut = "f12" }
-'pb' = { name = "Panel: Build", '@input:command' = 'ActivateBuildToolWindow' }
-'ptc' = { name = "Panel: Test Coverage", '@input:command' = 'ActivateCoverageToolWindow' }
+'pb' = { name = "Panel: Build", '@input:command' = ['ActivateBuildToolWindow'] }
+'ptc' = { name = "Panel: Test Coverage", '@input:command' = ['ActivateCoverageToolWindow'] }
 'pp' = { name = "Panel: Project", command = "Show Project window", shortcut = "cmd+1" }
 'pm' = { name = "Panel: Marks", command = "Show Bookmarks window", shortcut = "cmd+2" }
 'pf' = { name = "Panel: Find", command = "Show Find window", shortcut = "cmd+3" }
 'pd' = { name = "Panel: Debug", command = "Show Debug window", shortcut = "cmd+5" }
 'pi' = { name = "Panel: Issues", command = "Show Problems window", shortcut = "cmd+6" }
 'ps' = { name = "Panel: Structure", command = "Show Structure window", shortcut = "cmd+7" }
-'pv' = { name = "Panel: Services", command = "Show Services window", shortcut = "cmd+9" }
+'pv' = { name = "Panel: Services", command = "Show Services window", shortcut = "cmd+8" }
 'pg' = { name = "Panel: Git", command = "Show Version Control window", shortcut = "cmd+9" }
 'pc' = { name = "Panel: Commit", command = "Show Commit window", shortcut = "cmd+0" }
 'pt' = { name = "Panel: Terminal", command = "Show Terminal window", shortcut = "opt+f12" }
