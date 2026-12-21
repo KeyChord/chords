@@ -1,0 +1,9 @@
+{
+  "name": "@chord/dev.improve.chords.configs.check",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@github-actions-workflow-ts/lib": "^2.6.1"
+  }
+}
