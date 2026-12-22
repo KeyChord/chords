@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.MigrateAssistant",
-  "displayName": "Migration Assistant Chords",
+  "displayName": "Migration Assistant",
   "version": "0.0.2",
   "description": "Chords for Migration Assistant (com.apple.MigrateAssistant).",
   "categories": [

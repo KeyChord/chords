@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.ColorSyncUtility",
-  "displayName": "ColorSync Utility Chords",
+  "displayName": "ColorSync Utility",
   "version": "0.0.2",
   "description": "Chords for ColorSync Utility (com.apple.ColorSyncUtility).",
   "categories": [

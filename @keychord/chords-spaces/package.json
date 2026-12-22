@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-spaces",
-  "displayName": "Spaces Chords",
+  "displayName": "Spaces",
   "version": "0.0.2",
   "description": "Navigate macOS Spaces, Linux workspaces, and Windows virtual desktops.",
   "categories": [

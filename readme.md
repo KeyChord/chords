@@ -230,6 +230,13 @@ from the rebuild. Commit the rebuilt `target/` and `js/` files when it does.
 > each run -- so the check compares disassembled machine code rather than file
 > hashes, and every genuine rebuild rewrites the binaries.
 
+### Display names
+
+Like a VS Code extension, every chord package declares the name Chord lists it under in
+its `package.json` `displayName`: the app's name for an app package (`"Safari"`, not
+`com.apple.Safari`), without a trailing "Chords". Chord shows it in place of the package
+name and falls back to a name derived from the package name when it is missing.
+
 ### Repository mirrors
 
 The Sync workflow mirrors every directory `@keychord/<name>` to

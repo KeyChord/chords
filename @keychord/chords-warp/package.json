@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-warp",
-  "displayName": "Warp Chords",
+  "displayName": "Warp",
   "version": "0.0.2",
   "description": "Chords for the Warp terminal.",
   "categories": [

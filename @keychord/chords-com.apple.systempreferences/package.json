@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.systempreferences",
-  "displayName": "System Preferences Chords",
+  "displayName": "System Preferences",
   "version": "0.0.1",
   "description": "Open system settings panels on macOS, GNOME on Linux, and Windows.",
   "categories": [

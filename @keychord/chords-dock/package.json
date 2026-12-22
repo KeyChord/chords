@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-dock",
-  "displayName": "Dock Chords",
+  "displayName": "Dock",
   "version": "0.0.2",
   "description": "Open and switch apps from the macOS Dock, GNOME Dash, or Windows taskbar.",
   "categories": [

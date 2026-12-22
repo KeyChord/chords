@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.appleseed.FeedbackAssistant",
-  "displayName": "Feedback Assistant Chords",
+  "displayName": "Feedback Assistant",
   "version": "0.0.3",
   "description": "Chords for Feedback Assistant (com.apple.appleseed.FeedbackAssistant).",
   "categories": [

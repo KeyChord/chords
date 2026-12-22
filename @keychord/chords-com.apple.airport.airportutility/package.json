@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.airport.airportutility",
-  "displayName": "AirPort Utility Chords",
+  "displayName": "AirPort Utility",
   "version": "0.0.3",
   "description": "Chords for AirPort Utility (com.apple.airport.airportutility).",
   "categories": [

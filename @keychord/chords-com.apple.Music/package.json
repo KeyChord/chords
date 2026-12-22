@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.Music",
-  "displayName": "Music Chords",
+  "displayName": "Music",
   "version": "0.0.3",
   "description": "Chords for Apple Music on macOS and Windows.",
   "categories": [

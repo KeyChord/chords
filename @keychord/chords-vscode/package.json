@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-vscode",
-  "displayName": "VSCode Chords",
+  "displayName": "VSCode",
   "version": "0.0.1",
   "description": "Chords for VSCode and its forks, including Cursor.",
   "categories": [

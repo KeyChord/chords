@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.screencaptureui",
-  "displayName": "Screenshot Chords",
+  "displayName": "Screenshot",
   "version": "0.0.2",
   "description": "Chords for Screenshot on macOS and Snipping Tool on Windows.",
   "categories": [

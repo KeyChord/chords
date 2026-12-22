@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.AccessibilityInspector",
-  "displayName": "Accessibility Inspector Chords",
+  "displayName": "Accessibility Inspector",
   "version": "0.0.3",
   "description": "Chords for Accessibility Inspector (com.apple.AccessibilityInspector).",
   "categories": [

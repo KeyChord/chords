@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.BluetoothFileExchange",
-  "displayName": "Bluetooth File Exchange Chords",
+  "displayName": "Bluetooth File Exchange",
   "version": "0.0.3",
   "description": "Chords for Bluetooth File Exchange (com.apple.BluetoothFileExchange).",
   "categories": [

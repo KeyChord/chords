@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-raycast",
-  "displayName": "Raycast Chords",
+  "displayName": "Raycast",
   "version": "0.0.1",
   "description": "Chords for Raycast: open a query's first result and move through results, pages and sections.",
   "categories": [

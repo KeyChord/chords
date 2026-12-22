@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-youtube",
-  "displayName": "YouTube Chords",
+  "displayName": "YouTube",
   "version": "0.0.1",
   "description": "Chords for YouTube in a Chromium browser or Brave web app.",
   "categories": [

@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.FolderActionsSetup",
-  "displayName": "Folder Actions Setup Chords",
+  "displayName": "Folder Actions Setup",
   "version": "0.0.3",
   "description": "Chords for Folder Actions Setup (com.apple.FolderActionsSetup).",
   "categories": [

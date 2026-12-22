@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.TV",
-  "displayName": "TV Chords",
+  "displayName": "TV",
   "version": "0.0.2",
   "description": "Chords for the Apple TV app on macOS and Windows.",
   "categories": [

@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.ActivityMonitor",
-  "displayName": "Activity Monitor Chords",
+  "displayName": "Activity Monitor",
   "version": "0.0.2",
   "description": "Chords for Activity Monitor (com.apple.ActivityMonitor).",
   "categories": [

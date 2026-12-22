@@ -1,6 +1,6 @@
 {
   "name": "@keychord/chords-com.apple.finder",
-  "displayName": "Finder Chords",
+  "displayName": "Finder",
   "version": "0.0.3",
   "description": "Chords for Finder, GNOME Files, and Windows File Explorer.",
   "categories": [
