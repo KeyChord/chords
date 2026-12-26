@@ -1,5 +1,21 @@
 {
   "name": "@keychord/chords",
+  "workspaces": {
+    "packages": [
+      "@keychord/*",
+      "packages/*",
+      "packages/com/npmjs/*",
+      "packages/dev/improve/chords/configs/*",
+      "packages/dev/improve/chords/configs/mirrors/*"
+    ],
+    "catalog": {
+      "@improvelabs/rex": "^0.5.3",
+      "@keychord/config": "^0.1.1",
+      "@keychord/tsconfig": "^0.0.6",
+      "typescript": "^7.0.2",
+      "vite-plus": "1.11.1"
+    }
+  },
   "type": "module",
   "scripts": {
     "build": "vp exec --filter='./@keychord/chords-*' --filter='./@keychord/chordtest' vp pack",
@@ -23,5 +39,5 @@
     "@keychord/chordtest": "workspace:*",
     "vite-plus": "catalog:"
   },
-  "packageManager": "pnpm@12.11.2"
+  "packageManager": "bun@1.5.0"
 }

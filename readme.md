@@ -133,22 +133,24 @@ The other Apple app packages use macOS apps or Accessibility and Swift APIs. Bet
 ### Setup
 
 You need macOS on Apple Silicon, [Vite+](https://viteplus.dev/) (the global `vp`
-CLI, which drives pnpm for this workspace), [Bun](https://bun.sh/) for tests, and a
+CLI, which drives Bun for this workspace), [Bun](https://bun.sh/) for tests, and a
 Swift 6.2+ toolchain (Xcode) to rebuild native add-ons. Chord runs handlers under Bun, so
 package tests do too.
 
-Until the updated `@keychord/config` is published, `pnpm-workspace.yaml` links it to a
-sibling checkout at `../config`, which has to be built before `vp install` here can
-load the package configs:
-
 ```sh
-git clone https://github.com/KeyChord/config
 git clone https://github.com/KeyChord/chords
-(cd config && vp install && vp pack)
 cd chords && vp install
 ```
 
-Run `vp pack` in `../config` again after changing the shared config.
+`@keychord/config` comes from npm. To work on it alongside the packages, clone
+[KeyChord/config](https://github.com/KeyChord/config) next to this repository and build it
+(`vp install && vp pack` there, and `vp pack` again after each change). Then add this to the
+root `package.json` and run `vp install` here, without committing the change or its
+`bun.lock`:
+
+```json
+"overrides": { "@keychord/config": "link:../config" }
+```
 
 - `vp check` runs format, lint and type checks.
 - `vp run test` runs every package's Bun tests (`bun test --isolate`);

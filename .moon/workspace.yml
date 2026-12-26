@@ -1,7 +1,7 @@
 $schema: "https://moonrepo.dev/schemas/workspace.json"
 
 # Only packages with native addons are modelled; the rest are built by
-# `pnpm build` (vite-plus) as before.
+# `vp run build` (Vite+).
 projects:
   chords-menu: "@keychord/chords-menu"
   chords-web: "@keychord/chords-web"
