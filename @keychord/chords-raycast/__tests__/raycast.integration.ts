@@ -1,6 +1,8 @@
 import { launchMacOSFixture, waitFor, runCommand } from "@keychord/chordtest/macos";
 import { requireMacOSVM } from "@keychord/chordtest/runtime";
+import { loadRexLibrary } from "@improvelabs/rex";
 import { searchRaycast } from "../js/handler.js";
+import type { RaycastModule } from "../src/js/generated/raycast.ts";
 
 requireMacOSVM();
 console.log("raycast-fixture-compiling");
@@ -32,7 +34,13 @@ try {
   console.error("raycast-search-failed", error);
   const root = Bun.fileURLToPath(new URL("../js/", import.meta.url));
   const binary = [...new Bun.Glob("native/**/*.node").scanSync({ cwd: root })][0];
-  if (binary) console.error("Raycast state:", await require(`${root}/${binary}`).readState());
+  if (binary) {
+    const native = loadRexLibrary(`${root}/${binary}`, {
+      manifest: new URL("../rex/generated/rex.json", import.meta.url),
+    }).module<RaycastModule>("Raycast");
+    // Reading the state can fail for the reason the search did.
+    console.error("Raycast state:", await native.readState().catch((reason) => reason));
+  }
   if (await Bun.file(fixture.output).exists())
     console.error("Fixture events:", await Bun.file(fixture.output).text());
   throw error;
