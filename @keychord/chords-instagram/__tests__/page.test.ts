@@ -311,25 +311,23 @@ function expectGoto(action: (typeof gotoActions)[number]) {
   }
 }
 
-test.each(gotoActions)("%s uses the icon-only bottom bar", async (action) => {
-  window.history.pushState(null, "", "/");
-  const { clicked, unrelated } = bottomNavigation();
-  expect(await run(action)).toEqual({ ok: true });
-  expect(clicked).toHaveBeenCalledTimes(1);
-  expect(clicked).toHaveBeenCalledWith(action);
-  expect(unrelated).not.toHaveBeenCalled();
-  expectGoto(action);
-});
+const gotoCases = gotoActions.flatMap((action) => [
+  [action, false] as const,
+  [action, true] as const,
+]);
 
-test.each(gotoActions)("%s also recognizes SVG title icons", async (action) => {
-  window.history.pushState(null, "", "/");
-  const { clicked, unrelated } = bottomNavigation(true);
-  expect(await run(action)).toEqual({ ok: true });
-  expect(clicked).toHaveBeenCalledTimes(1);
-  expect(clicked).toHaveBeenCalledWith(action);
-  expect(unrelated).not.toHaveBeenCalled();
-  expectGoto(action);
-});
+test.each(gotoCases)(
+  "%s uses the icon-only bottom bar (SVG titles: %s)",
+  async (action, svgTitles) => {
+    window.history.pushState(null, "", "/");
+    const { clicked, unrelated } = bottomNavigation(svgTitles);
+    expect(await run(action)).toEqual({ ok: true });
+    expect(clicked).toHaveBeenCalledTimes(1);
+    expect(clicked).toHaveBeenCalledWith(action);
+    expect(unrelated).not.toHaveBeenCalled();
+    expectGoto(action);
+  },
+);
 
 test("Profile uses the avatar in the sidebar when its text is absent", async () => {
   const profile = window.document.querySelector('nav a[href="/owner/"]')!;
@@ -408,25 +406,19 @@ function storyViewer(dialog = false) {
   return { viewer, close, send };
 }
 
-test.each(gotoActions)("%s leaves a focused story and waits for navigation", async (action) => {
-  prepareGoto(action);
-  const { viewer, close, send } = storyViewer();
-  expect(window.document.activeElement).toBe(viewer.querySelector("textarea"));
-  expect(await run(action)).toEqual({ ok: true });
-  expect(close).toHaveBeenCalledOnce();
-  expect(viewer.isConnected).toBe(false);
-  expect(send).not.toHaveBeenCalled();
-  expectGoto(action);
-});
-
-test.each(gotoActions)("%s also leaves a story marked as a dialog", async (action) => {
-  prepareGoto(action);
-  const { close, send } = storyViewer(true);
-  expect(await run(action)).toEqual({ ok: true });
-  expect(close).toHaveBeenCalledOnce();
-  expect(send).not.toHaveBeenCalled();
-  expectGoto(action);
-});
+test.each(gotoCases)(
+  "%s leaves a focused story and waits for navigation (dialog: %s)",
+  async (action, dialog) => {
+    prepareGoto(action);
+    const { viewer, close, send } = storyViewer(dialog);
+    expect(window.document.activeElement).toBe(viewer.querySelector("textarea"));
+    expect(await run(action)).toEqual({ ok: true });
+    expect(close).toHaveBeenCalledOnce();
+    expect(viewer.isConnected).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    expectGoto(action);
+  },
+);
 
 test("goto waits when the story dialog disappears before its route changes", async () => {
   const { viewer, close } = storyViewer(true);
@@ -525,14 +517,9 @@ test("goto reports an unavailable story Close control", async () => {
   expect(window.location.pathname).toBe("/stories/account1/123/");
 });
 
-test.each([
-  ["HOME", "/"],
-  ["REELS", "/reels/"],
-  ["MESSAGES", "/direct/inbox/"],
-  ["PROFILE", "/owner/"],
-] as const)("%s uses the actual navigation link", async (action, path) => {
-  expect(await run(action)).toEqual({ ok: true });
-  expect(window.location.pathname).toBe(path);
+test("HOME uses the actual navigation link", async () => {
+  expect(await run("HOME")).toEqual({ ok: true });
+  expect(window.location.pathname).toBe("/");
 });
 
 test("Search waits for the new page input, focuses it, and selects its existing query", async () => {

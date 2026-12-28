@@ -1,12 +1,6 @@
+import { evaluateInPage } from "@chord/dev.improve.chords.devtools/evaluate";
+
 type Target = { type: string; url: string; webSocketDebuggerUrl?: string };
-type Evaluation = {
-  id?: number;
-  error?: { message: string };
-  result?: {
-    result?: { value?: unknown };
-    exceptionDetails?: { text: string; exception?: { description?: string } };
-  };
-};
 
 function isInstagramTarget(target: Target): boolean {
   if (target.type !== "page" || !target.webSocketDebuggerUrl) return false;
@@ -34,49 +28,12 @@ function desktopEndpoint(target: Target, port: number): string | undefined {
 }
 
 function evaluate(target: Target, expression: string): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const socket = new WebSocket(target.webSocketDebuggerUrl!);
-    let finished = false;
-    const finish = (error?: Error, value?: unknown) => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
-      socket.close();
-      if (error) reject(error);
-      else resolve(value);
-    };
-    const timer = setTimeout(
-      () => finish(new Error("The Instagram app did not respond to the command.")),
-      10_000,
-    );
-    socket.onopen = () =>
-      socket.send(
-        JSON.stringify({
-          id: 1,
-          method: "Runtime.evaluate",
-          params: { expression, returnByValue: true, awaitPromise: true, userGesture: true },
-        }),
-      );
-    socket.onerror = () => finish(new Error("Could not connect to the Instagram app."));
-    socket.onclose = () =>
-      finish(new Error("The Instagram app closed before the command completed."));
-    socket.onmessage = (event) => {
-      try {
-        const message = JSON.parse(String(event.data)) as Evaluation;
-        if (message.id !== 1) return;
-        const exception = message.result?.exceptionDetails;
-        if (message.error || exception) {
-          finish(
-            new Error(
-              message.error?.message ?? exception?.exception?.description ?? exception?.text,
-            ),
-          );
-        } else finish(undefined, message.result?.result?.value);
-      } catch (error) {
-        finish(error as Error);
-      }
-    };
+  return evaluateInPage(target.webSocketDebuggerUrl!, expression, {
+    unresponsive: "The Instagram app did not respond to the command.",
+    unreachable: "Could not connect to the Instagram app.",
+    closed: "The Instagram app closed before the command completed.",
+    timeout: 10_000,
+    userGesture: true,
   });
 }
 
@@ -94,19 +51,28 @@ async function findFocusedTarget(targets: Target[]): Promise<Target | undefined>
   }
 }
 
-export async function runInstagramJavaScript(source: string, port: number): Promise<unknown> {
-  let targets: Target[];
+async function listTargets(port: number, unavailable: string): Promise<Target[]> {
   try {
     const response = await fetch(`http://127.0.0.1:${port}/json/list`, {
       signal: AbortSignal.timeout(2000),
+      redirect: "error",
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    targets = ((await response.json()) as Target[]).filter(isInstagramTarget);
-  } catch {
-    throw new Error(
-      `Brave's debugging endpoint on port ${port} is unavailable. If Brave is relaunching, try the chord again once Instagram is open. Otherwise use Chord's Brave Browser relaunch button or start Brave with --remote-debugging-port=${port}.`,
-    );
+    const targets = await response.json();
+    if (!Array.isArray(targets)) throw new Error("Invalid browser target list.");
+    return targets;
+  } catch (error) {
+    throw new Error(unavailable, { cause: error });
   }
+}
+
+export async function runInstagramJavaScript(source: string, port: number): Promise<unknown> {
+  const targets = (
+    await listTargets(
+      port,
+      `Brave's debugging endpoint on port ${port} is unavailable. If Brave is relaunching, try the chord again once Instagram is open. Otherwise use Chord's Brave Browser relaunch button or start Brave with --remote-debugging-port=${port}.`,
+    )
+  ).filter(isInstagramTarget);
   if (!targets.length) throw new Error("Open the Instagram app before using Instagram chords.");
 
   const target = targets.length === 1 ? targets[0] : await findFocusedTarget(targets);
@@ -126,21 +92,10 @@ export async function runDesktopInstagramJavaScript(
   source: string,
   port: number,
 ): Promise<unknown> {
-  let targets: Target[];
-  try {
-    const response = await fetch(`http://127.0.0.1:${port}/json/list`, {
-      signal: AbortSignal.timeout(2000),
-      redirect: "error",
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    targets = await response.json();
-    if (!Array.isArray(targets)) throw new Error("Invalid browser target list.");
-  } catch (error) {
-    throw new Error(
-      `Start Brave with --remote-debugging-port=${port} and a dedicated profile. See the Instagram Chords README.`,
-      { cause: error },
-    );
-  }
+  const targets = await listTargets(
+    port,
+    `Start Brave with --remote-debugging-port=${port} and a dedicated profile. See the Instagram Chords README.`,
+  );
   const viable = targets.flatMap((target) => {
     const endpoint = target && desktopEndpoint(target, port);
     return endpoint ? [{ ...target, webSocketDebuggerUrl: endpoint }] : [];

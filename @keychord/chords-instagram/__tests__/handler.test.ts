@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import {
   advanceTimersByTimeAsync,
+  fakeDevTools,
   mocked,
   stubGlobal,
   unstubAllGlobals,
@@ -16,35 +17,21 @@ mock.module("../src/js/instagram/browser", () => ({
   configureBraveDebugging: mock(() => Promise.resolve()),
 }));
 
-const sockets: FakeSocket[] = [];
 type Reply = { id: number; result?: object; error?: object };
 let reply: (expression: string, endpoint: string) => Reply | undefined;
-class FakeSocket {
-  onopen: (() => void) | null = null;
-  onmessage: ((event: { data: string }) => void) | null = null;
-  onerror: (() => void) | null = null;
-  onclose: (() => void) | null = null;
-  close = mock();
-  requests: {
-    method: string;
-    params: { expression: string; userGesture: boolean; awaitPromise: boolean };
-  }[] = [];
-  constructor(readonly url: string) {
-    sockets.push(this);
-    queueMicrotask(() => this.onopen?.());
-  }
-  send(value: string) {
-    const request = JSON.parse(value);
-    this.requests.push(request);
-    this.onmessage?.({ data: JSON.stringify({ method: "Runtime.consoleAPICalled" }) });
-    const result = reply(request.params.expression, this.url);
-    if (result) this.onmessage?.({ data: JSON.stringify(result) });
-  }
-}
+const { FakeSocket, sockets } = fakeDevTools((expression, url) => reply(expression, url));
 const target = (
   url = "https://www.instagram.com/owner/",
   endpoint = "ws://127.0.0.1:9222/devtools/page/instagram",
 ) => ({ type: "page", url, webSocketDebuggerUrl: endpoint });
+const macManifest = Bun.TOML.parse(
+  await Bun.file(
+    new URL(
+      "../chords/com/brave/Browser/app/akpamiohjfcnimfljfndmaldlcfphjmp/macos.toml",
+      import.meta.url,
+    ),
+  ).text(),
+) as { on: { instagram: { file: string } }; chords: Record<string, unknown> };
 const fetchMock = mock();
 beforeEach(() => {
   mocked(configureBraveDebugging).mockReset().mockResolvedValue();
@@ -61,16 +48,8 @@ afterEach(() => {
 });
 
 test("every TOML chord is wired to the Instagram handler", async () => {
-  const bindings = Bun.TOML.parse(
-    await Bun.file(
-      new URL(
-        "../chords/com/brave/Browser/app/akpamiohjfcnimfljfndmaldlcfphjmp/macos.toml",
-        import.meta.url,
-      ),
-    ).text(),
-  ) as { on: { instagram: { file: string } }; chords: Record<string, unknown> };
-  expect(bindings.on.instagram.file).toBe("instagram.js");
-  const chords = Object.entries(bindings.chords).filter(([chord]) => !chord.startsWith("?")) as [
+  expect(macManifest.on.instagram.file).toBe("instagram.js");
+  const chords = Object.entries(macManifest.chords).filter(([chord]) => !chord.startsWith("?")) as [
     string,
     { "@input:instagram": Parameters<ReturnType<typeof buildHandler>> },
   ][];
@@ -89,7 +68,7 @@ test("every TOML chord is wired to the Instagram handler", async () => {
   ]);
   const handler = buildHandler();
   for (const [chord, binding] of chords) {
-    const args = binding["@input:instagram"];
+    const args: (typeof binding)["@input:instagram"] = [...binding["@input:instagram"]];
     const replyToStory = chord === "hsr(\\d+)";
     if (chord === "hs.(\\d+)" || replyToStory) {
       expect(args).toEqual([replyToStory ? "STORY_REPLY" : "STORY", "$1"]);
@@ -241,16 +220,8 @@ test("multiple unfocused Instagram pages are left untouched", async () => {
 });
 
 test("both portable manifests expose the same eleven actions with a dedicated prefix", async () => {
-  const mac = Bun.TOML.parse(
-    await Bun.file(
-      new URL(
-        "../chords/com/brave/Browser/app/akpamiohjfcnimfljfndmaldlcfphjmp/macos.toml",
-        import.meta.url,
-      ),
-    ).text(),
-  ) as { chords: Record<string, unknown> };
   const expected = Object.fromEntries(
-    Object.entries(mac.chords)
+    Object.entries(macManifest.chords)
       .filter(([chord]) => !chord.startsWith("?"))
       .map(([chord, binding]) => ["<>" + chord, binding]),
   );

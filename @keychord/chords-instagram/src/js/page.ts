@@ -1,15 +1,17 @@
-export type InstagramAction =
-  | "HOME"
-  | "REELS"
-  | "MESSAGES"
-  | "SEARCH"
-  | "CREATE"
-  | "PROFILE"
-  | "STORY"
-  | "STORY_REPLY"
-  | "AVATAR"
-  | "NOTE"
-  | "CLOSE_NOTE";
+const ACTIONS = [
+  "HOME",
+  "REELS",
+  "MESSAGES",
+  "SEARCH",
+  "CREATE",
+  "PROFILE",
+  "STORY",
+  "STORY_REPLY",
+  "AVATAR",
+  "NOTE",
+  "CLOSE_NOTE",
+] as const;
+export type InstagramAction = (typeof ACTIONS)[number];
 
 // Serialized into Instagram's page. Keep every DOM helper inside this function.
 async function runInPage(action: InstagramAction, storyNumber?: number): Promise<string> {
@@ -74,9 +76,6 @@ async function runInPage(action: InstagramAction, storyNumber?: number): Promise
           'input[aria-label="Search input"], input[placeholder="Search"]',
         ),
       ].filter(enabled);
-    const click = (element: HTMLElement): void => {
-      element.click();
-    };
 
     if (action === "STORY" || action === "STORY_REPLY") {
       if (dialogs().length) throw new Error("Close the current dialog before opening a story.");
@@ -94,7 +93,7 @@ async function runInPage(action: InstagramAction, storyNumber?: number): Promise
         throw new Error(
           `Story #${storyNumber} is unavailable; the tray has ${stories.length} stories.`,
         );
-      click(story);
+      story.click();
       await waitFor(
         () => location.pathname.startsWith("/stories/") || undefined,
         `Instagram did not open story #${storyNumber}.`,
@@ -117,7 +116,7 @@ async function runInPage(action: InstagramAction, storyNumber?: number): Promise
           replyInput,
           "This story's reply field is unavailable. Replies may be disabled for this story.",
         );
-        click(input);
+        input.click();
         await waitFor(() => {
           // Instagram can replace the collapsed reply field when it is clicked.
           const editor = replyInput();
@@ -134,7 +133,7 @@ async function runInPage(action: InstagramAction, storyNumber?: number): Promise
       const close = byLabel(editor, ["Close", "Cancel"]);
       if (!close) throw new Error("The note editor's Close control is unavailable.");
       // Use Instagram's own Close action, retaining any unsaved-draft confirmation.
-      click(close);
+      close.click();
       await waitFor(
         () => !visible(editor) || !editor.isConnected || undefined,
         "The note editor did not close.",
@@ -155,13 +154,13 @@ async function runInPage(action: InstagramAction, storyNumber?: number): Promise
         throw new Error(
           "Open your own profile to use Notes. Notes must be available on your account.",
         );
-      click(note);
+      note.click();
       const editor = await waitFor(
         () => noteEditor() ?? dialogs().find((dialog) => byLabel(dialog, ["Leave a new note"])),
         "Instagram did not open the note editor.",
       );
       if (!noteEditor()) {
-        click(byLabel(editor, ["Leave a new note"])!);
+        byLabel(editor, ["Leave a new note"])!.click();
         await waitFor(noteEditor, "Instagram did not open the new note editor.");
       }
     } else if (action === "AVATAR") {
@@ -175,7 +174,7 @@ async function runInPage(action: InstagramAction, storyNumber?: number): Promise
             .map((image) => image.closest<HTMLElement>(clickable))
             .find((element) => element && enabled(element)));
       if (!avatar) throw new Error("Open a profile before using the avatar chord.");
-      click(avatar);
+      avatar.click();
     } else {
       // Close overlays through Instagram so draft confirmations remain in its control.
       // Story viewers are full-screen routes and do not always have role="dialog".
@@ -186,7 +185,7 @@ async function runInPage(action: InstagramAction, storyNumber?: number): Promise
           throw new Error(
             "Close the current dialog or resolve its confirmation before navigating Instagram.",
           );
-        click(close);
+        close.click();
         await waitFor(
           () => !dialog.isConnected || !visible(dialog) || undefined,
           "Instagram's current dialog did not close.",
@@ -197,7 +196,7 @@ async function runInPage(action: InstagramAction, storyNumber?: number): Promise
           () => !location.pathname.startsWith("/stories/") || byLabel(document, ["Close"]),
           "Instagram's story viewer Close control is unavailable.",
         );
-        if (close !== true) click(close);
+        if (close !== true) close.click();
         await waitFor(
           () => !location.pathname.startsWith("/stories/") || undefined,
           "Instagram's story viewer did not close.",
@@ -275,7 +274,7 @@ async function runInPage(action: InstagramAction, storyNumber?: number): Promise
           input.getAttribute("aria-label") === "Search input",
       );
       // Repeating Search keeps its field open instead of toggling the old sidebar closed.
-      if (!openInput) click(navigation);
+      if (!openInput) navigation.click();
 
       if (action === "SEARCH") {
         // Another page's search field, such as the one in Messages, can outlive the click.
@@ -295,7 +294,7 @@ async function runInPage(action: InstagramAction, storyNumber?: number): Promise
             byLabel(document, ["Post"]),
           "Instagram's Create post control is unavailable.",
         );
-        if (post.getAttribute("role") !== "dialog") click(post);
+        if (post.getAttribute("role") !== "dialog") post.click();
         await waitFor(
           () => dialogs().find((dialog) => /Create new post/i.test(text(dialog))),
           "Instagram did not open the post composer.",
@@ -324,21 +323,7 @@ export function buildInstagramJavaScript(
   action: InstagramAction,
   storyNumber?: string | number,
 ): string {
-  if (
-    ![
-      "HOME",
-      "REELS",
-      "MESSAGES",
-      "SEARCH",
-      "CREATE",
-      "PROFILE",
-      "STORY",
-      "STORY_REPLY",
-      "AVATAR",
-      "NOTE",
-      "CLOSE_NOTE",
-    ].includes(action)
-  ) {
+  if (!ACTIONS.includes(action)) {
     throw new Error(`Unknown Instagram action: ${action}`);
   }
   if (action === "STORY" || action === "STORY_REPLY") {

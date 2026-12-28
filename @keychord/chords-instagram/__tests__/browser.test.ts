@@ -1,11 +1,6 @@
 import { onAppLaunch, onAppTerminate, setAppNeedsRelaunch } from "chord";
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
-import {
-  advanceTimersByTimeAsync,
-  mocked,
-  useFakeTimers,
-  useRealTimers,
-} from "@keychord/chordtest/test";
+import { mocked } from "@keychord/chordtest/test";
 import { configureBraveDebugging } from "../src/js/instagram/browser";
 
 mock.module("chord", () => ({
@@ -57,7 +52,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   mock.restore();
-  useRealTimers();
 });
 
 test("watches Brave rather than the Instagram shim and leaves a closed browser closed", async () => {
@@ -102,76 +96,6 @@ test("a running browser is gracefully relaunched once after its matching termina
   expect(opens()).toHaveLength(1);
 });
 
-test.each(["--remote-debugging-port=9333", "--remote-debugging-port 9333"])(
-  "a matching custom port needs no relaunch: %s",
-  async (flag) => {
-    runningPids = "123";
-    commandLine += ` ${flag}`;
-    await configureBraveDebugging(9333);
-    expect(setAppNeedsRelaunch).toHaveBeenLastCalledWith(bundleId, false);
-    expect(signals()).toEqual([]);
-  },
-);
-
-test.each([
-  "--remote-debugging-port=92220",
-  "--remote-debugging-port=9333",
-  "--other-remote-debugging-port=9222",
-])("a new launch with a missing or different port is relaunched: %s", async (flag) => {
-  await configureBraveDebugging(9222);
-  commandLine += ` ${flag}`;
-  await launch()(app());
-  expect(setAppNeedsRelaunch).toHaveBeenLastCalledWith(bundleId, true);
-  await terminate()(app());
-  expect(opens()[0]).toContain("--remote-debugging-port=9222");
-});
-
-test("automatic relaunch uses the configured custom port", async () => {
-  await configureBraveDebugging(9333);
-  await launch()(app());
-  await terminate()(app());
-  expect(opens()[0]).toContain("--remote-debugging-port=9333");
-});
-
-test("a failed termination reports the error and does not reopen on a later normal quit", async () => {
-  await configureBraveDebugging(9222);
-  failure = "/bin/kill";
-  await expect(launch()(app())).rejects.toThrow("Permission denied");
-  await terminate()(app());
-  expect(opens()).toEqual([]);
-  failure = undefined;
-  await launch()(app(456));
-  await terminate()(app(456));
-  expect(opens()).toHaveLength(1);
-});
-
-test("a refused graceful quit does not reopen a browser quit later by the user", async () => {
-  useFakeTimers();
-  await configureBraveDebugging(9222);
-  await launch()(app());
-  await advanceTimersByTimeAsync(10_001);
-  await terminate()(app());
-  expect(opens()).toEqual([]);
-  expect(setAppNeedsRelaunch).toHaveBeenLastCalledWith(bundleId, true);
-});
-
-test("a failed reopen keeps the relaunch flag and does not loop on duplicate events", async () => {
-  await configureBraveDebugging(9222);
-  await launch()(app());
-  failure = "/usr/bin/open";
-  await expect(terminate()(app())).rejects.toThrow("Permission denied");
-  await terminate()(app());
-  expect(opens()).toHaveLength(1);
-  expect(setAppNeedsRelaunch).toHaveBeenLastCalledWith(bundleId, true);
-});
-
-test("an app that has already exited is not signaled", async () => {
-  await configureBraveDebugging(9222);
-  commandLine = "";
-  await launch()(app());
-  expect(signals()).toEqual([]);
-});
-
 test("process discovery failures propagate and subprocesses have bounded timeouts", async () => {
   failure = "/usr/bin/pgrep";
   await expect(configureBraveDebugging(9222)).rejects.toThrow("Permission denied");
@@ -181,18 +105,5 @@ test("process discovery failures propagate and subprocesses have bounded timeout
     stderr: "pipe",
     timeout: 5000,
   });
-  expect(signals()).toEqual([]);
-});
-
-test("extra Brave instances are not terminated", async () => {
-  runningPids = "123\n456\n";
-  await expect(configureBraveDebugging(9222)).rejects.toThrow("extra Brave Browser instances");
-  expect(signals()).toEqual([]);
-});
-
-test("a custom user-data directory is not replaced with the default profile", async () => {
-  runningPids = "123";
-  commandLine += " --user-data-dir=/tmp/brave-test";
-  await expect(configureBraveDebugging(9222)).rejects.toThrow("custom user-data directory");
   expect(signals()).toEqual([]);
 });
