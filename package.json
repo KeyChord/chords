@@ -11,7 +11,6 @@
       "@improvelabs/rex": "^0.5.3",
       "@keychord/config": "^0.1.1",
       "@keychord/tsconfig": "^0.0.6",
-      "typescript": "^7.0.2",
       "vite-plus": "1.11.1"
     }
   },
