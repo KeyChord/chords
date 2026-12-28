@@ -11,7 +11,6 @@ tasks:
     inputs:
       - "Sources/**/*"
       - "rex/**/*"
-      - "src/swift/**/*"
       - "Package.swift"
       - "Package.resolved"
       - "package.json"

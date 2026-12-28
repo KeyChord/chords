@@ -15,7 +15,6 @@ beforeEach(() => {
       ({
         exited: Promise.resolve(0),
         stdout: new Response("0").body,
-        stderr: new Response("").body,
       }) as never,
   );
 });

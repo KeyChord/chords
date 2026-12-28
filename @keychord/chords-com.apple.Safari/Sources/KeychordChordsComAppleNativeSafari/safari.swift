@@ -177,27 +177,19 @@ private func pressCommandComma() throws {
     keyUp.post(tap: .cghidEventTap)
 }
 
-private func settingAttribute<T>(_ element: AXUIElement, _ name: String) -> T? {
-    var value: CFTypeRef?
-    guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success else {
-        return nil
-    }
-    return value as? T
-}
-
 @MainActor
 private func settingsControl(in element: AXUIElement, roles: [String], label: String,
                              depth: Int = 0) -> AXUIElement? {
     guard depth <= 8 else { return nil }
-    let role: String = settingAttribute(element, kAXRoleAttribute) ?? ""
+    let role: String = attribute(element, kAXRoleAttribute) ?? ""
     if roles.contains(role) {
         let labels = [kAXTitleAttribute, kAXDescriptionAttribute, kAXIdentifierAttribute]
         if labels.contains(where: { key in
-            let name: String? = settingAttribute(element, key)
+            let name: String? = attribute(element, key)
             return name?.localizedCaseInsensitiveCompare(label) == .orderedSame
         }) { return element }
     }
-    let children: [AXUIElement] = settingAttribute(element, kAXChildrenAttribute) ?? []
+    let children: [AXUIElement] = attribute(element, kAXChildrenAttribute) ?? []
     return children.lazy.compactMap {
         settingsControl(in: $0, roles: roles, label: label, depth: depth + 1)
     }.first
@@ -224,14 +216,14 @@ private func pressSetting(_ control: AXUIElement, label: String) throws {
 private func showSafariSettings(_ application: AXUIElement, safari: NSRunningApplication) throws {
     guard safari.isActive else { throw SafariError.accessibility("Safari did not receive focus") }
     func children(_ element: AXUIElement) -> [AXUIElement] {
-        settingAttribute(element, kAXChildrenAttribute) ?? []
+        attribute(element, kAXChildrenAttribute) ?? []
     }
-    if let menuBar: AXUIElement = settingAttribute(application, kAXMenuBarAttribute),
-       let appMenu = children(menuBar).first(where: { settingAttribute($0, kAXTitleAttribute) == "Safari" }),
+    if let menuBar: AXUIElement = attribute(application, kAXMenuBarAttribute),
+       let appMenu = children(menuBar).first(where: { attribute($0, kAXTitleAttribute) == "Safari" }),
        let menu = children(appMenu).first,
        let settings = children(menu).first(where: { item in
-           let character: String? = settingAttribute(item, kAXMenuItemCmdCharAttribute)
-           let modifiers: NSNumber? = settingAttribute(item, kAXMenuItemCmdModifiersAttribute)
+           let character: String? = attribute(item, kAXMenuItemCmdCharAttribute)
+           let modifiers: NSNumber? = attribute(item, kAXMenuItemCmdModifiersAttribute)
            return character == "," && modifiers?.intValue == 0
        }),
        AXUIElementPerformAction(settings, kAXPressAction as CFString) == .success {
@@ -250,11 +242,11 @@ private func openSafariDeveloperSettings() async throws {
     let application = AXUIElementCreateApplication(safari.processIdentifier)
     AXUIElementSetMessagingTimeout(application, 0.8)
     let buttonRoles = [kAXButtonRole, kAXRadioButtonRole]
-    func windows() -> [AXUIElement] { settingAttribute(application, kAXWindowsAttribute) ?? [] }
+    func windows() -> [AXUIElement] { attribute(application, kAXWindowsAttribute) ?? [] }
     func button(_ label: String, in window: AXUIElement) -> AXUIElement? {
-        let children: [AXUIElement] = settingAttribute(window, kAXChildrenAttribute) ?? []
+        let children: [AXUIElement] = attribute(window, kAXChildrenAttribute) ?? []
         for toolbar in children where
-            (settingAttribute(toolbar, kAXRoleAttribute) as String?) == kAXToolbarRole {
+            (attribute(toolbar, kAXRoleAttribute) as String?) == kAXToolbarRole {
             if let control = settingsControl(in: toolbar, roles: buttonRoles, label: label) {
                 return control
             }
@@ -278,7 +270,7 @@ private func openSafariDeveloperSettings() async throws {
         }) else {
             throw SafariError.accessibility("could not find the web developer features checkbox")
         }
-        let checked: NSNumber? = settingAttribute(toggle, kAXValueAttribute)
+        let checked: NSNumber? = attribute(toggle, kAXValueAttribute)
         if checked?.boolValue != true {
             try pressSetting(toggle, label: "Show features for web developers")
         }
@@ -286,7 +278,7 @@ private func openSafariDeveloperSettings() async throws {
     var developer = try await waitForSetting(timeout: 3) { button("Developer") }
     if developer == nil,
        let settings = windows().first(where: { button("Advanced", in: $0) != nil }),
-       let close: AXUIElement = settingAttribute(settings, kAXCloseButtonAttribute) {
+       let close: AXUIElement = attribute(settings, kAXCloseButtonAttribute) {
         // Some Safari versions rebuild the toolbar only when Settings is opened again.
         try pressSetting(close, label: "Close Settings")
         let deadline = ContinuousClock.now + .seconds(1)

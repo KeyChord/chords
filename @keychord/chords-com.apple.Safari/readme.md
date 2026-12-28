@@ -9,13 +9,12 @@ Chords for Safari (`com.apple.Safari`). To install it, see
 
 `js` checks that Safari accepts JavaScript from Apple events by running
 `document.title;` in the current tab. If Safari's "Allow JavaScript from Apple Events"
-setting is off, it instead enables the Develop menu (restarting Safari if needed) and
-opens Safari's Developer settings so you can turn the setting on. The handler reads
-the setting when chords load, so reload chords (`0,r`) after changing it.
+setting is off, it instead enables the Develop menu and opens Safari's Developer
+settings so you can turn the setting on.
 
 ## Development
 
-`src/js/safari.ts` uses Bun's process API for Safari defaults and lifecycle commands, then loads the
+`src/js/safari.ts` uses Bun's process API to read the Safari setting, then loads the
 Rex add-on built from `Sources/KeychordChordsComAppleNativeSafari/safari.swift`, loaded with `loadSafari()` from `src/js/generated/safari.ts`.
 The built-in config plugin packages the Safari addon with its runtime libraries. The Safari add-on sends
 Safari's `do JavaScript` Apple event directly and uses the Accessibility API to select the Developer

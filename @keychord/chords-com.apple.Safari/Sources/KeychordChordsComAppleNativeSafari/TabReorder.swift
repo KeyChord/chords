@@ -6,7 +6,7 @@ private struct TabReorderError: Error, CustomStringConvertible {
     init(_ description: String) { self.description = description }
 }
 
-private func attribute<T>(_ element: AXUIElement, _ key: String) -> T? {
+func attribute<T>(_ element: AXUIElement, _ key: String) -> T? {
     var value: CFTypeRef?
     guard AXUIElementCopyAttributeValue(element, key as CFString, &value) == .success else { return nil }
     return value as? T
