@@ -134,11 +134,11 @@ file = 'vscode-command.js'
 'sg' = { name = 'Search Globally', shortcut = 'ctrl+p' }
 'sf' = { name = 'Search Files', shortcut = 'ctrl+p' }
 'sa' = { name = 'Split: Auto', shortcut = 'ctrl+backslash' }
-'sl' = { name = 'Split: Left', shortcut = 'ctrl+k ctrl+backslash' }
-'sr' = { name = 'Split: Right', shortcut = 'ctrl+k ctrl+backslash' }
-'su' = { name = 'Split Up', shortcut = 'ctrl+k ctrl+backslash' }
-'sd' = { name = 'Split: Down', shortcut = 'ctrl+k ctrl+backslash' }
-'so' = { name = 'Split: Orthogonal', shortcut = 'ctrl+k ctrl+backslash' }
+'sl' = { name = 'Split: Left', '@input:command' = ['workbench.action.splitEditorLeft'] }
+'sr' = { name = 'Split: Right', '@input:command' = ['workbench.action.splitEditorRight'] }
+'su' = { name = 'Split Up', '@input:command' = ['workbench.action.splitEditorUp'] }
+'sd' = { name = 'Split: Down', '@input:command' = ['workbench.action.splitEditorDown'] }
+'so' = { name = 'Split: Orthogonal', '@input:command' = ['workbench.action.splitEditorOrthogonal'] }
 'si' = { name = 'Split: Inner', shortcut = 'ctrl+k ctrl+shift+backslash' }
 'sn' = { name = 'Split: North', shortcut = 'ctrl+k ctrl+up' }
 'ss' = { name = 'Split: South', shortcut = 'ctrl+k ctrl+down' }
