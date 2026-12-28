@@ -12,6 +12,7 @@
     "test": "bun test --isolate"
   },
   "devDependencies": {
+    "@chord/dev.improve.chords.devtools": "workspace:*",
     "@keychord/chordtest": "workspace:*",
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",

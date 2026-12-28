@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import {
   advanceTimersByTimeAsync,
+  fakeDevTools,
   stubGlobal,
   unstubAllGlobals,
   useFakeTimers,
@@ -9,30 +10,8 @@ import {
 import buildHandler from "../src/js/youtube";
 import { buildYouTubeJavaScript } from "../src/js/page";
 
-const sockets: FakeSocket[] = [];
 let replies: (expression: string, url: string) => unknown;
-class FakeSocket {
-  onopen: (() => void) | null = null;
-  onmessage: ((event: { data: string }) => void) | null = null;
-  onerror: (() => void) | null = null;
-  onclose: (() => void) | null = null;
-  close = mock();
-  requests: {
-    method: string;
-    params: { expression: string; userGesture: boolean; awaitPromise: boolean };
-  }[] = [];
-  constructor(readonly url: string) {
-    sockets.push(this);
-    queueMicrotask(() => this.onopen?.());
-  }
-  send(value: string) {
-    const request = JSON.parse(value);
-    this.requests.push(request);
-    this.onmessage?.({ data: JSON.stringify({ method: "Runtime.consoleAPICalled" }) });
-    const reply = replies(request.params.expression, this.url);
-    if (reply !== undefined) this.onmessage?.({ data: JSON.stringify(reply) });
-  }
-}
+const { FakeSocket, sockets } = fakeDevTools((expression, url) => replies(expression, url));
 
 function target(
   url = "https://www.youtube.com/watch?v=test",

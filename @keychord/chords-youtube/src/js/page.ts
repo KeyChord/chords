@@ -1,14 +1,16 @@
-export type YouTubeAction =
-  | "SEARCH"
-  | "SEEK"
-  | "PLAY"
-  | "PAUSE"
-  | "MUTE"
-  | "AUTOPLAY"
-  | "CAPTIONS"
-  | "SETTINGS"
-  | "THEATER"
-  | "FULLSCREEN";
+const ACTIONS = [
+  "SEARCH",
+  "SEEK",
+  "PLAY",
+  "PAUSE",
+  "MUTE",
+  "AUTOPLAY",
+  "CAPTIONS",
+  "SETTINGS",
+  "THEATER",
+  "FULLSCREEN",
+] as const;
+export type YouTubeAction = (typeof ACTIONS)[number];
 
 // This function is serialized into the page. Keep it independent of module scope.
 function runInPage(action: YouTubeAction, seconds?: number): string {
@@ -37,9 +39,6 @@ function runInPage(action: YouTubeAction, seconds?: number): string {
 
     switch (action) {
       case "SEEK": {
-        if (!Number.isSafeInteger(seconds) || seconds! < 0) {
-          throw new Error("Seek time must be a non-negative safe integer.");
-        }
         if (!Number.isFinite(video.duration) || video.duration <= 0) {
           throw new Error("This video does not have a seekable duration yet.");
         }
@@ -92,20 +91,7 @@ function runInPage(action: YouTubeAction, seconds?: number): string {
 }
 
 export function buildYouTubeJavaScript(action: YouTubeAction, seconds?: string | number): string {
-  if (
-    ![
-      "SEARCH",
-      "SEEK",
-      "PLAY",
-      "PAUSE",
-      "MUTE",
-      "AUTOPLAY",
-      "CAPTIONS",
-      "SETTINGS",
-      "THEATER",
-      "FULLSCREEN",
-    ].includes(action)
-  ) {
+  if (!ACTIONS.includes(action)) {
     throw new Error(`Unknown YouTube action: ${action}`);
   }
   let target: number | undefined;

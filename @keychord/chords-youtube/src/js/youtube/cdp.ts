@@ -1,12 +1,6 @@
+import { evaluateInPage } from "@chord/dev.improve.chords.devtools/evaluate";
+
 type Target = { type?: unknown; url?: unknown; webSocketDebuggerUrl?: unknown };
-type Evaluation = {
-  id?: number;
-  error?: { message: string };
-  result?: {
-    result?: { value?: unknown };
-    exceptionDetails?: { text: string; exception?: { description?: string } };
-  };
-};
 
 function youtubePageEndpoint(target: Target | null, port: number): string | undefined {
   if (
@@ -35,48 +29,11 @@ function youtubePageEndpoint(target: Target | null, port: number): string | unde
 }
 
 function evaluate(endpoint: string, expression: string): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const socket = new WebSocket(endpoint);
-    const finish = (error?: Error, value?: unknown) => {
-      clearTimeout(timer);
-      socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
-      socket.close();
-      if (error) reject(error);
-      else resolve(value);
-    };
-    const timer = setTimeout(
-      () => finish(new Error("The YouTube app did not respond to the command.")),
-      5000,
-    );
-    socket.onopen = () =>
-      socket.send(
-        JSON.stringify({
-          id: 1,
-          method: "Runtime.evaluate",
-          params: { expression, returnByValue: true, awaitPromise: true, userGesture: true },
-        }),
-      );
-    socket.onerror = () => finish(new Error("Could not connect to the YouTube app."));
-    socket.onclose = () =>
-      finish(new Error("The YouTube app closed before the command completed."));
-    socket.onmessage = (event) => {
-      try {
-        const message = JSON.parse(String(event.data)) as Evaluation;
-        if (message.id !== 1) return;
-        const exception = message.result?.exceptionDetails;
-        if (message.error || exception) {
-          finish(
-            new Error(
-              message.error?.message ?? exception?.exception?.description ?? exception?.text,
-            ),
-          );
-        } else {
-          finish(undefined, message.result?.result?.value);
-        }
-      } catch (error) {
-        finish(error as Error);
-      }
-    };
+  return evaluateInPage(endpoint, expression, {
+    unresponsive: "The YouTube app did not respond to the command.",
+    unreachable: "Could not connect to the YouTube app.",
+    closed: "The YouTube app closed before the command completed.",
+    userGesture: true,
   });
 }
 

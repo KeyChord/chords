@@ -1,5 +1,6 @@
 import { Window } from "happy-dom";
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
+import { unavailableStates } from "@keychord/chordtest/test";
 import { buildYouTubeJavaScript, type YouTubeAction } from "../src/js/page";
 
 let window: Window;
@@ -142,31 +143,12 @@ test.each(toggles)("%s toggles its player control both ways", (action, className
   expect(enabled).toBe(false);
 });
 
-test.each(["disabled", "aria-disabled", "hidden", "display", "visibility", "missing"])(
+test.each(Object.entries(unavailableStates))(
   "reports unavailable captions (%s) without claiming success",
-  (unavailable) => {
+  (_state, makeUnavailable) => {
     const button = player.querySelector<HTMLElement>(".ytp-subtitles-button")!;
     const click = spyOn(button, "click");
-    switch (unavailable) {
-      case "disabled":
-        button.setAttribute("disabled", "");
-        break;
-      case "aria-disabled":
-        button.setAttribute("aria-disabled", "true");
-        break;
-      case "hidden":
-        button.hidden = true;
-        break;
-      case "display":
-        button.style.display = "none";
-        break;
-      case "visibility":
-        button.style.visibility = "hidden";
-        break;
-      case "missing":
-        button.remove();
-        break;
-    }
+    makeUnavailable(button);
     expect(run("CAPTIONS")).toEqual({
       ok: false,
       error: "The captions control is unavailable for this video.",
