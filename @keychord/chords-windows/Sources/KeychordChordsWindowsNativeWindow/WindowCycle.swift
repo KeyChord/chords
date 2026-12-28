@@ -30,15 +30,7 @@ private func visibleWindows(_ app: Element, pid: pid_t, resolver: AXWindowResolv
 func cycleWindowsCommand(bundleId: String?, direction: String) async throws {
     guard direction == "NEXT" || direction == "PREVIOUS" else { throw WindowError("Unknown window cycle direction") }
     guard AXPermissionHelpers.hasAccessibilityPermissions() else { throw WindowError("Accessibility permission is required to manage windows") }
-    let application: NSRunningApplication?
-    if let bundleId {
-        application = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first
-    } else {
-        application = NSWorkspace.shared.frontmostApplication
-    }
-    guard let application else { throw WindowError("The target application is not running") }
-    let app = AXApp(application).element
-    app.setMessagingTimeout(2)
+    let (application, app) = try targetApplication(bundleId: bundleId)
     let resolver = AXWindowResolver()
     let pid = application.processIdentifier
     let settle = ContinuousClock.now + .seconds(1)

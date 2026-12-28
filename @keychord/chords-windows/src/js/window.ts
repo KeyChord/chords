@@ -9,6 +9,11 @@ type WindowHandlerThis = { focusedAppId?: string; focusedWindowId?: number | nul
 
 export default function buildWindowHandler() {
   let pending = Promise.resolve();
+  const enqueue = (operation: () => Promise<void>) => {
+    const result = pending.then(operation);
+    pending = result.catch(() => {});
+    return result;
+  };
   return function window(
     this: WindowHandlerThis | void,
     action: WindowHandlerAction,
@@ -16,6 +21,7 @@ export default function buildWindowHandler() {
     axis?: WindowAxis,
   ): Promise<void> {
     let request: string;
+    const appId = this?.focusedAppId;
     // Chord selects the window once per run, so every repetition of `3=ws]` or `3=wd=`
     // acts on it even after the first move shifts focus or the user switches windows.
     const windowId = this?.focusedWindowId ?? null;
@@ -29,21 +35,13 @@ export default function buildWindowHandler() {
           (!/^[1-9]\d*$/.test(expression) || !Number.isSafeInteger(Number(expression)))
         )
           throw new TypeError("Expected a positive Space number, NEXT, or PREVIOUS");
-        const appId = this?.focusedAppId;
-        const result = pending.then(() =>
-          loadWindow().moveWindowToSpace(appId, windowId, expression),
-        );
-        pending = result.catch(() => {});
-        return result;
+        return enqueue(() => loadWindow().moveWindowToSpace(appId, windowId, expression));
       }
       if (action === "CYCLE") {
         if (expression !== "NEXT" && expression !== "PREVIOUS")
           throw new TypeError("Unknown window cycle direction");
         // Each repetition cycles on from the window the previous one focused.
-        const appId = this?.focusedAppId;
-        const result = pending.then(() => loadWindow().cycleWindows(appId, expression));
-        pending = result.catch(() => {});
-        return result;
+        return enqueue(() => loadWindow().cycleWindows(appId, expression));
       }
       // Named axis chords pass their axis from the TOML, because the prefix before the typed
       // input is the user's choice in Settings and can't be parsed back out of it.
@@ -70,11 +68,6 @@ export default function buildWindowHandler() {
       }
       return Promise.reject(error);
     }
-    const appId = this?.focusedAppId;
-    const result = pending.then(() =>
-      loadWindow().runWindowAction(appId, windowId, action, request),
-    );
-    pending = result.catch(() => {});
-    return result;
+    return enqueue(() => loadWindow().runWindowAction(appId, windowId, action, request));
   };
 }

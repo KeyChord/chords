@@ -10,7 +10,6 @@ private struct WindowSpacesAPI {
     typealias MainConnection = @convention(c) () -> Int32
     typealias CopyDisplays = @convention(c) (Int32) -> Unmanaged<CFArray>?
     typealias CopyWindowSpaces = @convention(c) (Int32, Int32, CFArray) -> Unmanaged<CFArray>?
-    typealias MoveWindows = @convention(c) (Int32, CFArray, UInt64) -> Void
     typealias SetCompatID = @convention(c) (Int32, UInt64, Int32) -> Int32
     typealias SetWorkspace = @convention(c) (Int32, UnsafePointer<UInt32>, Int32, Int32) -> Int32
     typealias PerformOperation = @convention(c) (AnyObject, Selector) -> Void
@@ -76,7 +75,7 @@ private struct WindowSpacesAPI {
             }
             let perform = unsafeBitCast(method_getImplementation(performMethod), to: PerformOperation.self)
             perform(operation, NSSelectorFromString("performWithWMBridgeDelegate"))
-        } else if #available(macOS 14.5, *) {
+        } else {
             guard let compatSymbol = dlsym(library, "SLSSpaceSetCompatID"),
                   let workspaceSymbol = dlsym(library, "SLSSetWindowListWorkspace") else {
                 throw WindowError("This macOS version does not provide a window Space move API")
@@ -89,9 +88,6 @@ private struct WindowSpacesAPI {
             let result = withUnsafePointer(to: window) { setWorkspace(connection, $0, 1, compatID) }
             let cleanup = setCompatID(connection, destination, 0)
             guard result == 0, cleanup == 0 else { throw WindowError("Could not move the window to the destination Space (\(result), \(cleanup))") }
-        } else {
-            guard let symbol = dlsym(library, "SLSMoveWindowsToManagedSpace") else { throw WindowError("The window Space move API is unavailable") }
-            unsafeBitCast(symbol, to: MoveWindows.self)(connection, windows, destination)
         }
     }
 }

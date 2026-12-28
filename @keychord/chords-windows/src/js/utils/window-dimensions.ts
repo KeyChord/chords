@@ -61,13 +61,11 @@ export function parseWindowDimensions(action: WindowAction, expression: string):
 
   const dimensions: WindowDimension[] = [];
   function dimension(token: string, unit: WindowDimension["unit"]): WindowDimension {
-    const kind = action === "FRAME" ? (dimensions.length < 2 ? "DIMENSIONS" : "POSITION") : action;
     const value = Number(token);
     if (
       !Number.isFinite(value) ||
       Math.abs(value) > Number.MAX_SAFE_INTEGER ||
-      (kind === "DIMENSIONS" && (action === "FRAME" ? value < 0 : value <= 0)) ||
-      (unit === "divisor" && (!value || !Number.isFinite(1 / value)))
+      (action === "DIMENSIONS" && value <= 0)
     ) {
       throw new TypeError("Window dimensions must be finite; width and height must be positive");
     }

@@ -30,15 +30,21 @@ private func ownerProcess(of window: CGWindowID) -> pid_t? {
 }
 
 @MainActor
+func targetApplication(bundleId: String?) throws -> (NSRunningApplication, Element) {
+    let application: NSRunningApplication?
+    if let bundleId { application = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first }
+    else { application = NSWorkspace.shared.frontmostApplication }
+    guard let application else { throw WindowError("The target application is not running") }
+    let app = AXApp(application).element
+    app.setMessagingTimeout(2)
+    return (application, app)
+}
+
+@MainActor
 func targetWindow(bundleId: String?, windowId: Int?) throws -> TargetWindow {
     guard AXPermissionHelpers.hasAccessibilityPermissions() else { throw WindowError("Accessibility permission is required to manage windows") }
     guard let windowId else {
-        let application: NSRunningApplication?
-        if let bundleId { application = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first }
-        else { application = NSWorkspace.shared.frontmostApplication }
-        guard let application else { throw WindowError("The target application is not running") }
-        let app = AXApp(application).element
-        app.setMessagingTimeout(2)
+        let (_, app) = try targetApplication(bundleId: bundleId)
         guard let window = app.focusedWindow() ?? app.mainWindow() else {
             throw WindowError("The target application has no focused or main window")
         }

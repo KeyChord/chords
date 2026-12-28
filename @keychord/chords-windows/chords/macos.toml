@@ -12,8 +12,6 @@ file = 'window.js'
 "<>" = { name = 'Window prefix', default = 'w' }
 
 [chords]
-# Built-in macOS window management shortcuts
-# Can be overriden if using a dedicated window manager such as yabai, Aerospace, etc.
 '?<>' = { name = 'Window' }
 
 # Native edge/corner snaps preserve size; stretch commands change one dimension.
