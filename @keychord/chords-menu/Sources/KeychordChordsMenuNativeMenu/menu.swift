@@ -42,9 +42,14 @@ public final class MenuModule: MenuSpec {
         try await performTrayAction(command)
     }
 
-    /// Drives an application's menu bar (`processName` is nil for the frontmost app).
-    @MainActor public func runMenuAction(processName: String?, action: String, value: String) async throws {
-        try await performMenuAction(processName: processName, action: action, value: value)
+    /// Drives an application's menu bar: `processName`, else the app `focusedAppId` identifies, else
+    /// the frontmost app.
+    @MainActor public func runMenuAction(
+        processName: String?, focusedAppId: String?, action: String, value: String
+    ) async throws {
+        try await performMenuAction(
+            processName: processName, focusedAppId: focusedAppId, action: action, value: value
+        )
     }
 }
 
@@ -783,6 +788,17 @@ private func searchMenu(_ menuBarItems: [Element], query rawQuery: String) throw
     try clickMenuItem(menuBarItems, path: best[0].path)
 }
 
+/// Chord identifies a bare executable with an app ID ("App IDs" in Chord's scripting.md) that macOS
+/// does not know: it reports no bundle identifier for the app. A chord runs while its app is
+/// frontmost, so an ID that no running app has belongs to a frontmost app without one.
+@MainActor
+func frontmostBareExecutable(focusedAppId: String) -> NSRunningApplication? {
+    guard NSRunningApplication.runningApplications(withBundleIdentifier: focusedAppId).isEmpty,
+          let frontmost = NSWorkspace.shared.frontmostApplication,
+          frontmost.bundleIdentifier == nil else { return nil }
+    return frontmost
+}
+
 /// Activates `processName` (launching it when needed) and waits briefly for it to become
 /// frontmost.
 @MainActor
@@ -847,7 +863,9 @@ private extension NSWorkspace {
 
 /// Drives the menu bar on MainActor; the JS entrypoint returns a Promise.
 @MainActor
-public func performMenuAction(processName: String?, action: String, value: String) async throws {
+public func performMenuAction(
+    processName: String?, focusedAppId: String?, action: String, value: String
+) async throws {
     if action == "FOLDER_ACTIONS" {
         try await openFolderActions(path: value)
         return
@@ -855,6 +873,12 @@ public func performMenuAction(processName: String?, action: String, value: Strin
     let target: NSRunningApplication
     if let processName {
         target = try await activate(processName: processName)
+    } else if let focusedAppId {
+        if let bareExecutable = frontmostBareExecutable(focusedAppId: focusedAppId) {
+            target = bareExecutable
+        } else {
+            target = try await activate(processName: focusedAppId)
+        }
     } else {
         guard let frontmost = NSWorkspace.shared.frontmostApplication else {
             throw MenuError.noFrontmostApplication

@@ -22,7 +22,14 @@ pub trait Menu {
     #[rex(main_actor)]
     async fn run_tray_action(&self, kind: &str, value: &str, action: &str);
 
-    /// Drives an application's menu bar (`process_name` is `None` for the frontmost app).
+    /// Drives an application's menu bar: `process_name`, else the app `focused_app_id` identifies, else
+    /// the frontmost app.
     #[rex(main_actor)]
-    async fn run_menu_action(&self, process_name: Option<&str>, action: &str, value: &str);
+    async fn run_menu_action(
+        &self,
+        process_name: Option<&str>,
+        focused_app_id: Option<&str>,
+        action: &str,
+        value: &str,
+    );
 }

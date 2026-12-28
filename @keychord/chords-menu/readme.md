@@ -97,7 +97,7 @@ Pass the list’s accessibility identifier or description and the row label, suc
 
 `FOLDER_ACTIONS` reveals a folder in Finder and invokes Folder Actions Setup after verifying
 the selection.
-Handlers capture the resolved application's bundle identifier from Chord's context
+Handlers capture the resolved application's ID from Chord's context
 and return promises that callers should await. Native operations run on Swift's
 main actor and complete on the originating JavaScript queue.
 

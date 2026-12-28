@@ -69,7 +69,7 @@ test.each([
     else await menu.call(context, "BY_LETTERS", argument);
   }
   expect(nativeAction).toHaveBeenCalledTimes(1);
-  expect(nativeAction).toHaveBeenCalledWith("dev.keychord.fixture", action, value);
+  expect(nativeAction).toHaveBeenCalledWith(undefined, "dev.keychord.fixture", action, value);
 });
 
 test("tray selection, menu indexes, letter queries, and named actions have distinct bindings", () => {
@@ -163,7 +163,12 @@ test("Window-menu chords invoke exact menu paths and share the unified menu-bar 
     expect(binding.shortcut).toBeUndefined();
     expect(path[0]).toBe("Window");
     await menu.call({ focusedAppId: "dev.fixture" }, "BY_PATH", path);
-    expect(nativeAction).toHaveBeenLastCalledWith("dev.fixture", "BY_PATH", JSON.stringify(path));
+    expect(nativeAction).toHaveBeenLastCalledWith(
+      undefined,
+      "dev.fixture",
+      "BY_PATH",
+      JSON.stringify(path),
+    );
     expect(chordPattern(chord).test(chord)).toBe(true);
   }
   expect(bindings[";bw"]["@input:menu"]).toEqual(["BY_PATH", ["Window"]]);

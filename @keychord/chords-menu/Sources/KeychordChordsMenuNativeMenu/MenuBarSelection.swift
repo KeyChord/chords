@@ -35,6 +35,7 @@ struct MenuBarSelection: Sendable {
                 target = NSRunningApplication.runningApplications(withBundleIdentifier: focusedAppId)
                     .first(where: \.isActive)
                     ?? NSRunningApplication.runningApplications(withBundleIdentifier: focusedAppId).first
+                    ?? frontmostBareExecutable(focusedAppId: focusedAppId)
             } else {
                 target = NSWorkspace.shared.frontmostApplication
             }

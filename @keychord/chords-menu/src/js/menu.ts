@@ -117,12 +117,13 @@ export async function runMenuAction(
   processName: string | undefined,
   action: MenuAction,
   value: number | string | MenuPath | MenuPaths,
+  focusedAppId?: string,
 ): Promise<void> {
   if (action === "BY_FIRST_PATH") {
     if (!Array.isArray(value) || !value.length || !value.every(isMenuPath)) {
       throw new TypeError('"BY_FIRST_PATH" expects one or more exact menu paths');
     }
-    return loadMenu().runMenuAction(processName, action, JSON.stringify(value));
+    return loadMenu().runMenuAction(processName, focusedAppId, action, JSON.stringify(value));
   }
   if (
     action === "BY_PATH" ||
@@ -148,7 +149,7 @@ export async function runMenuAction(
         '"REQUIRE_CONTROL_ABSENT" expects a control identifier and an error message',
       );
     }
-    return loadMenu().runMenuAction(processName, action, JSON.stringify(value));
+    return loadMenu().runMenuAction(processName, focusedAppId, action, JSON.stringify(value));
   }
   if (action === "SEARCH" && (typeof value !== "string" || !value.trim())) {
     throw new TypeError('"search" expects non-empty text');
@@ -161,7 +162,7 @@ export async function runMenuAction(
     if (!isMenuPath(target) || target.length > 2) {
       throw new TypeError('"CLICK_RADIO_BUTTON" expects a label and an optional popup selector');
     }
-    return loadMenu().runMenuAction(processName, action, JSON.stringify(target));
+    return loadMenu().runMenuAction(processName, focusedAppId, action, JSON.stringify(target));
   }
   if (action === "CLICK_TOOLBAR_BUTTON" && (typeof value !== "string" || !value.trim())) {
     throw new TypeError(`"${action}" expects an exact accessibility label`);
@@ -169,12 +170,12 @@ export async function runMenuAction(
   if (action === "FOLDER_ACTIONS" && (typeof value !== "string" || !value.trim())) {
     throw new TypeError('"FOLDER_ACTIONS" expects a folder path');
   }
-  return loadMenu().runMenuAction(processName, action, String(value));
+  return loadMenu().runMenuAction(processName, focusedAppId, action, String(value));
 }
 
 /**
  * Builds the `@input:menu` handler. `processName` optionally names an app to activate first.
- * Otherwise Chord's captured focused-app bundle identifier is used, avoiding a race with Chord's
+ * Otherwise Chord's captured focused-app ID is used, avoiding a race with Chord's
  * panel temporarily becoming frontmost. Direct callers without an invocation context retain the
  * frontmost-app fallback.
  */
@@ -184,6 +185,6 @@ export default function buildMenuHandler(processName?: string): MenuHandler {
     action: MenuAction,
     value: number | string | MenuPath | MenuPaths = 0,
   ) {
-    return runMenuAction(processName ?? this?.focusedAppId, action, value);
+    return runMenuAction(processName, action, value, this?.focusedAppId);
   } as MenuHandler;
 }
