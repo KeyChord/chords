@@ -2,8 +2,8 @@ node_modules
 .jj/
 .DS_Store
 .moon/cache
-.moon/docker
 .build
 
 .chord-testing
+.playwright-mcp/
 .claude/settings.local.json
