@@ -47,15 +47,9 @@ for (const path of definitions) {
 for (const path of new Bun.Glob("js/*.js").scanSync({ cwd: root })) {
   await import(Bun.pathToFileURL(join(root, path)).href);
 }
-const packagedAddons = [
-  ...new Bun.Glob(`js/native/${hostTriple}/**/*.node`).scanSync({ cwd: root }),
-];
-const nativeAddons = packagedAddons.length
-  ? packagedAddons
-  : [...new Bun.Glob(`target/${hostTriple}/*/*.node`).scanSync({ cwd: root })];
-for (const path of nativeAddons) {
-  // The plugin's loaders already require these files. Share Bun's cache so validating
-  // exports doesn't register the same Swift classes from a second copy under target/.
+// `testMacOSPackage` builds add-ons into target/ after `vp pack` copied the shipped ones into
+// js/native/. The imports above don't open that copy: the generated loaders wait for a call.
+for (const path of new Bun.Glob(`target/${hostTriple}/*/*.node`).scanSync({ cwd: root })) {
   const exports = require(join(root, path));
   // A Rex add-on exports its Node half (`module(className)`), which the generated loader opens.
   if (typeof exports.module !== "function") throw new Error(`${path}: addon has no Rex Node half`);
