@@ -22,6 +22,33 @@ echo "$passed tests passed"
 `,
 };
 
+const EVERY_PACKAGE = `"$(for file in @keychord/*/package.json; do jq -r 'select(.scripts.test) | .name' "$file"; done)"`;
+
+// What Linux skips and a runner can do. The bridge test of chords-livesplit is not among them: it
+// compares with a library that a newer Xcode built than the runner has.
+const MACOS_TESTS = `"@keychord/chords-menu/__tests__/tray-native.test.ts
+@keychord/chords-monitors/__tests__/monitor.test.ts
+@keychord/chords-com.apple.ScreenContinuity/__tests__/screen-continuity-geometry.test.ts"`;
+
+/** `defaults` is a word of Bash: the packages or files to test if the run names none. */
+const testPackages = (defaults: string) => ({
+  // What `vp run test` does, but it goes on after a package that fails.
+  name: "Test",
+  run: `status=0
+if [ -z "$TESTS" ]; then
+  TESTS=${defaults}
+fi
+while IFS= read -r test; do
+  package="$(cut -d/ -f1,2 <<< "$test")"
+  file="\${test#"$package"}"
+  file="\${file#/}"
+  echo "$test"
+  (cd "$package" && bun test --isolate \${file:+"./$file"} < /dev/null) 2>&1 | tee -a "$LOG" || status=1
+done <<< "$TESTS"
+exit "$status"
+`,
+});
+
 /**
  * Runs tests of a checkout on Leon's Mac, when the Mac is overloaded. Only `_test-ci.ts` starts
  * this, after Leon has approved that run: see "Running tests on GitHub" in the readme.
@@ -62,25 +89,27 @@ export const testCiWorkflow = new Workflow("test-ci", {
       if: "contains(fromJSON(inputs.suites), 'packages')",
       "runs-on": "ubuntu-latest",
       "timeout-minutes": 20,
+      steps: [...setup, testPackages(EVERY_PACKAGE), count],
+    },
+    macos: {
+      if: "contains(fromJSON(inputs.suites), 'macos')",
+      // Free for public repositories only; the command refuses to start it for a private one.
+      "runs-on": "macos-15",
+      "timeout-minutes": 30,
+      // The add-ons need Swift 6.2, and the runner's default is Xcode 16.4.
+      env: { DEVELOPER_DIR: "/Applications/Xcode_26.3.app/Contents/Developer" },
       steps: [
         ...setup,
         {
-          // What `vp run test` does, but it goes on after a package that fails.
-          name: "Test",
-          run: `status=0
-if [ -z "$TESTS" ]; then
-  TESTS="$(for file in @keychord/*/package.json; do jq -r 'select(.scripts.test) | .name' "$file"; done)"
-fi
-while IFS= read -r test; do
-  package="$(cut -d/ -f1,2 <<< "$test")"
-  file="\${test#"$package"}"
-  file="\${file#/}"
-  echo "$test"
-  (cd "$package" && bun test --isolate \${file:+"./$file"} < /dev/null) 2>&1 | tee -a "$LOG" || status=1
-done <<< "$TESTS"
-exit "$status"
+          // The test builds it too, but allows five minutes, which a cold build may not meet.
+          name: "Build the menu add-on",
+          if: "inputs.tests == '' || contains(inputs.tests, '@keychord/chords-menu')",
+          "working-directory": "@keychord/chords-menu",
+          run: `swift --version
+bun -e 'import { buildNative } from "@keychord/config"; await buildNative(process.cwd(), { optimize: false, targetDir: "node_modules/.cache/chord/native/test-addon" });'
 `,
         },
+        testPackages(MACOS_TESTS),
         count,
       ],
     },

@@ -64,6 +64,48 @@ jobs:
           passed="$(sed -nE 's/^ *([0-9]+) pass$/\1/p; s/^ *Tests .*[^0-9]([0-9]+) passed.*/\1/p' "$LOG" | awk '{ n += $1 } END { print n + 0 }')"
           echo "$passed tests passed"
           [ "$passed" -gt 0 ] || { echo "::error::no test ran"; exit 1; }
+  macos:
+    if: contains(fromJSON(inputs.suites), 'macos')
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb
+        with:
+          cache: true
+      - name: Build the menu add-on
+        if: inputs.tests == '' || contains(inputs.tests, '@keychord/chords-menu')
+        working-directory: '@keychord/chords-menu'
+        run: |
+          swift --version
+          bun -e 'import { buildNative } from "@keychord/config"; await buildNative(process.cwd(), { optimize: false, targetDir: "node_modules/.cache/chord/native/test-addon" });'
+      - name: Test
+        run: |
+          status=0
+          if [ -z "$TESTS" ]; then
+            TESTS="@keychord/chords-menu/__tests__/tray-native.test.ts
+          @keychord/chords-monitors/__tests__/monitor.test.ts
+          @keychord/chords-com.apple.ScreenContinuity/__tests__/screen-continuity-geometry.test.ts"
+          fi
+          while IFS= read -r test; do
+            package="$(cut -d/ -f1,2 <<< "$test")"
+            file="${test#"$package"}"
+            file="${file#/}"
+            echo "$test"
+            (cd "$package" && bun test --isolate ${file:+"./$file"} < /dev/null) 2>&1 | tee -a "$LOG" || status=1
+          done <<< "$TESTS"
+          exit "$status"
+      - name: Check that a test ran
+        run: |
+          passed="$(sed -nE 's/^ *([0-9]+) pass$/\1/p; s/^ *Tests .*[^0-9]([0-9]+) passed.*/\1/p' "$LOG" | awk '{ n += $1 } END { print n + 0 }')"
+          echo "$passed tests passed"
+          [ "$passed" -gt 0 ] || { echo "::error::no test ran"; exit 1; }
   tooling:
     if: contains(fromJSON(inputs.suites), 'tooling')
     runs-on: ubuntu-latest

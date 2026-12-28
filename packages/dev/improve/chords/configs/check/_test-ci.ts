@@ -12,6 +12,11 @@ await testCi({
       minutes: 3,
       description: "the Bun tests of the chord packages",
     },
+    macos: {
+      runner: "macos-15",
+      minutes: 8,
+      description: "the tests that need macOS, but no installed app, permission or person",
+    },
     tooling: {
       runner: "ubuntu-latest",
       minutes: 2,

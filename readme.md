@@ -183,11 +183,16 @@ works from any checkout or worktree, without installed dependencies:
 bun packages/dev/improve/chords/configs/check/_test-ci.ts --dry-run                              # all suites
 bun packages/dev/improve/chords/configs/check/_test-ci.ts --dry-run @keychord/chords-click       # packages
 bun packages/dev/improve/chords/configs/check/_test-ci.ts --dry-run @keychord/chords-menu/__tests__/tray.test.ts
+bun packages/dev/improve/chords/configs/check/_test-ci.ts --dry-run --suite macos
 bun packages/dev/improve/chords/configs/check/_test-ci.ts --dry-run --suite tooling
 ```
 
-- `packages`: `bun test --isolate` in every `@keychord/*` package, or in the named ones.
-- `tooling`: the Vitest tests of the workspace's own commands, under `packages/dev`.
+- `packages`: `bun test --isolate` in every `@keychord/*` package, or in the named ones, on Linux. Tests that need macOS
+  are skipped.
+- `macos`: on macOS (`macos-15`), the tests that Linux skips and that need no installed app, permission or person: the
+  Swift tray add-on of `chords-menu`, and the Swift layout code of `chords-monitors` and
+  `chords-com.apple.ScreenContinuity`. It also takes the names of packages or files.
+- `tooling`: the Vitest tests of the workspace's own commands, under `packages/dev`, on Linux.
 
 It sends the tracked files as they are on disk, unpushed commits and uncommitted changes included, as one commit on a
 temporary branch `test-ci/<id>`, and deletes the branch after the run. It leaves the working copy, index, stash and
@@ -202,9 +207,10 @@ Leon approves every run. `--dry-run` sends nothing, and prints what would be sen
 starts with `--leon-approved <id>`, and refuses an ID that is for other code or tests, or that was used before. This is
 a reminder, not a lock: an agent that has Leon's GitHub login can pass the flag, or start the workflow, without asking.
 
-Both run on Linux. So the tests that need macOS or an installed app are skipped there: those of the native add-ons
-(such as `tray-native.test.ts`, and parts of `chords-monitors`, `chords-livesplit` and `chords-com.apple.ScreenContinuity`),
-the live AeroSpace and Rift tests, and all `*.vm.test.ts`, which need a Tart virtual machine (`vp run test:macos`).
+It cannot run the tests that drive the desktop: all `*.vm.test.ts` and three in `tray-native.test.ts`. They need the
+Accessibility permission and a Tart virtual machine (`vp run test:macos`), and stay skipped. So do the live AeroSpace
+and Rift tests, which need those apps. The bridge test of `chords-livesplit` compares machine code with a library that
+Xcode 27 built, and the runner's newest Xcode is 26.3, so run that one on a Mac with the same Xcode.
 
 The workflow always runs as it is on `trunk`, so changes to it count only once they are there. A failed run therefore
 shows up as a failed check on the latest commit of `trunk`, though it tested other code.
