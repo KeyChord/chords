@@ -1,7 +1,7 @@
 {
   "extends": "@keychord/tsconfig",
   "compilerOptions": {
-    "types": ["bun", "@keychord/types"]
+    "types": ["bun"]
   },
   "include": ["src", "scripts"]
 }
