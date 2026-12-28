@@ -80,14 +80,16 @@ rather than replacing the global.
 
 Helpers exported from this package:
 
-- `buildNativeAddon` / `loadNativeAddon`: build an existing SwiftPM product and load its `.node` binary directly in Bun.
-- `installChordRuntime`: supply `import.meta.chord` resolvers when Bun imports a handler source.
-- `withMacOSRunLoop`: service Cocoa's main run loop during async native actions in a VM, then clean up.
 - `requireMacOSVM` / `macOSUITestsEnabled`: keep live UI tests opt-in and confined to virtual hardware.
-- `MacOSVM` / `vmOptions` / `withVMLock` / `discoverMacOSTests`: the same runner used by the CLI, also exported from `@keychord/chordtest/vm`.
 - `testMacOSPackage`: validate a package in the actual guest; discover and build native targets automatically.
-- `chordPattern`: match literal chord keys surrounding parenthesized regex captures, also exported from `@keychord/chordtest/patterns`.
-- `launchMacOSFixture` / `runChordScript` / `waitFor`: create controlled AppKit apps, run integration scripts through Chord, and wait for observable fixture state. Also exported from `@keychord/chordtest/macos`.
+- `launchMacOSFixture` / `runChordScript` / `waitFor` / `until`: create controlled AppKit apps, run integration scripts through Chord, and wait for observable fixture state. Also exported from `@keychord/chordtest/macos`.
+
+Exported only from a subpath:
+
+- `@keychord/chordtest/behavior`: shared parts of the packages' behavior tests, such as `testBindingCoverage` and `testScenarios`. It needs `bun test`.
+- `@keychord/chordtest/patterns`: `chordPattern` matches literal chord keys surrounding parenthesized regex captures, and `resolveChord` finds the handler arguments of a typed sequence.
+- `@keychord/chordtest/runtime`: `withMacOSRunLoop` services Cocoa's main run loop during async native actions in a VM, then cleans up.
+- `@keychord/chordtest/vm`: the runner used by the CLI.
 
 Add a VM test in a new package with:
 

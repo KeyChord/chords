@@ -52,13 +52,6 @@ export const getAppWindows = chordMock((_bundleId: string): NativeWindow[] =>
 export const press = chordMock((_key: string): void => unconfigured("press"));
 export const release = chordMock((_key: string): void => unconfigured("release"));
 export const tap = chordMock((_key: string): void => unconfigured("tap"));
-export const getGlobalHotkey = chordMock(
-  (_bundleId: string, _hotkeyId: string): string | undefined => unconfigured("getGlobalHotkey"),
-);
-export const registerGlobalHotkey = chordMock(
-  (_bundleId: string, _hotkeyId: string): string | undefined =>
-    unconfigured("registerGlobalHotkey"),
-);
 export const setAppNeedsRelaunch = chordMock((_bundleId: string, _needsRelaunch: boolean): void =>
   unconfigured("setAppNeedsRelaunch"),
 );
@@ -69,18 +62,3 @@ export const onAppLaunch = chordMock(
 export const onAppTerminate = chordMock((_bundleId: string, _callback: () => void): (() => void) =>
   unconfigured("onAppTerminate"),
 );
-export const runSudoCommand = chordMock(async (_program: string, _args: string[]): Promise<void> =>
-  unconfigured("runSudoCommand"),
-);
-
-export class Applescript {
-  constructor(_source: string | ((...args: unknown[]) => unknown), ..._args: unknown[]) {
-    unconfigured("Applescript");
-  }
-  compile(): void {
-    unconfigured("Applescript.compile");
-  }
-  execute(): unknown {
-    return unconfigured("Applescript.execute");
-  }
-}

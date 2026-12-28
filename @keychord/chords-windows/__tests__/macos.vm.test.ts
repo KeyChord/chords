@@ -9,7 +9,7 @@ import {
 
 test.skipIf(!macOSUITestsEnabled)(
   "@keychord/chords-windows: production package loads in the macOS VM",
-  () => testMacOSPackage(import.meta.url, []),
+  () => testMacOSPackage(import.meta.url, { prebuilt: true }),
   300_000,
 );
 

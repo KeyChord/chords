@@ -21,6 +21,8 @@ export async function withChordPackage<T>(
   body: (app: ChordApp) => Promise<T>,
 ): Promise<T> {
   requireMacOSVM();
+  const version = Bun.spawnSync(["/usr/bin/sw_vers", "-productVersion"]).stdout.toString().trim();
+  console.log("guest macOS", version);
   const source = process.env.CHORD_TESTING_APP;
   if (!source || !(await Bun.file(join(source, "Contents/Info.plist")).exists())) {
     throw new Error("A full Chord.app is required. Set CHORD_TESTING_APP on the Tart host.");

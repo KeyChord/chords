@@ -20,11 +20,11 @@ export async function prepareChordHost(workspace: string, destination: string) {
       "Build Chord first, or set CHORD_TESTING_HOST to its executable. VM tests use the real embedded runtime.",
     );
   }
-  const libraries = process.env.CHORD_TESTING_BUN_LIBRARY
-    ? [process.env.CHORD_TESTING_BUN_LIBRARY]
-    : [join(dirname(executable), "../Frameworks/libbun_embed.dylib")];
-  const library = libraries.find((path) => Bun.spawnSync(["/bin/test", "-f", path]).exitCode === 0);
-  if (!library) throw new Error("Cannot locate libbun_embed.dylib; set CHORD_TESTING_BUN_LIBRARY.");
+  const library =
+    process.env.CHORD_TESTING_BUN_LIBRARY ||
+    join(dirname(executable), "../Frameworks/libbun_embed.dylib");
+  if (Bun.spawnSync(["/bin/test", "-f", library]).exitCode !== 0)
+    throw new Error("Cannot locate libbun_embed.dylib; set CHORD_TESTING_BUN_LIBRARY.");
   await mkdir(join(destination, "MacOS"), { recursive: true });
   await mkdir(join(destination, "Frameworks"), { recursive: true });
   await Bun.write(join(destination, "MacOS/chord"), Bun.file(executable));
@@ -43,18 +43,13 @@ export async function prepareChordHost(workspace: string, destination: string) {
   const probe = join(destination, "macos-probe");
   await rm(probe, { force: true });
   if (Bun.spawnSync(["/usr/bin/xcode-select", "-p"]).exitCode === 0) {
-    // Assemble the small shared fixture once with a deployment target that can run in both guests.
-    await runCommand(
-      [
-        "/usr/bin/swiftc",
-        "-target",
-        "arm64-apple-macosx14.0",
-        join(workspace, "@keychord/chordtest/src/fixtures/MacOSProbe.swift"),
-        "-o",
-        probe,
-      ],
-      { timeout: 120_000 },
-    );
+    // Use a deployment target that can run in both guests.
+    const compile = (source: string, binary: string, ...flags: string[]) =>
+      runCommand(
+        ["/usr/bin/swiftc", "-target", "arm64-apple-macosx14.0", ...flags, source, "-o", binary],
+        { timeout: 120_000 },
+      );
+    await compile(join(workspace, "@keychord/chordtest/src/fixtures/MacOSProbe.swift"), probe);
     const fixtures = join(destination, "fixtures");
     await mkdir(fixtures, { recursive: true });
     const packages = new Bun.Glob("@keychord/*/__tests__/*Fixture.swift");
@@ -67,18 +62,7 @@ export async function prepareChordHost(workspace: string, destination: string) {
       const binary = join(fixtures, await fixtureDigest(source));
       if (await Bun.file(binary).exists()) continue;
       try {
-        await runCommand(
-          [
-            "/usr/bin/swiftc",
-            "-target",
-            "arm64-apple-macosx14.0",
-            "-parse-as-library",
-            source,
-            "-o",
-            binary,
-          ],
-          { timeout: 120_000 },
-        );
+        await compile(source, binary, "-parse-as-library");
       } catch {
         // A fixture using a newer SDK can be compiled by the guest's own toolchain.
         await rm(binary, { force: true });

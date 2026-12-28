@@ -20,6 +20,26 @@ export function expandPlaceholders(raw: string, placeholders: ChordPlaceholders 
   return expanded;
 }
 
+/** The arguments a typed sequence passes to a handler, such as `@input:window`, of the one chord it matches. */
+export function resolveChord(
+  definition: { chords: Record<string, unknown>; placeholders?: ChordPlaceholders },
+  handler: string,
+  sequence: string,
+): string[] {
+  const matches = Object.entries(definition.chords).flatMap(([key, binding]) => {
+    const args = (binding as Record<string, string[] | undefined>)[handler];
+    const capture = args && chordPattern(key, definition.placeholders).exec(sequence);
+    return capture
+      ? [{ key, args: args.map((arg) => arg.replace(/\$(\d+)/g, (_, i) => capture[i] ?? "")) }]
+      : [];
+  });
+  if (matches.length !== 1)
+    throw new Error(
+      `Expected one ${handler} chord for ${sequence}, found ${JSON.stringify(matches)}`,
+    );
+  return matches[0].args;
+}
+
 /**
  * Match literal chord keys surrounding parenthesized, JS-compatible regex sections. Pass the
  * file's `[placeholders]` to match the key as Chord binds it by default.

@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "bun:test";
@@ -7,42 +6,46 @@ const root = new URL("../../../../", import.meta.url);
 const constant = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
 
 test("chord dispatch uses SCREAMING_SNAKE_CASE for internal action identifiers", () => {
-  const entries: { file: string; handler: string; action: unknown }[] = JSON.parse(
-    execFileSync(
-      "bun",
-      [
-        "-e",
-        `
-    const entries = [];
-    for (const file of new Bun.Glob("@keychord/*/chords/**/*.toml").scanSync()) {
-      const definitions = Bun.TOML.parse(await Bun.file(file).text());
-      for (const binding of Object.values(definitions.chords ?? {})) {
-        for (const [event, args] of Object.entries(binding)) {
-          const handler = /^@(?:input|keydown):(.+)$/.exec(event)?.[1];
-          if (!handler || !Array.isArray(args) || !args.length) continue;
-          const record = index => entries.push({ file, handler, action: args[index] });
-          if (["whatsapp", "spotify", "youtube", "instagram", "menu", "appearance", "select", "window", "navigation"].includes(handler)) record(0);
-          if (handler === "window" && args[0] === "PRESET") record(1);
-          if (handler === "window" && args[2]) record(2);
-          if (handler === "click") record(1);
-          if (handler === "tray") {
-            record(0);
-            if (typeof args[1] === "string" && !/^[-0-9$]/.test(args[1])) record(1);
-            if (args[2]) record(2);
-          }
-          if (handler === "monitor" && file.startsWith("@keychord/chords-monitors/")) {
-            if (typeof args[0] === "string" && !/^[-0-9$]/.test(args[0])) record(0);
-            if (args[1]) record(1);
-          }
+  const entries: { file: string; handler: string; action: unknown }[] = [];
+  const cwd = Bun.fileURLToPath(root);
+  for (const file of new Bun.Glob("@keychord/*/chords/**/*.toml").scanSync({ cwd })) {
+    const { chords } = Bun.TOML.parse(readFileSync(join(cwd, file), "utf8")) as {
+      chords?: Record<string, Record<string, unknown>>;
+    };
+    for (const binding of Object.values(chords ?? {})) {
+      for (const [event, args] of Object.entries(binding)) {
+        const handler = /^@(?:input|keydown):(.+)$/.exec(event)?.[1];
+        if (!handler || !Array.isArray(args) || !args.length) continue;
+        const record = (index: number) => entries.push({ file, handler, action: args[index] });
+        if (
+          [
+            "whatsapp",
+            "spotify",
+            "youtube",
+            "instagram",
+            "menu",
+            "appearance",
+            "select",
+            "window",
+            "navigation",
+          ].includes(handler)
+        )
+          record(0);
+        if (handler === "window" && args[0] === "PRESET") record(1);
+        if (handler === "window" && args[2]) record(2);
+        if (handler === "click") record(1);
+        if (handler === "tray") {
+          record(0);
+          if (typeof args[1] === "string" && !/^[-0-9$]/.test(args[1])) record(1);
+          if (args[2]) record(2);
+        }
+        if (handler === "monitor" && file.startsWith("@keychord/chords-monitors/")) {
+          if (typeof args[0] === "string" && !/^[-0-9$]/.test(args[0])) record(0);
+          if (args[1]) record(1);
         }
       }
     }
-    console.log(JSON.stringify(entries));
-  `,
-      ],
-      { cwd: root, encoding: "utf8" },
-    ),
-  );
+  }
   expect(entries.length).toBeGreaterThan(100);
   for (const { file, handler, action } of entries) {
     expect(action, `${file}: ${handler}`).toMatch(constant);

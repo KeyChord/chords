@@ -11,11 +11,7 @@ declare module "chord" {
   export const press: Double["press"];
   export const release: Double["release"];
   export const tap: Double["tap"];
-  export const getGlobalHotkey: Double["getGlobalHotkey"];
-  export const registerGlobalHotkey: Double["registerGlobalHotkey"];
   export const setAppNeedsRelaunch: Double["setAppNeedsRelaunch"];
   export const onAppLaunch: Double["onAppLaunch"];
   export const onAppTerminate: Double["onAppTerminate"];
-  export const runSudoCommand: Double["runSudoCommand"];
-  export const Applescript: Double["Applescript"];
 }

@@ -33,13 +33,9 @@ test("the preloaded module exposes the native host API and rejects unconfigured 
     "tap",
     "press",
     "release",
-    "getGlobalHotkey",
-    "registerGlobalHotkey",
     "setAppNeedsRelaunch",
     "onAppLaunch",
     "onAppTerminate",
-    "runSudoCommand",
-    "Applescript",
   ]) {
     expect(typeof chord[name as keyof typeof chord]).toBe("function");
   }

@@ -91,9 +91,7 @@ export function guestTestScript(paths: string[], log = "tests.log") {
   // Validate selectors before constructing shell code. Only discovered VM tests are executed.
   const tests = discoverMacOSTests(paths);
   const packages = [...new Set(tests.map((test) => test.split("/__tests__/")[0]))];
-  const build = paths.length
-    ? `vp exec --filter=${shellQuote("./@keychord/chordtest")} ${packages.map((pkg) => `--filter=${shellQuote(`./${pkg}...`)}`).join(" ")} vp pack`
-    : "vp run build";
+  const build = `vp exec --filter=${shellQuote("./@keychord/chordtest")} ${packages.map((pkg) => `--filter=${shellQuote(`./${pkg}...`)}`).join(" ")} vp pack`;
   return `set -euo pipefail
 export PATH="$HOME/.bun/bin:$HOME/.vite-plus/bin:/opt/homebrew/opt/node@24/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 /bin/bash '/Volumes/My Shared Files/chords-sources/@keychord/chordtest/src/guest-workspace.sh'
@@ -123,24 +121,20 @@ async function command(
     stdout: options.capture ? "pipe" : "inherit",
     stderr: options.capture ? "pipe" : "inherit",
     env: options.env,
+    timeout: options.timeout,
   });
-  const timeout = options.timeout ? setTimeout(() => child.kill(), options.timeout) : undefined;
-  try {
-    const stdout = options.capture
-      ? new Response(child.stdout as ReadableStream).text()
-      : Promise.resolve("");
-    const stderr = options.capture
-      ? new Response(child.stderr as ReadableStream).text()
-      : Promise.resolve("");
-    const [output, errors, exitCode] = await Promise.all([stdout, stderr, child.exited]);
-    if (exitCode !== 0)
-      throw new Error(
-        `${args[0]} ${args[1] ?? ""} exited with ${exitCode}${errors ? `: ${errors.trim()}` : ""}`,
-      );
-    return output;
-  } finally {
-    if (timeout) clearTimeout(timeout);
-  }
+  const stdout = options.capture
+    ? new Response(child.stdout as ReadableStream).text()
+    : Promise.resolve("");
+  const stderr = options.capture
+    ? new Response(child.stderr as ReadableStream).text()
+    : Promise.resolve("");
+  const [output, errors, exitCode] = await Promise.all([stdout, stderr, child.exited]);
+  if (exitCode !== 0)
+    throw new Error(
+      `${args[0]} ${args[1] ?? ""} exited with ${exitCode}${errors ? `: ${errors.trim()}` : ""}`,
+    );
+  return output;
 }
 
 export async function withVMLock<T>(operation: () => Promise<T>) {

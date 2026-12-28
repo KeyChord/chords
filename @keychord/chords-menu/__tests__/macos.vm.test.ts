@@ -11,7 +11,7 @@ import { expect } from "bun:test";
 
 test.skipIf(!macOSUITestsEnabled)(
   "@keychord/chords-menu: production package loads in the macOS VM",
-  () => testMacOSPackage(import.meta.url, []),
+  () => testMacOSPackage(import.meta.url, { prebuilt: true }),
   300_000,
 );
 

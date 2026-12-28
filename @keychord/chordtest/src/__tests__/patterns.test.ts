@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chordPattern, expandPlaceholders } from "../patterns";
+import { chordPattern, expandPlaceholders, resolveChord } from "../patterns";
 
 test("literal punctuation around regex captures follows Chord's key grammar", () => {
   expect(chordPattern(".(.+)").exec(".b20l.5")?.[1]).toBe("b20l.5");
@@ -32,4 +32,19 @@ test("declared placeholders expand to their defaults before matching", () => {
   expect(chordPattern("<>s(\\d+)", placeholders).exec("=ws12")?.[1]).toBe("12");
   expect(chordPattern("<>s(\\d+)").test("=ws12")).toBe(false);
   expect(() => expandPlaceholders("<>q", { p: ";" })).toThrow("Invalid placeholder name");
+});
+
+test("a typed sequence resolves to the arguments of its only chord", () => {
+  const definition = {
+    placeholders: { "<>": { default: "w" } },
+    chords: {
+      "?<>": "Windows",
+      "<>(\\d)(x?)": { "@input:window": ["MOVE", "$1", "$2"] },
+      "<>7": { "@input:window": ["SEVENTH"] },
+      "<>8": { shell: "true" },
+    },
+  };
+  expect(resolveChord(definition, "@input:window", ";w8")).toEqual(["MOVE", "8", ""]);
+  expect(() => resolveChord(definition, "@input:window", ";w7")).toThrow("SEVENTH");
+  expect(() => resolveChord(definition, "@input:window", ";wq")).toThrow("found []");
 });

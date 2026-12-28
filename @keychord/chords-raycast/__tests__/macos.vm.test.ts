@@ -7,7 +7,7 @@ test.skipIf(!macOSUITestsEnabled)(
   async () => {
     // Exercise the shipped, content-addressed production addon used by the JS
     // bundle; rebuilding a separate debug image does not validate that artifact.
-    await testMacOSPackage(import.meta.url, []);
+    await testMacOSPackage(import.meta.url, { prebuilt: true });
     const result = await runCommand(
       [
         process.env.CHORD_NATIVE_TEST_HOST!,

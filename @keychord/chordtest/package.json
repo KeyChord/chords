@@ -8,7 +8,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./native": "./src/native.ts",
+    "./behavior": "./src/behavior.ts",
     "./runtime": "./src/runtime.ts",
     "./vm": "./src/vm.ts",
     "./macos": "./src/macos.ts",
@@ -17,11 +17,7 @@
     "./test": "./src/test.ts"
   },
   "scripts": {
-    "test": "bun test --isolate",
-    "vm:setup": "bun src/cli.ts setup",
-    "vm:test": "bun src/cli.ts test",
-    "vm:status": "bun src/cli.ts status",
-    "vm:stop": "bun src/cli.ts stop"
+    "test": "bun test --isolate"
   },
   "dependencies": {
     "@keychord/config": "catalog:",
@@ -30,6 +26,5 @@
   "devDependencies": {
     "@types/bun": "latest",
     "vite-plus": "catalog:"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

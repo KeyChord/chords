@@ -31,7 +31,7 @@ Use Vite+ wrappers with bun@1.5.0: `vp install` and `vp check`. Tests run under 
 
 ## macOS VM testing
 
-The shared `@keychord/chordtest` package exports VM lifecycle/discovery helpers, native build helpers, `testMacOSPackage`, `launchMacOSFixture`, `runChordScript`, and observable-state waits. Every `@keychord/*` package has `__tests__/macos.vm.test.ts`; discovery and the host VM runner unit test enforce coverage when new packages are added.
+The shared `@keychord/chordtest` package exports `testMacOSPackage`, `launchMacOSFixture`, `runChordScript`, and observable-state waits. Shared behavior-test helpers are in `@keychord/chordtest/behavior`, and the VM runner is in `@keychord/chordtest/vm`. Every `@keychord/*` package has `__tests__/macos.vm.test.ts`; discovery and the host VM runner unit test enforce coverage when new packages are added.
 
 Use `vp run test:macos:setup` once, then `vp run test:macos` or `vp run test:macos -- @keychord/chords-click`. `vp run test:macos:list` lists selectors. The runner uses openai/tart 2.40.1, a digest-pinned macOS 27 Golden Gate image (`ghcr.io/cirruslabs/macos-golden-gate-base@sha256:4859ea94...`), a frozen source snapshot and a disposable clone per run. The baseline is `chords-testing-golden-gate-4859ea94` (the default since 2026-11-23, at the user's request). The macOS 26 baseline `chords-testing-tahoe-87f3aa5c` (`ghcr.io/cirruslabs/macos-tahoe-base@sha256:87f3aa5c...`) is preserved; select it with `CHORD_TESTING_VM_NAME` and `CHORD_TESTING_VM_IMAGE`.
 

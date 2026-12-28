@@ -15,8 +15,6 @@ export type AXNode = {
   sortDirection?: string;
   key?: string;
   keyModifiers?: number;
-  keyGlyph?: number;
-  keyVirtual?: number;
   enabled?: boolean;
   selected?: boolean;
   minimized?: boolean;
@@ -32,26 +30,24 @@ export function flattenAX(nodes: AXNode[]): AXNode[] {
   return nodes.flatMap((node) => [node, ...flattenAX(node.children ?? [])]);
 }
 
+/** Whether the node's title, description or value is the string, or is text matching the pattern. */
+export function hasLabel(node: AXNode, label: string | RegExp): boolean {
+  return [node.title, node.description, node.value].some((text) =>
+    typeof label === "string" ? text === label : typeof text === "string" && label.test(text),
+  );
+}
+
+/** `nodes.map(pickAX("role", "title"))` keeps only those fields, for a readable failure message. */
+export function pickAX<Key extends keyof AXNode>(...keys: Key[]) {
+  return (node: AXNode) =>
+    Object.fromEntries(keys.map((key) => [key, node[key]])) as Pick<AXNode, Key>;
+}
+
 export async function withMacOSProbe<T>(body: (probe: MacOSProbe) => Promise<T>): Promise<T> {
   requireMacOSVM();
-  const prepared = process.env.CHORD_TESTING_PROBE;
-  if (prepared) return await body(new MacOSProbe(prepared));
-  const scratch = await mkdtemp(join(tmpdir(), "chordtest-probe-"));
-  try {
-    const executable = join(scratch, "macos-probe");
-    await runCommand(
-      [
-        "/usr/bin/swiftc",
-        Bun.fileURLToPath(new URL("./fixtures/MacOSProbe.swift", import.meta.url)),
-        "-o",
-        executable,
-      ],
-      { timeout: 120_000 },
-    );
-    return await body(new MacOSProbe(executable));
-  } finally {
-    await rm(scratch, { recursive: true, force: true });
-  }
+  const executable = process.env.CHORD_TESTING_PROBE;
+  if (!executable) throw new Error("CHORD_TESTING_PROBE is required; run vp run test:macos");
+  return await body(new MacOSProbe(executable));
 }
 
 /** Assert shared window shortcuts on a real app with a saved document and no quit prompt. */
@@ -144,10 +140,8 @@ export class MacOSProbe {
               node.position &&
               node.size,
           );
-          if (allow?.position && allow.size) {
-            const [x, y] = allow.position;
-            const [width, height] = allow.size;
-            await this.clickPoint(x + width / 2, y + height / 2);
+          if (allow) {
+            await this.clickNode(allow);
             return true;
           }
         }
@@ -275,6 +269,23 @@ export class MacOSProbe {
 
   async clickPoint(x: number, y: number) {
     await runCommand([this.executable, "click-point", String(x), String(y)]);
+  }
+
+  /** Click the centre of a node. */
+  async clickNode(node: AXNode) {
+    if (!node.position || !node.size)
+      throw new Error(
+        `Cannot click a node without bounds: ${JSON.stringify(pickAX("role", "title", "description", "id")(node))}`,
+      );
+    const [x, y] = node.position;
+    const [width, height] = node.size;
+    await this.clickPoint(x + width / 2, y + height / 2);
+  }
+
+  /** Put text on the guest's clipboard. */
+  async copyText(text: string) {
+    const copy = Bun.spawn(["/usr/bin/pbcopy"], { stdin: new Blob([text]), timeout: 5_000 });
+    if ((await copy.exited) !== 0) throw new Error("pbcopy could not set the clipboard");
   }
 
   async key(code: number, flags = 0) {

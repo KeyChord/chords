@@ -38,11 +38,19 @@ export async function waitFor<T>(read: () => Promise<T | undefined>, timeout = 5
   throw new Error(`Fixture did not reach the expected state within ${timeout} ms`);
 }
 
+/** Wait up to 12 seconds for a condition, naming the expected state when it does not hold. */
+export async function until(check: () => Promise<boolean>, state: string) {
+  await waitFor(async () => ((await check()) ? true : undefined), 12_000).catch((cause) => {
+    throw new Error(`Expected ${state}`, { cause });
+  });
+}
+
 /** Always use the real Chord host; no mocked builtin exports in VM integration tests. */
 export function runChordScript(
   script: URL | string,
   args: string[] = [],
   env: Record<string, string> = {},
+  timeout = 60_000,
 ) {
   requireMacOSVM();
   const host = process.env.CHORD_NATIVE_TEST_HOST;
@@ -51,27 +59,20 @@ export function runChordScript(
     [host, "bun", script instanceof URL ? Bun.fileURLToPath(script) : script, ...args],
     {
       env: { ...process.env, ...env },
-      timeout: 60_000,
+      timeout,
     },
   );
 }
 
-export type NativeTestTarget = { product: string; name: string };
-
 /**
- * Build the package's add-ons (debug) into `target/<host triple>/` with the same builder `vp pack` uses.
- * An empty `native` list keeps the prebuilt `target/` as it is.
+ * Validate the package's shipped definitions and load its production JS in the guest. Its add-ons
+ * are first built (debug) into `target/<host triple>/` with the same builder `vp pack` uses, unless
+ * `prebuilt` keeps the shipped ones.
  */
-export async function prepareMacOSPackage(root: string, native?: NativeTestTarget[]) {
-  if (native?.length === 0) return;
-  await buildNative(root, { optimize: false });
-}
-
-/** Validate the package's shipped definitions and load its production JS in the guest. */
-export async function testMacOSPackage(testURL: string, native?: NativeTestTarget[]) {
+export async function testMacOSPackage(testURL: string, { prebuilt = false } = {}) {
   requireMacOSVM();
   const root = dirname(dirname(Bun.fileURLToPath(testURL)));
-  await prepareMacOSPackage(root, native);
+  if (!prebuilt) await buildNative(root, { optimize: false });
   const { stdout } = await runChordScript(new URL("./verify-package.ts", import.meta.url), [root]);
   if (!stdout.includes("package-macos-ok"))
     throw new Error(`Package smoke test did not finish: ${stdout}`);

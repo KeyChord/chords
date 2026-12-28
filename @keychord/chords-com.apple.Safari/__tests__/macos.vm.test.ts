@@ -3,9 +3,6 @@ import { macOSUITestsEnabled, testMacOSPackage } from "@keychord/chordtest";
 
 test.skipIf(!macOSUITestsEnabled)(
   "@keychord/chords-com.apple.Safari: production package loads in the macOS VM",
-  () =>
-    testMacOSPackage(import.meta.url, [
-      { product: "KeychordChordsComAppleNativeSafari", name: "safari" },
-    ]),
+  () => testMacOSPackage(import.meta.url),
   300_000,
 );

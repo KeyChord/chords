@@ -1,23 +1,3 @@
-/** Supply Chord's per-module resolver while loading handler sources directly in Bun. */
-export function installChordRuntime(options: {
-  filter: RegExp;
-  packageRoot: string;
-  nativeDirectory: string;
-}) {
-  Bun.plugin({
-    name: "chord-testing-runtime",
-    setup(builder) {
-      builder.onLoad({ filter: options.filter }, async ({ path }) => ({
-        contents: `import.meta.chord = {
-          resolveNative: (name) => ${JSON.stringify(options.nativeDirectory)} + '/' + name + '.node',
-          resolvePackageFile: (name) => ${JSON.stringify(options.packageRoot)} + '/' + name
-        };\n${await Bun.file(path).text()}`,
-        loader: "ts",
-      }));
-    },
-  });
-}
-
 export function isVirtualMac(model: string): boolean {
   return /^VirtualMac\d+,\d+$/.test(model.trim());
 }

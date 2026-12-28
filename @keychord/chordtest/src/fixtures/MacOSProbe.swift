@@ -90,8 +90,7 @@ func node(_ element: AXUIElement, depth: Int, menu: Bool = false) -> [String: An
         ("minimized", kAXMinimizedAttribute), ("focused", kAXFocusedAttribute),
     ]
     let numberAttributes = [
-        ("keyModifiers", kAXMenuItemCmdModifiersAttribute), ("keyGlyph", kAXMenuItemCmdGlyphAttribute),
-        ("keyVirtual", kAXMenuItemCmdVirtualKeyAttribute),
+        ("keyModifiers", kAXMenuItemCmdModifiersAttribute),
     ]
     var names = (textAttributes + booleanAttributes + numberAttributes).map { $0.1 }
     if !menu { names += [kAXURLAttribute, kAXValueAttribute, kAXPositionAttribute, kAXSizeAttribute] }
@@ -429,16 +428,7 @@ func inspect(_ args: [String]) throws {
         }
         let from = CGPoint(x: origin[0] + size[0] / 2, y: origin[1] + size[1] / 2)
         let to = CGPoint(x: point.x + size[0] / 2, y: point.y + size[1] / 2)
-        let middle = CGPoint(x: (from.x + to.x) / 2, y: (from.y + to.y) / 2)
-        for (type, position) in [(CGEventType.mouseMoved, from), (.leftMouseDown, from),
-                                 (.leftMouseDragged, middle), (.leftMouseDragged, to), (.leftMouseUp, to)] {
-            _ = CGWarpMouseCursorPosition(position)
-            let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: position,
-                                mouseButton: .left)
-            event?.setIntegerValueField(.mouseEventClickState, value: 1)
-            event?.post(tap: .cghidEventTap)
-            Thread.sleep(forTimeInterval: 0.07)
-        }
+        drag(from: from, to: to)
     case "set-focused-text":
         let app = try application(args[1])
         guard let field: AXUIElement = attribute(app, kAXFocusedUIElementAttribute),
