@@ -2,6 +2,15 @@
 
 Prefer Bun APIs over `node:*` in Chord handlers, tests, and Bun scripts. Use `Bun.file` / `Bun.write` for file contents and copies, `Bun.spawn` / `Bun.spawnSync` for subprocesses, and Bun's URL helpers. Keep Node APIs for operations without a Bun equivalent or code that must run under Node, such as Vite+ configuration. Preserve failure handling, timeouts, permissions, and locking semantics.
 
+# Handlers
+
+- Wait for the event, never in a loop with a delay: no `setInterval`, no `setTimeout` or `Bun.sleep` between checks, no `requestAnimationFrame` loop, no fixed pause that should be long enough. Use what reports the change: a `MutationObserver` in a page, `fs.watch` for a file, `exited` of a process, an Accessibility or NSWorkspace notification. One timer as the deadline that makes it fail is fine. Older handlers still poll; don't copy them. Code that runs inside a page can't import a helper, so write the observer in that function.
+- To run an app's action through its shortcut, read the user's own shortcut from the app's settings when the chord runs: they may have changed it. See `chords-warp` (`~/.warp/keybindings.yaml`). For settings in the defaults system run `defaults export <domain> -`, not the plist file. A default key is only the fallback for apps that store nothing but changes.
+
+# This Mac is in use
+
+Chord controls the keyboard of the Mac you run on, and somebody is typing on it. Without asking first, don't post keys or clicks (`osascript … keystroke`, `cliclick`), run a chord, change the key mapping (`hidutil property --set`), toggle Caps Lock, or quit, start or restart Chord and its services. Reading is fine: logs, `hidutil property --get`, `defaults read`, `ps`. Test with unit tests or in the macOS VM. If only such a step can fix or prove something, say which one and ask.
+
 # Platform-specific files
 
 Use a dot before the platform in TypeScript filenames, such as `handler.windows.ts`. Keep the default implementation in `handler.ts` and reference the matching JavaScript filename in each platform's chord configuration.
@@ -46,27 +55,18 @@ dispatch, TOML arguments, native bridges, tests, and documentation consistent.
 Preserve external identifiers such as accessibility IDs, DOM selectors, app
 command IDs, URLs, and operating-system API values in their required spelling.
 
+# Generated files
+
+GitHub Actions YAML in `.github/workflows/` is generated from `*.wac.ts` sources. Edit the TypeScript source and run `vp run workflows:build`; never hand-edit the generated YAML. `vp install` also regenerates it.
+
 # Version control
 
-GitHub Actions YAML in `.github/workflows/` is generated from `*.wac.ts` sources.
-Edit the TypeScript source and run `vp run workflows:build`; never hand-edit the
-generated YAML. `vp install` also regenerates it.
-
-This shared checkout uses colocated Jujutsu (`.jj/` alongside `.git/`), following
-Haniverse's workflow with `trunk` as the integration bookmark. Use `jj` for version
-control changes; read-only Git commands are also supported.
-
-- Repository aliases are defined in `.jj.toml`; see `readme.md` for installation.
-- Use `jj --no-pager status`, `jj --no-pager log`, and `jj --no-pager diff --git`
-  to inspect work. Use `jj gf` to fetch without rebasing the working copy.
-- Preserve all existing work in the shared checkout. Do not restore, reset,
-  stash, clean, abandon, split, squash, or move the working-copy commit to isolate
-  your edits. Coordinate before running `jj pull` or rebasing shared work.
-- `jj describe -m "..."` records a message for the current working copy, including
-  all in-progress edits. `jj push` advances `trunk` to the latest described,
-  non-empty commit and pushes it to `origin` without moving the working copy.
-  Review the included changes before describing or pushing shared work.
-- Jujutsu does not run Git hooks. Run the required Vite+ checks before pushing.
+- Look for a `.jj` folder first. Where there is one, use Jujutsu (`jj`), with the aliases in `.jj.toml`. Where there is none, the checkout is a plain Git clone: use Git. Don't install `jj` or run `jj git init` in it.
+- `trunk` is the default branch. `staging` publishes beta prereleases and `production` publishes stable releases, so move those two only when asked to release.
+- Other sessions work in the same checkout, and their unfinished edits are in it. Commit by path, `git commit -m "…" -- <your files>` (`git add <file>` first for a new one), and look at `git show --stat` afterwards. If somebody else has edits in a file that you changed too, commit only your hunks. Never `git add -A`, `commit -a`, stash, reset, restore or clean, and don't rewrite commits to isolate your work.
+- When asked to push: `git push origin HEAD:trunk`, or `jj push` with Jujutsu. If it's rejected, rebase in a worktree, not in the shared checkout.
+- Make a worktree at `.orca/worktrees/<name>` inside this repository: `git worktree add .orca/worktrees/<name> -b <name>`. Never beside the repository or in a temporary folder.
+- No Git hooks check your work. Run the Vite+ checks before pushing.
 
 <!--VITE PLUS START-->
 
