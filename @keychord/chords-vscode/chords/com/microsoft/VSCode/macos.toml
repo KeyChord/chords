@@ -136,12 +136,8 @@ file = 'vscode-command.js'
 ], shortcut = 'cmd+k cmd+7' }
 
 # History
-'hb' = { name = 'History: Back', '@input:command' = [
-  'workbench.action.navigateBack',
-], shortcut = 'BrowserBack' }
-'hf' = { name = 'History: Forward', '@input:command' = [
-  'workbench.action.navigateForward',
-], shortcut = 'BrowserForward' }
+'hb' = { name = 'History: Back', '@input:command' = ['workbench.action.navigateBack'] }
+'hf' = { name = 'History: Forward', '@input:command' = ['workbench.action.navigateForward'] }
 
 # Panels
 '?p' = { name = 'Panel' }
