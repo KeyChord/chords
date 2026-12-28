@@ -152,3 +152,25 @@ test("captures refer to groups that the chord's key has", () => {
   });
   expect(problems).toEqual([]);
 });
+
+test("every package's committed js/package.json.js matches its package.json and chords", async () => {
+  const outdated: string[] = [];
+  const bundles = [...new Bun.Glob("@keychord/*/js/package.json.js").scanSync({ cwd: root })];
+  expect(bundles.length).toBeGreaterThan(90);
+  for (const bundle of bundles) {
+    const directory = join(root, bundle, "../..");
+    const chords: Record<string, any> = {};
+    for (const path of new Bun.Glob("**/*.toml").scanSync({ cwd: join(directory, "chords") })) {
+      const folders = path.replaceAll("\\", "/").split("/");
+      const file = folders.pop()!;
+      let folder = chords;
+      for (const name of folders) folder = folder[name] ??= {};
+      folder[file] = Bun.TOML.parse(await Bun.file(join(directory, "chords", path)).text());
+    }
+    const packageJson = await Bun.file(join(directory, "package.json")).json();
+    const { default: bundled } = await import(join(root, bundle));
+    // Rebuild these with `vp pack`, or all of them with `vp run build`.
+    if (!Bun.deepEquals(bundled, { ...packageJson, chords })) outdated.push(bundle);
+  }
+  expect(outdated).toEqual([]);
+});
