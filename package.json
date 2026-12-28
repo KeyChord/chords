@@ -5,7 +5,8 @@
       "@keychord/*",
       "packages/com/npmjs/*",
       "packages/dev/improve/chords/configs/*",
-      "packages/dev/improve/chords/configs/mirrors/*"
+      "packages/dev/improve/chords/configs/mirrors/*",
+      "packages/dev/improve/chords/devtools"
     ],
     "catalog": {
       "@improvelabs/rex": "^0.5.3",

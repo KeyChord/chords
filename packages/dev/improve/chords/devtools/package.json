@@ -1,0 +1,10 @@
+{
+  "name": "@chord/dev.improve.chords.devtools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./evaluate": "./evaluate.ts",
+    "./relaunch": "./relaunch.ts"
+  }
+}
