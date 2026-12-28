@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  pickAX,
   macOSUITestsEnabled,
   runCommand,
   waitFor,
@@ -10,6 +11,7 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { expectMenuToggle, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.shortcuts";
 const command = 1 << 20;
@@ -42,9 +44,7 @@ class Shortcuts {
             ["Continue", "Get Started"].some((label) => hasLabel(node, label)),
         );
         if (next?.position && next.size) {
-          const [x, y] = next.position;
-          const [width, height] = next.size;
-          await this.probe.clickPoint(x + width / 2, y + height / 2);
+          await this.probe.clickNode(next);
         }
         return;
       }
@@ -110,9 +110,7 @@ class Shortcuts {
       expect((await probe.window(bundleId)).title).toBe("All Shortcuts");
       expect(await probe.front()).toBe(bundleId);
       if (list?.position && list.size) {
-        const [x, y] = list.position;
-        const [width, height] = list.size;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(list);
       } else {
         const search = await probe.windowElement(
           bundleId,
@@ -130,9 +128,7 @@ class Shortcuts {
     }
     const target = await waitFor(row, 12_000);
     if (!target.selected) {
-      const [x, y] = target.position!;
-      const [width, height] = target.size!;
-      await probe.clickPoint(x + width / 2, y + height / 2);
+      await probe.clickNode(target);
     }
     if (!(await row())?.selected) await probe.selectRow(bundleId, label);
     await waitFor(async () => (await row())?.selected || undefined, 12_000);
@@ -208,13 +204,7 @@ class Shortcuts {
       await waitFor(panel, 10_000).catch(async (cause) => {
         const controls = (await this.nodes())
           .filter(({ role }) => role === "AXSheet" || role === "AXButton" || role === "AXHeading")
-          .map(({ role, subrole, title, description, id }) => ({
-            role,
-            subrole,
-            title,
-            description,
-            id,
-          }));
+          .map(pickAX("role", "subrole", "title", "description", "id"));
         throw new Error(
           `Shortcuts ${sequence} did not open its expected dialog: ${JSON.stringify(controls.slice(0, 30))}`,
           { cause },
@@ -294,22 +284,8 @@ const cases: Record<string, (shortcuts: Shortcuts) => Promise<void>> = {
       await shortcuts.restoreLibrary();
     }
   },
-  vs: async ({ app, probe }) => {
-    const item = async () =>
-      flattenAX([await probe.menu(bundleId, "View")]).find((node) =>
-        /^(Show|Hide) Sidebar$/.test(node.title ?? ""),
-      )?.title;
-    const before = await item();
-    expect(before).toMatch(/^(Show|Hide) Sidebar$/);
-    const after = before === "Show Sidebar" ? "Hide Sidebar" : "Show Sidebar";
-    await app.runChecked("vs");
-    try {
-      await waitFor(async () => (await item()) === after || undefined);
-    } finally {
-      if ((await item()) === after) await app.runChecked("vs");
-      await waitFor(async () => (await item()) === before || undefined);
-    }
-  },
+  vs: ({ app, probe }) =>
+    expectMenuToggle(app, probe, bundleId, "vs", "View", /^(Show|Hide) Sidebar$/),
   fi: (shortcuts) =>
     shortcuts.sheet("fi", (node) => node.role === "AXButton" && hasLabel(node, "Open")),
   sn: async (shortcuts) => {
@@ -326,8 +302,7 @@ const cases: Record<string, (shortcuts: Shortcuts) => Promise<void>> = {
       await probe.typeText(name);
       const named = async () => (await shortcuts.editor()).value === name || undefined;
       if (!(await waitFor(named, 1_500).catch(() => undefined))) {
-        const copy = Bun.spawn(["/usr/bin/pbcopy"], { stdin: new Blob([name]) });
-        expect(await copy.exited).toBe(0);
+        await probe.copyText(name);
         await probe.press(bundleId, "Edit", "Select All");
         await probe.press(bundleId, "Edit", "Paste");
         await waitFor(named);
@@ -415,9 +390,7 @@ const cases: Record<string, (shortcuts: Shortcuts) => Promise<void>> = {
             "AXButton",
           );
           if (button?.enabled && button.position && button.size) {
-            const [x, y] = button.position;
-            const [width, height] = button.size;
-            await shortcuts.probe.clickPoint(x + width / 2, y + height / 2);
+            await shortcuts.probe.clickNode(button);
           } else {
             await shortcuts.probe.press(bundleId, "View", "Show Action Library");
           }
@@ -455,24 +428,11 @@ const cases: Record<string, (shortcuts: Shortcuts) => Promise<void>> = {
   },
 };
 
-test("every Shortcuts binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/shortcuts/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Shortcuts chords manage a local shortcut and switch its editor panes",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         const shortcuts = new Shortcuts(app, probe);

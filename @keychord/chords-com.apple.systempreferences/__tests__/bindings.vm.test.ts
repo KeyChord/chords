@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { test } from "bun:test";
 import {
   macOSUITestsEnabled,
   flattenAX,
@@ -6,6 +6,7 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const settings = "com.apple.systempreferences";
 const panes: Record<string, RegExp> = {
@@ -41,18 +42,7 @@ const panes: Record<string, RegExp> = {
   gpr: /^Printers & Scanners$/,
 };
 
-test("every System Settings binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(
-      new URL("../chords/com/apple/systempreferences/macos.toml", import.meta.url),
-    ).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...Object.keys(panes), "apa", "apd", "apl"].sort());
-});
+testBindingCoverage(import.meta.url, [...Object.keys(panes), "apa", "apd", "apl"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "System Settings chords open the requested panes",

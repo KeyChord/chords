@@ -1,11 +1,14 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  pickAX,
+  hasLabel,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.VoiceOverUtility";
 const panes = {
@@ -31,26 +34,11 @@ const dialogs = {
   },
 };
 
-test("every VoiceOver Utility binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(
-      new URL("../chords/com/apple/VoiceOverUtility/macos.toml", import.meta.url),
-    ).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...Object.keys(panes), ...Object.keys(dialogs), "js"].sort());
-});
+testBindingCoverage(import.meta.url, [...Object.keys(panes), ...Object.keys(dialogs), "js"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "VoiceOver Utility chords select each settings category",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundle);
@@ -64,9 +52,7 @@ test.skipIf(!macOSUITestsEnabled)(
           return nodes.some(
             (node) =>
               node.selected === true &&
-              flattenAX([node]).some((child) =>
-                [child.title, child.description, child.value].includes(category),
-              ),
+              flattenAX([node]).some((child) => hasLabel(child, category)),
           )
             ? true
             : undefined;
@@ -129,9 +115,7 @@ test.skipIf(!macOSUITestsEnabled)(
             return nodes.find(
               (node) =>
                 ["AXButton", "AXWindow", "AXStaticText"].includes(node.role ?? "") &&
-                [node.title, node.description, node.value].some(
-                  (text) => typeof text === "string" && label.test(text),
-                ),
+                hasLabel(node, label),
             );
           };
           expect(await dialog()).toBeUndefined();
@@ -141,12 +125,7 @@ test.skipIf(!macOSUITestsEnabled)(
               const nodes = flattenAX(await probe.windows(bundle, 10)).filter(({ role }) =>
                 ["AXWindow", "AXSheet", "AXButton", "AXTextField"].includes(role ?? ""),
               );
-              const controls = nodes.map(({ role, title, description, id }) => ({
-                role,
-                title,
-                description,
-                id,
-              }));
+              const controls = nodes.map(pickAX("role", "title", "description", "id"));
               throw new Error(
                 `VoiceOver Utility ${sequence} did not open its dialog: ` +
                   JSON.stringify(controls.slice(0, 40)),
@@ -159,10 +138,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 role === "AXButton" && [title, description].includes("Cancel"),
             );
             if (cancel?.position && cancel.size) {
-              await probe.clickPoint(
-                cancel.position[0] + cancel.size[0] / 2,
-                cancel.position[1] + cancel.size[1] / 2,
-              );
+              await probe.clickNode(cancel);
             } else await probe.key(53);
             await waitFor(async () => ((await dialog()) ? undefined : true));
           }

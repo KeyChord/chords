@@ -7,6 +7,7 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.Ticket-Viewer";
 const noIdentity = {
@@ -16,23 +17,11 @@ const noIdentity = {
 };
 const diagnostics = "Diagnostic Information";
 
-test("every Ticket Viewer binding has a behavior case", async () => {
-  const file = Bun.file(new URL("../chords/com/apple/Ticket-Viewer/macos.toml", import.meta.url));
-  const definition = Bun.TOML.parse(await file.text()) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["ta", "ti", ...Object.keys(noIdentity)].sort());
-});
+testBindingCoverage(import.meta.url, ["ta", "ti", ...Object.keys(noIdentity)]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Ticket Viewer opens the identity form and handles an empty ticket cache",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundleId);

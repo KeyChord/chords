@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  pickAX,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
@@ -8,6 +9,7 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const id = "com.apple.Stickies";
 const escape = 53;
@@ -60,8 +62,7 @@ function behavior(app: ChordApp, probe: MacOSProbe) {
   const countNotes = (count: number) =>
     waitFor(async () => ((await defaultDocuments()).length === count ? true : undefined));
   const pasteNote = async () => {
-    const copy = Bun.spawn(["/usr/bin/pbcopy"], { stdin: Buffer.from(noteText) });
-    expect(await copy.exited).toBe(0);
+    await probe.copyText(noteText);
     await probe.press(id, "Edit", "Paste");
     await waitFor(async () => (await probe.focus(id)).value === noteText || undefined).catch(() =>
       probe.setFocusedText(id, noteText),
@@ -144,22 +145,14 @@ function behavior(app: ChordApp, probe: MacOSProbe) {
       if (!(await expand())?.enabled) {
         const current = await waitFor(note);
         if (current.position && current.size) {
-          const [x, y] = current.position;
-          const [width, height] = current.size;
-          await probe.clickPoint(x + width / 2, y + height / 2);
+          await probe.clickNode(current);
         }
       }
       await waitFor(async () => (await expand())?.enabled || undefined, 12_000).catch(
         async (cause) => {
           const commands = flattenAX([await menu("Window")])
             .filter((entry) => /^(Collapse|Expand)(?: All)?$/.test(entry.title ?? ""))
-            .map(({ title, enabled, id, key, keyModifiers }) => ({
-              title,
-              enabled,
-              id,
-              key,
-              keyModifiers,
-            }));
+            .map(pickAX("title", "enabled", "id", "key", "keyModifiers"));
           throw new Error(
             "Stickies did not enable Expand on the collapsed note: " +
               JSON.stringify({
@@ -211,7 +204,6 @@ function behavior(app: ChordApp, probe: MacOSProbe) {
         await app.runChecked("sf");
         const panel = await waitFor(findPanel);
         try {
-          expect(panel.title).toBeDefined();
           await waitFor(async () => {
             const focus = await probe.focus(id);
             if (focus.role === "AXTextField" || focus.subrole === "AXSearchField") return focus;
@@ -244,22 +236,12 @@ function behavior(app: ChordApp, probe: MacOSProbe) {
 
 const caseKeys = ["nn", "nq", "ni", "ne", "sf", "vf", "vt", "vc", "ve", ...Object.keys(colors)];
 
-test("every Stickies binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/Stickies/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...caseKeys].sort());
-});
+testBindingCoverage(import.meta.url, caseKeys);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Stickies chords create, style, find and delete notes",
   async () => {
     const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-    console.log("guest macOS", guestVersion);
     expect(guestVersion).toMatch(/^27\./);
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {

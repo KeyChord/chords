@@ -7,6 +7,7 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.wifi.diagnostics";
 const tools = {
@@ -17,25 +18,11 @@ const tools = {
   gd: "Diagnostics",
 };
 
-test("every Wireless Diagnostics binding has a behavior case", async () => {
-  const file = Bun.file(
-    new URL("../chords/com/apple/wifi/diagnostics/macos.toml", import.meta.url),
-  );
-  const definition = Bun.TOML.parse(await file.text()) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["ga", "fo", ...Object.keys(tools)].sort());
-});
+testBindingCoverage(import.meta.url, ["ga", "fo", ...Object.keys(tools)]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Wireless Diagnostics routes assistant, file, and tool window chords",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundleId);

@@ -6,29 +6,18 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.SystemProfiler";
 const dialogs = { ro: "Open", rs: "Save", rp: "Print" };
 const detail = { rl: "Show Less Information", rm: "Show More Information" };
 
-test("every System Information binding has a behavior case", async () => {
-  const { chords } = Bun.TOML.parse(
-    await Bun.file(
-      new URL("../chords/com/apple/SystemProfiler/macos.toml", import.meta.url),
-    ).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["rn", "ff", ...Object.keys(dialogs), ...Object.keys(detail)].sort());
-});
+testBindingCoverage(import.meta.url, ["rn", "ff", ...Object.keys(dialogs), ...Object.keys(detail)]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "System Information shows and searches a system report and opens report dialogs",
   async () => {
     const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-    console.log("guest macOS", guestVersion);
     expect(guestVersion).toMatch(/^27\./);
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {

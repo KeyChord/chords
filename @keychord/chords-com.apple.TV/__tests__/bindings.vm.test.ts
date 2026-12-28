@@ -4,6 +4,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   flattenAX,
+  pickAX,
+  hasLabel,
   macOSUITestsEnabled,
   runCommand,
   waitFor,
@@ -13,6 +15,7 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { collectFailures, expectWindow, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const label = (node: AXNode) =>
   [node.title, node.description, node.value].filter(Boolean).join(" ");
@@ -46,30 +49,10 @@ function tvScenario(app: ChordApp, probe: MacOSProbe, movieFile: string) {
         ) &&
         node.position &&
         node.size &&
-        [node.title, node.description, node.value].some(
-          (value) => typeof value === "string" && /\bChordtest Film\b/.test(value),
-        ),
+        hasLabel(node, /\bChordtest Film\b/),
     );
   const escape = () => probe.key(53);
-  const openWindow = async (key: string, title: RegExp) => {
-    const find = async () => (await probe.windows(tv)).find((node) => title.test(node.title ?? ""));
-    expect(await find()).toBeUndefined();
-    await app.runChecked(key);
-    try {
-      await waitFor(find);
-    } finally {
-      const window = await find();
-      if (window?.subrole === "AXDialog") await probe.pressControl(tv, "AXButton", "Cancel");
-      else if (window?.title) {
-        await probe.closeWindow(tv, window.title);
-        if (!(await waitFor(async () => !(await find()) || undefined, 2_000).catch(() => false))) {
-          await probe.raiseWindow(tv, window.title);
-          await probe.key(13, 1 << 20);
-        }
-      }
-      await waitFor(async () => ((await find()) ? undefined : true), 12_000);
-    }
-  };
+  const openWindow = (key: string, title: RegExp) => expectWindow(app, probe, tv, key, title);
   const findSearch = async () => {
     const field = async () =>
       (await nodes()).find(
@@ -111,10 +94,7 @@ function tvScenario(app: ChordApp, probe: MacOSProbe, movieFile: string) {
       return (await nodes()).find(
         (node) =>
           ["AXCell", "AXTextField", "AXStaticText"].includes(node.role ?? "") &&
-          [node.title, node.description, node.value].some(
-            (text) =>
-              typeof text === "string" && /^(untitled playlist|playlist)(?: \d+)?$/i.test(text),
-          ),
+          hasLabel(node, /^(untitled playlist|playlist)(?: \d+)?$/i),
       );
     };
     expect(await created()).toBeUndefined();
@@ -150,10 +130,8 @@ function tvScenario(app: ChordApp, probe: MacOSProbe, movieFile: string) {
         const cancel = flattenAX([window]).find(
           (node) => node.role === "AXButton" && node.enabled && node.title === "Cancel",
         );
-        expect(cancel?.position && cancel.size).toBeDefined();
-        const [x, y] = cancel!.position!;
-        const [width, height] = cancel!.size!;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        expect(cancel).toBeDefined();
+        await probe.clickNode(cancel!);
         await waitFor(async () => !(await dialog()) || undefined, 12_000);
       }
     }
@@ -168,9 +146,7 @@ function tvScenario(app: ChordApp, probe: MacOSProbe, movieFile: string) {
       await waitFor(async () => ((await location()) === "Documents" ? true : undefined));
     }
     const movie = await waitFor(async () =>
-      (await nodes()).find(
-        (node) => node.role && [node.title, node.description, node.value].includes(movieFile),
-      ),
+      (await nodes()).find((node) => node.role && hasLabel(node, movieFile)),
     );
     await probe.clickControl(tv, movie.role!, movieFile);
     await waitFor(async () =>
@@ -211,22 +187,14 @@ function tvScenario(app: ChordApp, probe: MacOSProbe, movieFile: string) {
       const library = (await related()).find(
         (node) =>
           ["AXButton", "AXRow", "AXStaticText", "AXRadioButton"].includes(node.role ?? "") &&
-          [node.title, node.description, node.value].includes("Library"),
+          hasLabel(node, "Library"),
       );
       if (library?.position && library.size) {
-        const [x, y] = library.position;
-        const [width, height] = library.size;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(library);
       }
     }
     const homeVideos = await waitFor(findHomeVideos, 12_000).catch(async (cause) => {
-      const controls = (await related()).map(({ role, title, description, value, id }) => ({
-        role,
-        title,
-        description,
-        value,
-        id,
-      }));
+      const controls = (await related()).map(pickAX("role", "title", "description", "value", "id"));
       throw new Error(
         "TV did not show the imported video collection: " +
           JSON.stringify(
@@ -235,28 +203,16 @@ function tvScenario(app: ChordApp, probe: MacOSProbe, movieFile: string) {
         { cause },
       );
     });
-    expect(homeVideos.position && homeVideos.size).toBeDefined();
-    await probe.clickPoint(
-      homeVideos.position![0] + homeVideos.size![0] / 2,
-      homeVideos.position![1] + homeVideos.size![1] / 2,
-    );
+    await probe.clickNode(homeVideos);
     const imported = await waitFor(film, 5_000).catch(() => undefined);
     if (imported) return imported;
     const recentlyAdded = await librarySection("UIA.TV.Tabs.library.recently_added");
     if (recentlyAdded) {
-      const [x, y] = recentlyAdded.position!;
-      const [width, height] = recentlyAdded.size!;
-      await probe.clickPoint(x + width / 2, y + height / 2);
+      await probe.clickNode(recentlyAdded);
     }
     return waitFor(film, 15_000).catch(async (cause) => {
       const visible = (await related())
-        .map(({ role, title, description, value, id }) => ({
-          role,
-          title,
-          description,
-          value,
-          id,
-        }))
+        .map(pickAX("role", "title", "description", "value", "id"))
         .filter((node) => node.title || node.description || node.value);
       throw new Error(
         "TV did not show the imported fixture: " +
@@ -267,11 +223,7 @@ function tvScenario(app: ChordApp, probe: MacOSProbe, movieFile: string) {
   };
   const selectFilm = async () => {
     const item = await libraryFilm();
-    expect(item.position && item.size).toBeDefined();
-    await probe.clickPoint(
-      item.position![0] + item.size![0] / 2,
-      item.position![1] + item.size![1] / 2,
-    );
+    await probe.clickNode(item);
     await waitFor(async () => ((await menu("Actions", "Get Info…")).enabled ? true : undefined));
   };
   const toggle = async (key: string, match: RegExp) => {
@@ -414,13 +366,7 @@ function tvScenario(app: ChordApp, probe: MacOSProbe, movieFile: string) {
         .filter(({ role }) =>
           ["AXWindow", "AXSheet", "AXHeading", "AXButton", "AXSlider"].includes(role ?? ""),
         )
-        .map(({ role, title, description, value, id }) => ({
-          role,
-          title,
-          description,
-          value,
-          id,
-        }));
+        .map(pickAX("role", "title", "description", "value", "id"));
       const artifacts = process.env.CHORD_TESTING_ARTIFACTS;
       if (artifacts && (await probe.front()) === tv) {
         await runCommand(["/usr/sbin/screencapture", "-x", join(artifacts, "tv-player.png")]);
@@ -478,16 +424,7 @@ const cases: Record<string, (scenario: Scenario) => Promise<void>> = {
   pp: ({ playback }) => playback("pp", "paused", "playing"),
 };
 
-test("every TV binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/TV/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "TV chords change the native app",
@@ -495,7 +432,6 @@ test.skipIf(!macOSUITestsEnabled)(
     withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-        console.log("guest macOS", guestVersion);
         expect(guestVersion).toMatch(/^27\./);
 
         await probe.activate(tv);
@@ -524,21 +460,14 @@ test.skipIf(!macOSUITestsEnabled)(
         const scenario = tvScenario(app, probe, movieFile);
         try {
           await Bun.write(moviePath, Bun.file(fixture));
-          const failures: Error[] = [];
+          const { check, finish } = collectFailures("TV");
           for (const [key, verify] of Object.entries(cases)) {
-            try {
+            await check(key, async () => {
               await verify(scenario);
-              console.log("TV " + key + " passed");
               if (key === "a,") await ready();
-            } catch (cause) {
-              const failure = new Error("TV " + key + " did not reach its expected state", {
-                cause,
-              });
-              failures.push(failure);
-              console.error(failure);
-            }
+            });
           }
-          if (failures.length) throw new AggregateError(failures, "TV behavior failures");
+          finish();
         } finally {
           await probe.key(53);
           await rm(moviePath, { force: true });

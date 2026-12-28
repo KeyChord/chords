@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  pickAX,
+  hasLabel,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
@@ -8,11 +10,9 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.stocks";
-const definition = Bun.TOML.parse(
-  await Bun.file(new URL("../chords/com/apple/stocks/macos.toml", import.meta.url)).text(),
-) as { chords: Record<string, unknown> };
 
 type Behavior = (app: ChordApp, probe: MacOSProbe, key: string) => Promise<void>;
 
@@ -39,9 +39,7 @@ async function dismiss(probe: MacOSProbe, labels: string[], triedDisabled: Set<s
     if (triedDisabled.has(label)) return false;
     triedDisabled.add(label);
   }
-  const [x, y] = button.position;
-  const [width, height] = button.size;
-  await probe.clickPoint(x + width / 2, y + height / 2);
+  await probe.clickNode(button);
   return true;
 }
 
@@ -232,10 +230,7 @@ function sortWatchlist(title: string): Behavior {
 
 function watchlistDialog(label: string): Behavior {
   return async (app, probe, key) => {
-    const dialog = async () =>
-      (await controls(probe, 8)).find((node) =>
-        [node.title, node.description, node.value].includes(label),
-      );
+    const dialog = async () => (await controls(probe, 8)).find((node) => hasLabel(node, label));
     expect(await dialog()).toBeUndefined();
     try {
       await app.runChecked(key);
@@ -259,9 +254,7 @@ function watchlistDialog(label: string): Behavior {
             [node.title, node.description].some((text) => text === "Done" || text === "Cancel"),
         );
         if (dismiss?.position && dismiss.size?.every((dimension) => dimension > 0)) {
-          const [x, y] = dismiss.position;
-          const [width, height] = dismiss.size;
-          await probe.clickPoint(x + width / 2, y + height / 2);
+          await probe.clickNode(dismiss);
         }
         if (await dialog()) await probe.key(53);
         await waitFor(async () => ((await dialog()) ? undefined : true), 12_000).catch((cause) => {
@@ -290,21 +283,11 @@ const cases: Record<string, Behavior> = {
   js: focusSearch,
 };
 
-test("every Stocks binding has a behavior case", () => {
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Stocks chords change real application state",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundle);
@@ -328,13 +311,7 @@ test.skipIf(!macOSUITestsEnabled)(
           }, 20_000).catch(async (cause) => {
             const firstRun = (await controls(probe, 8))
               .filter(({ role }) => role === "AXSheet" || role === "AXButton")
-              .map(({ role, title, description, id, enabled }) => ({
-                role,
-                title,
-                description,
-                id,
-                enabled,
-              }));
+              .map(pickAX("role", "title", "description", "id", "enabled"));
             throw new Error(
               "Stocks did not open its watchlist: " +
                 JSON.stringify({

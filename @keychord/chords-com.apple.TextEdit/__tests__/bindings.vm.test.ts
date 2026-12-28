@@ -12,6 +12,11 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import {
+  expectPanel,
+  testBindingCoverage,
+  withUntitledDocument,
+} from "@keychord/chordtest/behavior";
 
 const id = "com.apple.TextEdit";
 const escape = 53;
@@ -22,51 +27,11 @@ function behavior(
   app: ChordApp,
   probe: MacOSProbe,
 ): Record<(typeof caseKeys)[number], () => Promise<void>> {
-  const window = (depth = 0) => probe.window(id, depth);
-  const documents = async () =>
-    (await probe.windows(id)).filter(({ subrole }) => subrole === "AXStandardWindow");
-  const newDocument = async (open: () => Promise<void>) => {
-    const count = (await documents()).length;
-    await open();
-    await waitFor(async () =>
-      (await documents()).length === count + 1 && (await window()).title?.startsWith("Untitled")
-        ? true
-        : undefined,
-    );
-    return count;
-  };
+  const newDocument = () => probe.press(id, "File", "New");
   const control = async (role: string, label: RegExp) =>
     flattenAX(await probe.windows(id, 6)).find(
       (node) => node.role === role && label.test(node.title ?? node.description ?? ""),
     );
-  const closeNewDocument = async (before: number) => {
-    const title = (await window()).title;
-    expect(title).toMatch(/^Untitled/);
-    await probe.closeWindow(id, title!);
-    await waitFor(async () => {
-      const document = (await probe.windows(id, 8)).find((node) => node.title === title);
-      const sheet = document && flattenAX([document]).find((node) => node.role === "AXSheet");
-      const discard =
-        sheet &&
-        flattenAX([sheet]).find(
-          (node) => node.role === "AXButton" && /^(Delete|Don.t Save)$/.test(node.title ?? ""),
-        );
-      if (discard?.title) await probe.pressControl(id, "AXButton", discard.title);
-      return (await documents()).length === before ? true : undefined;
-    });
-  };
-  const panel = async (sequence: string, button: RegExp) => {
-    expect(await control("AXButton", /^Cancel$/)).toBeUndefined();
-    await app.runChecked(sequence);
-    try {
-      await waitFor(async () => {
-        if (await control("AXButton", /^Cancel$/)) return control("AXButton", button);
-      });
-    } finally {
-      if (await control("AXButton", /^Cancel$/)) await probe.pressControl(id, "AXButton", "Cancel");
-      await waitFor(async () => (!(await control("AXButton", /^Cancel$/)) ? true : undefined));
-    }
-  };
   const replaceControls = async () => {
     const buttons = flattenAX(await probe.windows(id, 8)).filter(
       (node) => node.role === "AXButton" && node.subrole === "AXSegment",
@@ -101,30 +66,17 @@ function behavior(
       await setBefore(before, after);
     }
   };
-  const textMode = async (sequence: string, before: string, after: string) => {
-    const count = await newDocument(() => probe.press(id, "File", "New"));
-    try {
-      await changeFormat(sequence, before, after);
-    } finally {
-      await closeNewDocument(count);
-    }
-  };
+  const textMode = (sequence: string, before: string, after: string) =>
+    withUntitledDocument(probe, id, newDocument, () => changeFormat(sequence, before, after));
 
   return {
-    fn: async () => {
-      const count = await newDocument(() => app.runChecked("fn"));
-      await closeNewDocument(count);
-    },
-    fo: () => panel("fo", /^Open$/),
-    fs: async () => {
-      const count = await newDocument(() => probe.press(id, "File", "New"));
-      try {
-        await panel("fs", /^Save$/);
-      } finally {
-        await closeNewDocument(count);
-      }
-    },
-    fe: () => panel("fe", /^Save$/),
+    fn: () => withUntitledDocument(probe, id, () => app.runChecked("fn")),
+    fo: () => expectPanel(app, probe, id, "fo", /^Open$/),
+    fs: () =>
+      withUntitledDocument(probe, id, newDocument, () =>
+        expectPanel(app, probe, id, "fs", /^Save$/),
+      ),
+    fe: () => expectPanel(app, probe, id, "fe", /^Save$/),
     sf: () => search("sf", async () => searchFocused(await probe.focus(id))),
     sr: () => search("sr", replaceControls),
     tp: () => textMode("tp", "Make Plain Text", "Make Rich Text"),
@@ -135,22 +87,12 @@ function behavior(
   };
 }
 
-test("every TextEdit binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/TextEdit/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...caseKeys].sort());
-});
+testBindingCoverage(import.meta.url, [...caseKeys]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "TextEdit chords operate on a local document",
   async () => {
     const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-    console.log("guest macOS", guestVersion);
     expect(guestVersion).toMatch(/^27\./);
     const directory = await mkdtemp(join(tmpdir(), "chordtest-textedit-"));
     const fixture = join(directory, "Chordtest TextEdit.rtf");

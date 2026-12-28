@@ -8,11 +8,15 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import {
+  collectFailures,
+  expectMenuToggle,
+  expectSearchFocus,
+  expectWindow,
+  testBindingCoverage,
+} from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.weather";
-const definition = Bun.TOML.parse(
-  await Bun.file(new URL("../chords/com/apple/weather/macos.toml", import.meta.url)).text(),
-) as { chords: Record<string, unknown> };
 
 type Behavior = (app: ChordApp, probe: MacOSProbe, key: string) => Promise<void>;
 
@@ -31,59 +35,6 @@ async function dismiss(probe: MacOSProbe, labels: string[]) {
   if (!button) return false;
   await probe.pressControl(bundle, "AXButton", button.title || button.description!);
   return true;
-}
-
-async function focusSearch(app: ChordApp, probe: MacOSProbe, key: string) {
-  const focused = async () => (await probe.focus(bundle)).subrole === "AXSearchField";
-  if (await focused()) await probe.key(48);
-  await waitFor(async () => ((await focused()) ? undefined : true));
-  try {
-    await app.runChecked(key);
-    await waitFor(async () => ((await focused()) ? true : undefined));
-  } finally {
-    if (await focused()) await probe.key(53);
-  }
-}
-
-function toggleView(label: string): Behavior {
-  return async (app, probe, key) => {
-    const menuTitle = async () => {
-      const view = await menu(probe, "View");
-      return (
-        view &&
-        flattenAX([view]).find(
-          (node) =>
-            node.enabled && (node.title === `Show ${label}` || node.title === `Hide ${label}`),
-        )?.title
-      );
-    };
-    const before = await waitFor(menuTitle);
-    const after = before === `Show ${label}` ? `Hide ${label}` : `Show ${label}`;
-    try {
-      await app.runChecked(key);
-      await waitFor(async () => ((await menuTitle()) === after ? true : undefined));
-    } finally {
-      if ((await menuTitle()) === after) {
-        await probe.press(bundle, "View", after);
-        await waitFor(async () => ((await menuTitle()) === before ? true : undefined));
-      }
-    }
-  };
-}
-
-async function openSettings(app: ChordApp, probe: MacOSProbe, key: string) {
-  const title = "Weather Settings";
-  const settings = async () => (await probe.windows(bundle)).find((node) => node.title === title);
-  expect(await settings()).toBeUndefined();
-  try {
-    await app.runChecked(key);
-    await waitFor(settings, 10_000);
-  } finally {
-    if (await settings()) {
-      await probe.closeWindow(bundle, title);
-      await waitFor(async () => ((await settings()) ? undefined : true));
-    }
-  }
 }
 
 const units = ["Celsius", "Fahrenheit"];
@@ -143,30 +94,21 @@ async function openMap(app: ChordApp, probe: MacOSProbe, key: string) {
 }
 
 const cases: Record<string, Behavior> = {
-  js: focusSearch,
-  vs: toggleView("Sidebar"),
+  js: (app, probe, key) => expectSearchFocus(app, probe, bundle, key),
+  vs: (app, probe, key) =>
+    expectMenuToggle(app, probe, bundle, key, "View", /^(Show|Hide) Sidebar$/),
   uc: temperatureUnit("Celsius"),
   uf: temperatureUnit("Fahrenheit"),
   la: addLocation,
   mo: openMap,
-  sa: openSettings,
+  sa: (app, probe, key) => expectWindow(app, probe, bundle, key, /^Weather Settings$/),
 };
 
-test("every Weather binding has a behavior case", () => {
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Weather chords change real application state",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundle);
@@ -174,18 +116,10 @@ test.skipIf(!macOSUITestsEnabled)(
           if (await dismiss(probe, ["Continue", "Not Now", "Don’t Allow"])) return;
           return (await menu(probe, "View", "Celsius"))?.enabled ? true : undefined;
         }, 30_000);
-        const failures: string[] = [];
-        for (const [key, behavior] of Object.entries(cases)) {
-          try {
-            await behavior(app, probe, key);
-            console.log(`Weather ${key} passed`);
-          } catch (error) {
-            const failure = `Weather ${key}: ${error}`;
-            console.error(failure);
-            failures.push(failure);
-          }
-        }
-        if (failures.length) throw new Error(failures.join("\n"));
+        const { check, finish } = collectFailures("Weather");
+        for (const [key, behavior] of Object.entries(cases))
+          await check(key, () => behavior(app, probe, key));
+        finish();
       }),
     );
   },

@@ -1,19 +1,22 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
   runCommand,
   waitFor,
   withChordPackage,
   withMacOSProbe,
-  type AXNode,
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import {
+  collectFailures,
+  expectMenuToggle,
+  testBindingCoverage,
+} from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.VoiceMemos";
-const matches = (node: AXNode, text: string) =>
-  [node.title, node.description, node.value].includes(text);
 
 class VoiceMemos {
   constructor(
@@ -46,14 +49,14 @@ class VoiceMemos {
       if (
         nodes.some(
           (node) =>
-            matches(node, "No Recordings") ||
-            matches(node, "No Recording Selected") ||
-            matches(node, "Click the Record button to start a Voice Memo"),
+            hasLabel(node, "No Recordings") ||
+            hasLabel(node, "No Recording Selected") ||
+            hasLabel(node, "Click the Record button to start a Voice Memo"),
         )
       )
         return true;
       const button = ["Continue", "Not Now", "Don't Enable", "Don’t Enable"].find((text) =>
-        nodes.some((node) => node.role === "AXButton" && node.enabled && matches(node, text)),
+        nodes.some((node) => node.role === "AXButton" && node.enabled && hasLabel(node, text)),
       );
       if (button) await this.probe.pressControl(bundleId, "AXButton", button);
     }, 15_000);
@@ -101,21 +104,8 @@ const cases: Record<string, (memos: VoiceMemos) => Promise<void>> = {
     );
   },
   vs: async ({ app, probe }) => {
-    const sidebarItem = async () =>
-      flattenAX([await probe.menu(bundleId, "View").catch(() => ({}))]).find((node) =>
-        /^(Show|Hide) Sidebar$/.test(node.title ?? ""),
-      )?.title;
     await probe.activate(bundleId);
-    const before = await waitFor(sidebarItem, 12_000);
-    expect(before).toMatch(/^(Show|Hide) Sidebar$/);
-    const after = before === "Show Sidebar" ? "Hide Sidebar" : "Show Sidebar";
-    await app.runChecked("vs");
-    try {
-      await waitFor(async () => (await sidebarItem()) === after || undefined);
-    } finally {
-      if ((await sidebarItem()) === after) await app.runChecked("vs");
-      await waitFor(async () => (await sidebarItem()) === before || undefined);
-    }
+    await expectMenuToggle(app, probe, bundleId, "vs", "View", /^(Show|Hide) Sidebar$/);
   },
   jf: async ({ app, probe }) => {
     await probe.activate(bundleId);
@@ -149,7 +139,7 @@ const cases: Record<string, (memos: VoiceMemos) => Promise<void>> = {
     try {
       await memos.app.runChecked("s,");
       const window = await waitFor(settings);
-      expect(flattenAX([window]).some((node) => matches(node, "Audio Quality:"))).toBe(true);
+      expect(flattenAX([window]).some((node) => hasLabel(node, "Audio Quality:"))).toBe(true);
     } finally {
       if (await settings()) await memos.probe.closeWindow(bundleId, title);
       await waitFor(async () => ((await settings()) ? undefined : true));
@@ -157,38 +147,19 @@ const cases: Record<string, (memos: VoiceMemos) => Promise<void>> = {
   },
 };
 
-test("every Voice Memos binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/VoiceMemos/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Voice Memos chords reach recording controls, search and settings",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         const memos = new VoiceMemos(app, probe);
         await memos.ready();
-        const failures: string[] = [];
-        for (const [sequence, run] of Object.entries(cases)) {
-          try {
-            await run(memos);
-            console.log(`Voice Memos ${sequence} passed`);
-          } catch (error) {
-            failures.push(`Voice Memos ${sequence}: ${error}`);
-          }
-        }
-        if (failures.length) throw new Error(failures.join("\n"));
+        const { check, finish } = collectFailures("Voice Memos");
+        for (const [sequence, run] of Object.entries(cases))
+          await check(sequence, () => run(memos));
+        finish();
       }),
     );
   },

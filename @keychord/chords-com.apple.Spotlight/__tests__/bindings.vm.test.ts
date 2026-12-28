@@ -44,7 +44,6 @@ test.skipIf(!macOSUITestsEnabled)(
         await app.runChecked("/");
         await waitFor(async () => ((await panelVisible()) ? true : undefined), 12_000);
         console.log("Spotlight / opened the native search panel");
-        // Complete the first-run Spotlight tour on the disposable guest.
         if (!(await panelVisible())) {
           await runCommand(["/usr/bin/open", "-b", panel, "spotlight://apps"]);
         }
@@ -57,6 +56,7 @@ test.skipIf(!macOSUITestsEnabled)(
           await probe.pressControl(panel, "AXButton", "Back");
           await waitFor(async () => ((await scoped()) ? undefined : true), 10_000);
         }
+        // Complete the first-run Spotlight tour on the disposable guest.
         if (await continuing()) {
           await probe.pressControl(panel, "AXButton", "Continue");
           await waitFor(async () => ((await continuing()) ? undefined : true), 12_000);
