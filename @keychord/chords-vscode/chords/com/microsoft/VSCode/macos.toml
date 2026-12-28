@@ -7,22 +7,12 @@ file = 'vscode-command.js'
 '?f' = { name = 'Find / File' }
 
 # Find
-'f[' = [
-  { name = 'Find Previous', '@input:command' = [
-    'workbench.action.browser.findPrevious',
-  ], shortcut = 'shift+cmd+g' },
-  { name = 'workbench.action.terminal.findPrevious', '@input:command' = [
-    'workbench.action.terminal.findPrevious',
-  ], shortcut = 'shift+f3' },
-]
-'f]' = [
-  { name = 'Find Next', '@input:command' = [
-    'workbench.action.browser.findNext',
-  ], shortcut = 'cmd+g' },
-  { name = 'workbench.action.terminal.findNext', '@input:command' = [
-    'workbench.action.terminal.findNext',
-  ], shortcut = 'f3' },
-]
+'f[' = { name = 'Find Previous', '@input:command' = [
+  'workbench.action.browser.findPrevious',
+], shortcut = 'shift+cmd+g' }
+'f]' = { name = 'Find Next', '@input:command' = [
+  'workbench.action.browser.findNext',
+], shortcut = 'cmd+g' }
 'fr' = { name = 'Find and Replace', '@input:command' = [
   'editor.action.startFindReplaceAction',
 ], shortcut = 'alt+cmd+f' }
