@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
-import { launchMacOSFixture, macOSUITestsEnabled, testMacOSPackage } from "@keychord/chordtest";
-import { runCommand } from "@keychord/chordtest/macos";
+import {
+  launchMacOSFixture,
+  macOSUITestsEnabled,
+  runChordScript,
+  testMacOSPackage,
+} from "@keychord/chordtest";
 
 test.skipIf(!macOSUITestsEnabled)(
   "@keychord/chords-whatsapp: production package loads in the macOS VM",
@@ -16,17 +20,11 @@ test.skipIf(!macOSUITestsEnabled)(
     try {
       const cover = await launchMacOSFixture(source, "dev.keychord.whatsapp-cover");
       try {
-        const result = await runCommand(
-          [
-            process.env.CHORD_NATIVE_TEST_HOST!,
-            "bun",
-            Bun.fileURLToPath(new URL("./whatsapp.integration.ts", import.meta.url)),
-            target.bundleId,
-            target.output,
-            cover.bundleId,
-            cover.output,
-          ],
-          { timeout: 180_000 },
+        const result = await runChordScript(
+          new URL("./whatsapp.integration.ts", import.meta.url),
+          [target.bundleId, target.output, cover.bundleId, cover.output],
+          {},
+          180_000,
         );
         expect(result.stdout).toContain("whatsapp-app-targeting-ok");
       } finally {

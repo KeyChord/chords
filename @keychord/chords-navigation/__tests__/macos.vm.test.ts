@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
-import { launchMacOSFixture, macOSUITestsEnabled, testMacOSPackage } from "@keychord/chordtest";
-import { runCommand } from "@keychord/chordtest/macos";
+import {
+  launchMacOSFixture,
+  macOSUITestsEnabled,
+  runChordScript,
+  testMacOSPackage,
+} from "@keychord/chordtest";
 
 test.skipIf(!macOSUITestsEnabled)(
   "@keychord/chords-navigation: production package loads in the macOS VM",
@@ -19,17 +23,11 @@ test.skipIf(!macOSUITestsEnabled)(
     try {
       const cover = await launchMacOSFixture(source, "dev.keychord.navigation-cover");
       try {
-        const result = await runCommand(
-          [
-            process.env.CHORD_NATIVE_TEST_HOST!,
-            "bun",
-            Bun.fileURLToPath(new URL("./navigation.integration.ts", import.meta.url)),
-            target.bundleId,
-            target.output,
-            cover.bundleId,
-            cover.output,
-          ],
-          { timeout: 120_000 },
+        const result = await runChordScript(
+          new URL("./navigation.integration.ts", import.meta.url),
+          [target.bundleId, target.output, cover.bundleId, cover.output],
+          {},
+          120_000,
         );
         expect(result.stdout).toContain("global-navigation-ok");
       } finally {

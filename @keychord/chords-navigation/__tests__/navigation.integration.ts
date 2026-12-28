@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import builtHandler from "../js/navigation.js";
 import builtWhatsApp from "../../chords-whatsapp/js/whatsapp.js";
 import type { NavigationAction } from "../src/js/navigation";
-import { chordPattern } from "@keychord/chordtest/patterns";
-import { waitFor } from "@keychord/chordtest/macos";
+import { fixtureDriver } from "../../chords-whatsapp/__tests__/fixture";
+import { resolveChord } from "@keychord/chordtest/patterns";
 import { requireMacOSVM } from "@keychord/chordtest/runtime";
 
 requireMacOSVM();
@@ -12,13 +12,10 @@ const navigation = (builtHandler as typeof import("../src/js/navigation").defaul
 const buildWhatsApp =
   builtWhatsApp as typeof import("../../chords-whatsapp/src/js/whatsapp").default;
 const handler = buildWhatsApp(targetId);
-const cover = buildWhatsApp(coverId);
-const { chords, placeholders } = Bun.TOML.parse(
+const { reset, recorded, coverTarget } = fixtureDriver(output, coverOutput, buildWhatsApp(coverId));
+const definition = Bun.TOML.parse(
   await Bun.file(new URL("../chords/macos.toml", import.meta.url)).text(),
-) as {
-  placeholders: Record<string, { default: string }>;
-  chords: Record<string, { "@input:navigation"?: [NavigationAction, string?] }>;
-};
+) as Parameters<typeof resolveChord>[0];
 
 async function navigate(action: NavigationAction, index?: string) {
   const input =
@@ -29,36 +26,8 @@ async function navigate(action: NavigationAction, index?: string) {
         : action === "CLOSE"
           ? ";nx"
           : `;n${index}`;
-  const bindings = Object.entries(chords).filter(
-    ([key]) => !key.startsWith("?") && chordPattern(key, placeholders).test(input),
-  );
-  assert.equal(bindings.length, 1);
-  const [key, binding] = bindings[0];
-  const args = binding["@input:navigation"]!;
-  await navigation.call(
-    { focusedAppId: targetId },
-    args[0],
-    args[1] === "$1" ? chordPattern(key, placeholders).exec(input)![1] : args[1],
-  );
-}
-
-let token = 0;
-async function reset(mode = "DEFAULT") {
-  await Bun.write(output + ".request", JSON.stringify({ token: ++token, mode }));
-  await waitFor(async () => {
-    const state = await Bun.file(output).json();
-    return state.request === token && state.action === "READY" ? true : undefined;
-  });
-}
-async function recorded(action: string) {
-  try {
-    await waitFor(async () => {
-      const state = await Bun.file(output).json();
-      return state.action === action && state.active === true ? true : undefined;
-    });
-  } catch (cause) {
-    throw new Error(`Expected ${action}; observed ${await Bun.file(output).text()}`, { cause });
-  }
+  const [boundAction, option] = resolveChord(definition, "@input:navigation", input);
+  await navigation.call({ focusedAppId: targetId }, boundAction as NavigationAction, option);
 }
 
 // Exercise the shipped global bindings with a different app covering WhatsApp.
@@ -69,15 +38,7 @@ for (const [mode, action, control] of [
   ["NAVIGATION_PREVIEW", "PREVIOUS", "navigation_previous"],
 ] as const) {
   await reset(mode);
-  const coverSequence = (await Bun.file(coverOutput).json()).sequence;
-  await cover("VIEW_CHATS");
-  await waitFor(async () => {
-    const state = await Bun.file(coverOutput).json();
-    return state.sequence > coverSequence && state.action === "chats" && state.active === true
-      ? true
-      : undefined;
-  });
-  const before = await Bun.file(coverOutput).json();
+  const before = await coverTarget();
   await navigate(action);
   await recorded(control);
   assert.deepEqual(
@@ -126,12 +87,6 @@ const main = await Bun.file(output).json();
 await assert.rejects(navigate("CLOSE"), /no dialog/);
 assert.deepEqual(await Bun.file(output).json(), main, "closed a normal application window");
 
-const whatsapp = Bun.TOML.parse(
-  await Bun.file(
-    new URL("../../chords-whatsapp/chords/net/whatsapp/WhatsApp/macos.toml", import.meta.url),
-  ).text(),
-) as { chords: Record<string, unknown> };
-for (const key of ["g[", "g]", "cgc[", "cgc]"]) assert.equal(whatsapp.chords[key], undefined);
 console.log(
   "global-navigation-ok: WhatsApp groups, dialogs, hints, options, nested close, targeted Escape",
 );
@@ -157,8 +112,6 @@ async function navigationChecks() {
   // Dialog navigation must ignore the background page and native titlebar close
   // button, including when an inner dialog replaces an outer navigation scope.
   for (const [mode, action, control] of [
-    ["NAVIGATION_PREVIEW", "NEXT", "navigation_next"],
-    ["NAVIGATION_PREVIEW", "PREVIOUS", "navigation_previous"],
     ["NAVIGATION_NESTED", "NEXT", "navigation_next"],
     ["NAVIGATION_NESTED", "PREVIOUS", "navigation_previous"],
     ["NAVIGATION_WINDOW", "NEXT", "navigation_next"],

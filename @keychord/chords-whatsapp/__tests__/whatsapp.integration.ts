@@ -3,30 +3,13 @@ import builtHandler from "../js/whatsapp.js";
 import { waitFor } from "@keychord/chordtest/macos";
 import { requireMacOSVM } from "@keychord/chordtest/runtime";
 import { cases } from "./cases";
+import { fixtureDriver } from "./fixture";
 
 requireMacOSVM();
 const buildHandler = builtHandler as typeof import("../src/js/whatsapp").default;
-const [targetId, output, coverId, coverOutput, scope] = Bun.argv.slice(2);
+const [targetId, output, coverId, coverOutput] = Bun.argv.slice(2);
 const handler = buildHandler(targetId);
-const cover = buildHandler(coverId);
-let token = 0;
-async function reset(mode = "DEFAULT") {
-  await Bun.write(output + ".request", JSON.stringify({ token: ++token, mode }));
-  await waitFor(async () => {
-    const state = await Bun.file(output).json();
-    return state.request === token && state.action === "READY" ? true : undefined;
-  });
-}
-async function recorded(action: string) {
-  try {
-    await waitFor(async () => {
-      const state = await Bun.file(output).json();
-      return state.action === action && state.active === true ? true : undefined;
-    });
-  } catch (cause) {
-    throw new Error(`Expected ${action}; observed ${await Bun.file(output).text()}`, { cause });
-  }
-}
+const { reset, recorded, coverTarget } = fixtureDriver(output, coverOutput, buildHandler(coverId));
 
 const { chords } = Bun.TOML.parse(
   await Bun.file(new URL("../chords/net/whatsapp/WhatsApp/macos.toml", import.meta.url)).text(),
@@ -44,18 +27,8 @@ assert.deepEqual(
   cases.map((test) => test.chord).sort(),
 );
 for (const scenario of cases) {
-  if (scope === "VOICE" && !scenario.chord.startsWith("v") && scenario.action !== "CHAT_SWITCH")
-    continue;
   await reset(scenario.mode);
-  const coverSequence = (await Bun.file(coverOutput).json()).sequence;
-  await cover("VIEW_CHATS");
-  await waitFor(async () => {
-    const state = await Bun.file(coverOutput).json();
-    return state.sequence > coverSequence && state.action === "chats" && state.active === true
-      ? true
-      : undefined;
-  });
-  const before = await Bun.file(coverOutput).json();
+  const before = await coverTarget();
   const args = chords[scenario.chord]["@input:whatsapp"]!;
   assert.deepEqual(
     args,
@@ -160,10 +133,6 @@ await handler("CALL_CHAT");
 await waitFor(async () =>
   (await Bun.file(output).json()).chatVisible === false ? true : undefined,
 );
-console.log(
-  "whatsapp-voice-chat-ok: call controls, device sections, reactions, and chats beyond 9",
-);
-if (scope === "VOICE") process.exit(0);
 
 // Each view has different fixture rows, so using the main list's position
 // instead of the chosen filter would select a different chat. As in WhatsApp,

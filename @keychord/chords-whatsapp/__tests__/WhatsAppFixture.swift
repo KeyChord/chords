@@ -267,15 +267,6 @@ final class Fixture: NSObject, NSApplicationDelegate {
         case "info_theme": showTheme()
         case "theme_bubble": showBubble()
         case "theme_wallpaper": showWallpaper()
-        case "NavigationBar_MoreButton":
-            let menu = NSMenu()
-            let item = NSMenuItem(title: "\u{200E}Open in new window", action: #selector(openChatWindow(_:)), keyEquivalent: "")
-            item.identifier = NSUserInterfaceItemIdentifier("com.apple.action.dynamic.\(UUID())")
-            item.target = self
-            menu.addItem(item)
-            DispatchQueue.main.async { [weak self] in
-                menu.popUp(positioning: nil, at: NSPoint(x: 700, y: 530), in: self?.window.contentView)
-            }
         case "camera_open": showDevices(camera: true)
         case "audio_open": showDevices(camera: false)
         case "reactions_open": showReactions()
@@ -348,8 +339,6 @@ final class Fixture: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc func openChatWindow(_ sender: NSMenuItem) { openChatWindow() }
-
     func openChatWindow() {
         let chat = NSWindow(contentRect: NSRect(x: 120, y: 120, width: 500, height: 500), styleMask: [.titled, .closable], backing: .buffered, defer: false)
         chat.isReleasedWhenClosed = false
@@ -403,7 +392,6 @@ final class Fixture: NSObject, NSApplicationDelegate {
         button("SidebarButton_MetaAI", "Localized AI", frame: NSRect(x: 270, y: 570, width: 220, height: 30), parent: view)
         view.addSubview(ClickableText(label: "Media", frame: NSRect(x: 510, y: 570, width: 160, height: 30)) { [weak self] in self?.record("sidebar_media") })
         button("TabBarButton_More", "More", frame: NSRect(x: 510, y: 530, width: 160, height: 30), parent: view)
-        button("NavigationBar_MoreButton", "More", frame: NSRect(x: 700, y: 530, width: 160, height: 30), parent: view)
         let list = group("ChatListView_TableView", frame: NSRect(x: 20, y: 80, width: 300, height: 420), parent: view)
         let chips = group("ChatListView_chipButtonsCell", frame: NSRect(x: 0, y: 390, width: 300, height: 25), parent: list)
         for (index, label) in ["All", "Unread", "Favourites", "Groups"].enumerated() {
