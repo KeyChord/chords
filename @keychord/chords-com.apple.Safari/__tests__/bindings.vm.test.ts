@@ -10,6 +10,7 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { collectFailures, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const safari = "com.apple.Safari";
 const windowChords = ["wn", "wp", "wq", "wqa"];
@@ -27,16 +28,7 @@ const tabChords = [
 ];
 const groupChords = ["tgn", "tgq", "tg]", "tg["];
 
-test("every Safari binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/Safari/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...windowChords, ...tabChords, ...groupChords, "js"].sort());
-});
+testBindingCoverage(import.meta.url, [...windowChords, ...tabChords, ...groupChords, "js"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Safari chords navigate, create, and close actual tabs and windows",
@@ -76,15 +68,7 @@ test.skipIf(!macOSUITestsEnabled)(
           (await tabs()).findIndex(
             (node) => node.selected || node.value === true || node.value === 1,
           );
-        const failures: unknown[] = [];
-        const check = async (sequence: string, body: () => Promise<void>) => {
-          try {
-            await body();
-          } catch (error) {
-            console.error(`Safari ${sequence} failed`, error);
-            failures.push(error);
-          }
-        };
+        const { check, finish } = collectFailures("Safari");
         const invoke = async (sequence: string, predicate: () => Promise<boolean>) => {
           await waitFor(async () => ((await probe.front()) === safari ? true : undefined));
           await app.runChecked(sequence);
@@ -190,7 +174,7 @@ test.skipIf(!macOSUITestsEnabled)(
             );
           });
           await check("wqa", () => invoke("wqa", async () => (await count()) === 0));
-          if (failures.length) throw new AggregateError(failures, "Safari binding failures");
+          finish();
         } finally {
           await rm(files, { recursive: true, force: true });
         }

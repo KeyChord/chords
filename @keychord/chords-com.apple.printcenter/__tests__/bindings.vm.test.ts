@@ -1,33 +1,24 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
+  pickAX,
   runCommand,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.printcenter";
 const addPrinterApp = "com.apple.print.add";
-const definition = Bun.TOML.parse(
-  await Bun.file(new URL("../chords/com/apple/printcenter/macos.toml", import.meta.url)).text(),
-) as { chords: Record<string, unknown> };
-const sequences = Object.keys(definition.chords)
-  .filter((key) => !key.startsWith("?"))
-  .sort();
 
-test("every Print Center binding has a behavior case", () => {
-  expect(sequences).toEqual(["gc", "pa", "pd", "pi", "pt", "px"]);
-});
+testBindingCoverage(import.meta.url, ["gc", "pa", "pd", "pi", "pt", "px"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Print Center opens its printer and jobs windows and manages a disposable print queue",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         const name = "KeyChord-Q-" + process.pid;
@@ -178,14 +169,7 @@ test.skipIf(!macOSUITestsEnabled)(
           };
           const printer = await waitFor(queue, 12_000).catch(async (cause) => {
             const visible = (await controls())
-              .map(({ role, title, description, value, position, size }) => ({
-                role,
-                title,
-                description,
-                value,
-                position,
-                size,
-              }))
+              .map(pickAX("role", "title", "description", "value", "position", "size"))
               .filter(({ title, description, value }) => title || description || value);
             throw new Error(
               "Print Center did not list the disposable queue: " +
@@ -194,9 +178,7 @@ test.skipIf(!macOSUITestsEnabled)(
             );
           });
           if (printer.position && printer.size?.every((dimension) => dimension > 0)) {
-            const [x, y] = printer.position;
-            const [width, height] = printer.size;
-            await probe.clickPoint(x + width / 2, y + height / 2);
+            await probe.clickNode(printer);
           } else {
             const nativeLabel = [printer.description, printer.title, printer.value].find(
               (value): value is string => typeof value === "string" && value.startsWith(label),
@@ -219,11 +201,7 @@ test.skipIf(!macOSUITestsEnabled)(
             ];
             const sheets = flattenAX(windows).filter(({ role }) => role === "AXSheet");
             return [...sheets, ...windows].find((panel) =>
-              flattenAX([panel]).some((element) =>
-                [element.title, element.description, element.value].some(
-                  (text) => typeof text === "string" && /^(options|supply levels)$/i.test(text),
-                ),
-              ),
+              flattenAX([panel]).some((element) => hasLabel(element, /^(options|supply levels)$/i)),
             );
           };
           await app.runChecked("pi");
@@ -238,9 +216,7 @@ test.skipIf(!macOSUITestsEnabled)(
               [item.title, item.description].some((text) => /^(OK|Done|Close)$/i.test(text ?? "")),
           );
           if (dismiss) {
-            const [x, y] = dismiss.position!;
-            const [width, height] = dismiss.size!;
-            await probe.clickPoint(x + width / 2, y + height / 2);
+            await probe.clickNode(dismiss);
           } else if (info.role === "AXWindow" && (info.id || info.title)) {
             await probe.closeWindow(bundleId, (info.id || info.title)!).catch(async () => {
               await probe.raiseWindow(bundleId, (info.id || info.title)!);

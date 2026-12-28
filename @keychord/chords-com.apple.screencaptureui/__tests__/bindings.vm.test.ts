@@ -1,19 +1,9 @@
-import { expect, test } from "bun:test";
+import { test } from "bun:test";
 import { macOSUITestsEnabled } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 import { markupSequences, verifyScreenshotMarkup } from "./markup-fixture";
 
-test("every Screenshot binding has a behavior case", async () => {
-  const { chords } = Bun.TOML.parse(
-    await Bun.file(
-      new URL("../chords/com/apple/screencaptureui/macos.toml", import.meta.url),
-    ).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.values(markupSequences).sort());
-});
+testBindingCoverage(import.meta.url, Object.values(markupSequences));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Screenshot Markup saves the image",

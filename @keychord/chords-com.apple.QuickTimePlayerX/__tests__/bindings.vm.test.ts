@@ -9,6 +9,7 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const label = (node: AXNode) =>
   [node.title, node.description, node.value].filter(Boolean).join(" ");
@@ -253,18 +254,7 @@ const cases: Record<string, (scenario: Scenario) => Promise<void>> = {
   pl: ({ menuToggle }) => menuToggle("pl", /^Loop$/),
 };
 
-test("every QuickTime Player binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(
-      new URL("../chords/com/apple/QuickTimePlayerX/macos.toml", import.meta.url),
-    ).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "QuickTime Player chords change the native app",
@@ -272,7 +262,6 @@ test.skipIf(!macOSUITestsEnabled)(
     withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-        console.log("guest macOS", guestVersion);
         expect(guestVersion).toMatch(/^27\./);
 
         await probe.activate(quickTime, fixture);

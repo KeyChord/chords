@@ -1,27 +1,22 @@
-import { expect, test } from "bun:test";
+import { expect } from "bun:test";
 import {
   flattenAX,
-  macOSUITestsEnabled,
+  hasLabel,
+  until,
   waitFor,
-  withChordPackage,
-  withMacOSProbe,
   type AXNode,
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import {
+  expectMenuChoices,
+  expectMenuToggle,
+  expectPanel,
+  testScenarios,
+  type Scenario,
+} from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.reminders";
-
-type Scenario = {
-  keys: string[];
-  run: (app: ChordApp, probe: MacOSProbe) => Promise<void>;
-};
-
-async function until(check: () => Promise<boolean>, state: string) {
-  await waitFor(async () => ((await check()) ? true : undefined), 10_000).catch((cause) => {
-    throw new Error("Expected " + state, { cause });
-  });
-}
 
 async function nodes(probe: MacOSProbe) {
   return flattenAX(await probe.windows(bundleId, 8));
@@ -30,6 +25,10 @@ async function nodes(probe: MacOSProbe) {
 const fixture = "Pim";
 const menu = (probe: MacOSProbe, ...path: string[]) => probe.menu(bundleId, ...path);
 const press = (probe: MacOSProbe, ...path: string[]) => probe.press(bundleId, ...path);
+const completedToggle = async (probe: MacOSProbe) =>
+  flattenAX([await menu(probe, "View")]).find((node) =>
+    ["Show Completed", "Hide Completed"].includes(node.title ?? ""),
+  )?.title;
 
 async function prepare(probe: MacOSProbe) {
   await until(async () => {
@@ -39,11 +38,7 @@ async function prepare(probe: MacOSProbe) {
       return false;
     }
     const welcome = current.some((node) =>
-      [node.title, node.description, node.value].some(
-        (text) =>
-          typeof text === "string" &&
-          /Welcome to Reminders|What’s New in Reminders|Never Miss a Reminder/i.test(text),
-      ),
+      hasLabel(node, /Welcome to Reminders|What’s New in Reminders|Never Miss a Reminder/i),
     );
     if (welcome) {
       const button = current.find(
@@ -52,9 +47,7 @@ async function prepare(probe: MacOSProbe) {
           ["Continue", "Get Started", "Done"].includes(node.title ?? ""),
       );
       if (button?.position && button.size && button.enabled !== false) {
-        const [x, y] = button.position;
-        const [width, height] = button.size;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(button);
       }
       return false;
     }
@@ -71,50 +64,23 @@ async function selectModes(
   path: string[],
   choices: Record<string, string>,
 ) {
-  const entries = async () => flattenAX([await menu(probe, ...path)]);
   const options = Object.values(choices);
-  const initial = await entries();
-  const available = initial.filter((node) => options.includes(node.title ?? ""));
+  const available = flattenAX([await menu(probe, ...path)]).filter((node) =>
+    options.includes(node.title ?? ""),
+  );
   if (available.length === options.length && available.every((node) => node.enabled === false)) {
     for (const key of Object.keys(choices))
       await app.expectFailure(key, /Menu item .* is disabled/);
     return;
   }
-  const original = initial.find((node) => node.mark && node.title)?.title;
-  expect(original).toBeDefined();
-  const marked = async (title: string) => Boolean((await menu(probe, ...path, title)).mark);
-  try {
-    for (const [key, label] of Object.entries(choices)) {
-      if (await marked(label)) {
-        const other = options.find((candidate) => candidate !== label)!;
-        await press(probe, ...path, other);
-        await until(() => marked(other), other + " to be marked before running " + key);
-      }
-      await app.runChecked(key);
-      await until(() => marked(label), label + " to be marked");
-    }
-  } finally {
-    if (original) {
-      await press(probe, ...path, original);
-      await until(() => marked(original), original + " to be restored");
-    }
-  }
+  await expectMenuChoices(app, probe, bundleId, path, choices);
 }
 
 const scenarios: Record<string, Scenario> = {
   "opens the list composer and focuses search": {
     keys: ["nl", "jr"],
     async run(app, probe) {
-      const cancel = async () =>
-        (await nodes(probe)).some((node) => node.role === "AXButton" && node.title === "Cancel");
-      expect(await cancel()).toBe(false);
-      await app.runChecked("nl");
-      try {
-        await until(cancel, "the new list dialog");
-      } finally {
-        if (await cancel()) await probe.pressControl(bundleId, "AXButton", "Cancel");
-      }
-      await until(async () => !(await cancel()), "the new list dialog to close");
+      await expectPanel(app, probe, bundleId, "nl");
 
       const focused = async () => (await probe.focus(bundleId)).subrole === "AXSearchField";
       expect(await focused()).toBe(false);
@@ -136,38 +102,23 @@ const scenarios: Record<string, Scenario> = {
   "shows completed reminders and toggles the sidebar": {
     keys: ["vc", "vs"],
     async run(app, probe) {
-      const title = async (label: string) =>
-        flattenAX([await menu(probe, "View")]).find((node) =>
-          ["Show " + label, "Hide " + label].includes(node.title ?? ""),
-        )?.title;
-      const original = await waitFor(() => title("Completed"));
+      const original = await waitFor(() => completedToggle(probe));
       if (original === "Hide Completed") await press(probe, "View", original);
       await until(
-        async () => (await title("Completed")) === "Show Completed",
+        async () => (await completedToggle(probe)) === "Show Completed",
         "completed items to be hidden",
       );
       try {
         await app.runChecked("vc");
         await until(
-          async () => (await title("Completed")) === "Hide Completed",
+          async () => (await completedToggle(probe)) === "Hide Completed",
           "completed items to be shown",
         );
       } finally {
-        const current = await title("Completed");
+        const current = await completedToggle(probe);
         if (current && current !== original) await press(probe, "View", current);
       }
-      const sidebar = await waitFor(() => title("Sidebar"));
-      const changed = sidebar === "Show Sidebar" ? "Hide Sidebar" : "Show Sidebar";
-      await app.runChecked("vs");
-      try {
-        await until(async () => (await title("Sidebar")) === changed, changed);
-      } finally {
-        if ((await title("Sidebar")) === changed) await app.runChecked("vs");
-      }
-      await until(
-        async () => (await title("Sidebar")) === sidebar,
-        "the original sidebar visibility",
-      );
+      await expectMenuToggle(app, probe, bundleId, "vs", "View", /^(Show|Hide) Sidebar$/);
     },
   },
   "creates, schedules, completes and deletes a local reminder": {
@@ -187,9 +138,7 @@ const scenarios: Record<string, Scenario> = {
           const row = await reminder();
           return row?.position && row.size ? row : undefined;
         });
-        const [x, y] = target.position!;
-        const [width, height] = target.size!;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(target);
         await until(async () => {
           const row = await reminder();
           return Boolean(
@@ -207,10 +156,7 @@ const scenarios: Record<string, Scenario> = {
         await probe.clickControl(bundleId, "AXButton", "Cancel");
         return true;
       };
-      const toggle = async () =>
-        flattenAX([await menu(probe, "View")]).find((node) =>
-          ["Show Completed", "Hide Completed"].includes(node.title ?? ""),
-        )?.title;
+      const toggle = () => completedToggle(probe);
       const original = await waitFor(toggle);
       if (original === "Hide Completed") await press(probe, "View", original);
       await until(
@@ -228,8 +174,7 @@ const scenarios: Record<string, Scenario> = {
         const titleEntered = async () =>
           (await probe.focus(bundleId)).value === fixture || undefined;
         if (!(await waitFor(titleEntered, 1_500).catch(() => undefined))) {
-          const copy = Bun.spawn(["/usr/bin/pbcopy"], { stdin: new Blob([fixture]) });
-          expect(await copy.exited).toBe(0);
+          await probe.copyText(fixture);
           if ((await probe.focus(bundleId)).value) await press(probe, "Edit", "Select All");
           await press(probe, "Edit", "Paste");
           await until(
@@ -245,11 +190,7 @@ const scenarios: Record<string, Scenario> = {
         await app.runChecked("ed");
         await until(async () => {
           const row = await reminder();
-          return flattenAX(row ? [row] : []).some((node) =>
-            [node.title, node.description, node.value].some(
-              (value) => typeof value === "string" && /\bToday\b/.test(value),
-            ),
-          );
+          return flattenAX(row ? [row] : []).some((node) => hasLabel(node, /\bToday\b/));
         }, "the reminder to display a due date of Today");
 
         const dismissSchedulingPrompt = async () => {
@@ -264,9 +205,7 @@ const scenarios: Record<string, Scenario> = {
             !focus.size
           )
             return false;
-          const [x, y] = focus.position;
-          const [width, height] = focus.size;
-          await probe.clickPoint(x + width / 2, y + height / 2);
+          await probe.clickNode(focus);
           await until(
             async () => (await probe.focus(bundleId)).title !== "Continue",
             "the scheduling prompt to close",
@@ -363,46 +302,4 @@ const scenarios: Record<string, Scenario> = {
   },
 };
 
-test("every Reminders binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/reminders/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(
-    Object.values(scenarios)
-      .flatMap(({ keys }) => keys)
-      .sort(),
-  );
-});
-
-for (const [name, { run }] of Object.entries(scenarios)) {
-  test.skipIf(!macOSUITestsEnabled)(
-    "Reminders " + name,
-    async () => {
-      console.log(
-        "guest macOS",
-        Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-      );
-      await withChordPackage(import.meta.url, (app) =>
-        withMacOSProbe(async (probe) => {
-          await probe.activate(bundleId);
-          await until(async () => (await probe.windows(bundleId)).length > 0, "the main window");
-          try {
-            await prepare(probe);
-            await run(app, probe);
-          } catch (cause) {
-            console.error(
-              "Reminders windows",
-              JSON.stringify(await probe.windows(bundleId, 5).catch(() => [])).slice(0, 6_000),
-            );
-            throw cause;
-          }
-        }),
-      );
-    },
-    180_000,
-  );
-}
+testScenarios(import.meta.url, bundleId, prepare, scenarios);

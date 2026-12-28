@@ -4,12 +4,15 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
+  pickAX,
   runCommand,
   waitFor,
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.Photos";
 const command = 1 << 20;
@@ -31,26 +34,13 @@ const caseKeys = [
   "pd",
 ];
 
-test("every Photos binding has a behavior case", async () => {
-  const { chords } = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/Photos/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(chords)
-      .filter((sequence) => !sequence.startsWith("?"))
-      .sort(),
-  ).toEqual(caseKeys.sort());
-});
+testBindingCoverage(import.meta.url, caseKeys);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Photos chords navigate and change a disposable photo library",
   () =>
     withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
-        console.log(
-          "guest macOS",
-          Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-        );
         const photo = `Chordtest Photos ${crypto.randomUUID()}`;
         const fixture = join(homedir(), "Documents", photo);
         const menu = (...path: string[]) => probe.menu(bundleId, ...path);
@@ -62,9 +52,7 @@ test.skipIf(!macOSUITestsEnabled)(
         const closeSheet = async () => {
           const cancel = await hasButton("Cancel");
           if (cancel?.position && cancel.size) {
-            const [x, y] = cancel.position;
-            const [width, height] = cancel.size;
-            await probe.clickPoint(x + width / 2, y + height / 2);
+            await probe.clickNode(cancel);
           } else {
             await probe.key(53);
           }
@@ -119,6 +107,7 @@ test.skipIf(!macOSUITestsEnabled)(
             }
             const main = await probe.window(bundleId);
             if (
+              main.id === "MainWindow" &&
               main.subrole === "AXStandardWindow" &&
               (await menu("File", "Import…").catch(() => undefined))?.enabled
             )
@@ -126,16 +115,6 @@ test.skipIf(!macOSUITestsEnabled)(
           }, 25_000);
 
           // Seed the fresh library before opening the other native panels.
-          await waitFor(async () => {
-            const window = await probe.window(bundleId);
-            return (
-              (window.id === "MainWindow" &&
-                window.subrole === "AXStandardWindow" &&
-                (await menu("File", "Import…")).enabled) ||
-              undefined
-            );
-          }, 15_000);
-
           const names = ["Chordtest Photo 1.jpg", "Chordtest Photo 2.jpg", "Chordtest Photo 3.jpg"];
           const mediaCount = async () =>
             Number(
@@ -253,14 +232,12 @@ test.skipIf(!macOSUITestsEnabled)(
               (await controls()).find(
                 (node) =>
                   node.role === "AXStaticText" &&
-                  [node.title, node.description, node.value].includes("Library") &&
+                  hasLabel(node, "Library") &&
                   node.position &&
                   node.size?.every((dimension) => dimension > 0),
               ),
             );
-            const [x, y] = label.position!;
-            const [width, height] = label.size!;
-            await probe.clickPoint(x + width / 2, y + height / 2);
+            await probe.clickNode(label);
             if (await waitFor(isLibrary, 2_000).catch(() => undefined)) return;
             await probe.selectRow(bundleId, "Library");
             await waitFor(isLibrary, 12_000).catch(async (cause) => {
@@ -291,14 +268,7 @@ test.skipIf(!macOSUITestsEnabled)(
             const roles = ["AXButton", "AXRadioButton", "AXHeading", "AXPopUpButton", "AXGroup"];
             const nodes = (await controls())
               .filter((node) => roles.includes(node.role ?? ""))
-              .map(({ role, title, description, id, value, selected }) => ({
-                role,
-                title,
-                description,
-                id,
-                value,
-                selected,
-              }));
+              .map(pickAX("role", "title", "description", "id", "value", "selected"));
             throw new Error(
               "Photos Library date controls did not appear: " + JSON.stringify(nodes.slice(0, 50)),
               { cause },
@@ -316,15 +286,7 @@ test.skipIf(!macOSUITestsEnabled)(
             await app.runChecked(sequence).catch(async (cause) => {
               const window = await probe.window(bundleId);
               const available = (await dates()).map(
-                ({ role, title, description, value, enabled, position, size }) => ({
-                  role,
-                  title,
-                  description,
-                  value,
-                  enabled,
-                  position,
-                  size,
-                }),
+                pickAX("role", "title", "description", "value", "enabled", "position", "size"),
               );
               throw new Error(
                 "Photos could not activate " + label + ": " + JSON.stringify({ window, available }),
@@ -333,13 +295,7 @@ test.skipIf(!macOSUITestsEnabled)(
             });
             await waitFor(() => selectedDate(label), 10_000).catch(async (cause) => {
               const state = (await dates()).map(
-                ({ role, title, description, value, selected }) => ({
-                  role,
-                  title,
-                  description,
-                  value,
-                  selected,
-                }),
+                pickAX("role", "title", "description", "value", "selected"),
               );
               throw new Error("Photos did not select " + label + ": " + JSON.stringify(state), {
                 cause,
@@ -380,14 +336,10 @@ test.skipIf(!macOSUITestsEnabled)(
                 node.size?.every((dimension) => dimension > 0) &&
                 ((node.role === "AXGroup" && node.id === "mediaKind_asset") ||
                   (["AXCell", "AXImage", "AXButton"].includes(node.role ?? "") &&
-                    [node.title, node.description, node.value].some(
-                      (text) => typeof text === "string" && /\bChordtest Photo [123]\b/.test(text),
-                    ))),
+                    hasLabel(node, /\bChordtest Photo [123]\b/))),
             );
             if (thumbnail?.position && thumbnail.size) {
-              const [x, y] = thumbnail.position;
-              const [width, height] = thumbnail.size;
-              await probe.clickPoint(x + width / 2, y + height / 2);
+              await probe.clickNode(thumbnail);
             } else {
               await probe.key(124);
             }
@@ -432,10 +384,7 @@ test.skipIf(!macOSUITestsEnabled)(
 
           const createCollection = async (sequence: string, kind: string) => {
             const name = "Untitled " + kind;
-            const exists = async () =>
-              (await controls()).some((node) =>
-                [node.title, node.value, node.description].includes(name),
-              );
+            const exists = async () => (await controls()).some((node) => hasLabel(node, name));
             expect(await exists()).toBe(false);
             await app.runChecked(sequence);
             await waitFor(async () => (await exists()) || undefined);

@@ -11,6 +11,7 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { expectPanel, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const id = "com.apple.Preview";
 const escape = 53;
@@ -69,19 +70,7 @@ function behavior(
 ): Record<(typeof caseKeys)[number], () => Promise<void>> {
   const menu = (...path: string[]) => probe.menu(id, ...path);
   const nodes = async () => flattenAX(await probe.windows(id, 7));
-  const button = async (title: RegExp) =>
-    (await nodes()).find((node) => node.role === "AXButton" && title.test(node.title ?? ""));
-  const panel = async (sequence: string, title: RegExp) => {
-    await app.runChecked(sequence);
-    try {
-      await waitFor(async () => {
-        if (await button(/^Cancel$/)) return button(title);
-      });
-    } finally {
-      if (await button(/^Cancel$/)) await probe.pressControl(id, "AXButton", "Cancel");
-      await waitFor(async () => (!(await button(/^Cancel$/)) ? true : undefined));
-    }
-  };
+  const panel = (sequence: string, title: RegExp) => expectPanel(app, probe, id, sequence, title);
   const setView = async (title: string) => {
     if (!(await menu("View", title)).mark) await probe.press(id, "View", title);
     await waitFor(async () => ((await menu("View", title)).mark ? true : undefined));
@@ -180,9 +169,7 @@ function behavior(
         const firstPage = await waitFor(async () =>
           (await nodes()).find((node) => node.role === "AXPage" && node.position && node.size),
         );
-        const [x, y] = firstPage.position!;
-        const [width, height] = firstPage.size!;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(firstPage);
         await waitFor(async () =>
           (await probe.focus(id)).subrole !== "AXSearchField" ? true : undefined,
         );
@@ -247,22 +234,12 @@ function behavior(
   };
 }
 
-test("every Preview binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/Preview/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...caseKeys].sort());
-});
+testBindingCoverage(import.meta.url, [...caseKeys]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Preview chords navigate a three-page PDF and export an image",
   async () => {
     const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-    console.log("guest macOS", guestVersion);
     expect(guestVersion).toMatch(/^27\./);
     const directory = await mkdtemp(join(tmpdir(), "chordtest-preview-"));
     const fixture = join(directory, "Chordtest Preview.pdf");

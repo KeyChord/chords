@@ -18,10 +18,6 @@ export async function verifyScreenshotMarkup(
   testURL: string,
   action: keyof typeof markupSequences,
 ) {
-  console.log(
-    "guest macOS",
-    Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-  );
   await withChordPackage(testURL, (app) =>
     withMacOSProbe(async (probe) => {
       const directory = await mkdtemp(join(tmpdir(), "chordtest-screenshot-"));
@@ -92,9 +88,7 @@ export async function verifyScreenshotMarkup(
             { cause },
           );
         });
-        const [x, y] = thumbnail.position!;
-        const [width, height] = thumbnail.size!;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(thumbnail);
         await waitFor(markupWindow, 12_000);
       };
       const clipboardHasImage = async () => {
@@ -113,8 +107,7 @@ export async function verifyScreenshotMarkup(
           console.log("Screenshot fs saved the image");
           await closeMarkup();
         } else {
-          const clearClipboard = Bun.spawn(["/usr/bin/pbcopy"], { stdin: new Blob(["Chordtest"]) });
-          expect(await clearClipboard.exited).toBe(0);
+          await probe.copyText("Chordtest");
           expect(await clipboardHasImage()).toBe(false);
           await openMarkup();
           expect(await savedImages()).toEqual([]);

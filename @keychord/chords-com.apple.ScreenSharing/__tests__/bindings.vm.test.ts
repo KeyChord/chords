@@ -6,14 +6,9 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.ScreenSharing";
-const definition = Bun.TOML.parse(
-  await Bun.file(new URL("../chords/com/apple/ScreenSharing/macos.toml", import.meta.url)).text(),
-) as { chords: Record<string, unknown> };
-const sequences = Object.keys(definition.chords)
-  .filter((key) => !key.startsWith("?"))
-  .sort();
 
 const remoteOnly = {
   cs: ["Connection", "Save As…"],
@@ -22,17 +17,11 @@ const remoteOnly = {
   vf: ["View", "Full Quality"],
 };
 
-test("every Screen Sharing binding has a behavior case", () => {
-  expect(sequences).toEqual(["gs", "cn", "co", "wc", "wf", ...Object.keys(remoteOnly)].sort());
-});
+testBindingCoverage(import.meta.url, ["gs", "cn", "co", "wc", "wf", ...Object.keys(remoteOnly)]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Screen Sharing opens its local connection tools and rejects remote commands without a session",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundleId);
@@ -57,8 +46,7 @@ test.skipIf(!macOSUITestsEnabled)(
           ["co", "Open"],
         ]) {
           await app.runChecked(sequence);
-          const cancel = await waitFor(() => dialog("Cancel"));
-          expect(cancel.role).toBe("AXButton");
+          await waitFor(() => dialog("Cancel"));
           await waitFor(() => dialog(button));
           await probe.pressControl(bundleId, "AXButton", "Cancel");
           await waitFor(async () => ((await dialog("Cancel")) ? undefined : true));

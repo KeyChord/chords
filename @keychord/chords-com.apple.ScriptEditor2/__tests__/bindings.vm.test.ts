@@ -12,6 +12,11 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import {
+  expectPanel,
+  testBindingCoverage,
+  withUntitledDocument,
+} from "@keychord/chordtest/behavior";
 
 const id = "com.apple.ScriptEditor2";
 const escape = 53;
@@ -27,73 +32,34 @@ function behavior(app: ChordApp, probe: MacOSProbe) {
     flattenAX([await probe.window(id, 7)]).find(
       (node) => node.role === "AXTextArea" && /script source/i.test(node.description ?? ""),
     );
-  const newScript = async (open: () => Promise<void>) => {
-    const before = (await probe.windows(id)).length;
-    await open();
-    await waitFor(async () =>
-      (await probe.windows(id)).length === before + 1 &&
-      (await probe.window(id)).title?.startsWith("Untitled")
-        ? true
-        : undefined,
-    );
-    return before;
-  };
-  const closeScript = async (before: number) => {
-    const title = (await probe.window(id)).title;
-    expect(title).toMatch(/^Untitled/);
-    await probe.closeWindow(id, title!);
-    await waitFor(async () => {
-      const document = (await probe.windows(id, 8)).find((node) => node.title === title);
-      const sheet = document && flattenAX([document]).find((node) => node.role === "AXSheet");
-      const discard =
-        sheet &&
-        flattenAX([sheet]).find(
-          (node) => node.role === "AXButton" && /^(Delete|Don.t Save)$/.test(node.title ?? ""),
-        );
-      if (discard?.title) await probe.pressControl(id, "AXButton", discard.title);
-      return (await probe.windows(id)).length === before ? true : undefined;
-    });
-  };
   const replaceSource = async (text: string) => {
     const source = await waitFor(async () => {
       const value = await editor();
-      if (value?.position && value.size) return { position: value.position, size: value.size };
+      if (value?.position && value.size) return value;
     });
-    await probe.clickPoint(
-      source.position[0] + source.size[0] / 2,
-      source.position[1] + source.size[1] / 2,
-    );
+    await probe.clickNode(source);
     await waitFor(async () =>
       /script source/i.test((await probe.focus(id)).description ?? "") ? true : undefined,
     );
-    const copy = Bun.spawn(["/usr/bin/pbcopy"], { stdin: new Blob([text]) });
-    expect(await copy.exited).toBe(0);
+    await probe.copyText(text);
     if ((await editor())?.value) await probe.press(id, "Edit", "Select All");
     await probe.press(id, "Edit", "Paste");
     await waitFor(async () => ((await editor())?.value === text ? true : undefined));
   };
-  const withScript = async (text: string, check: () => Promise<void>) => {
-    const before = await newScript(() => probe.press(id, "File", "New"));
-    try {
-      await replaceSource(text);
-      await check();
-    } finally {
-      if ((await menu("Script", "Stop")).enabled) await probe.press(id, "Script", "Stop");
-      await closeScript(before);
-    }
-  };
-  const panel = async (sequence: string, confirm: RegExp) => {
-    expect(await button(/^Cancel$/)).toBeUndefined();
-    await app.runChecked(sequence);
-    try {
-      await waitFor(async () => {
-        if (await button(/^Cancel$/)) return button(confirm);
-      });
-    } finally {
-      if (await button(/^Cancel$/)) await probe.pressControl(id, "AXButton", "Cancel");
-      await waitFor(async () => (!(await button(/^Cancel$/)) ? true : undefined));
-    }
-  };
+  const withScript = (text: string, check: () => Promise<void>) =>
+    withUntitledDocument(
+      probe,
+      id,
+      () => probe.press(id, "File", "New"),
+      async () => {
+        try {
+          await replaceSource(text);
+          await check();
+        } finally {
+          if ((await menu("Script", "Stop")).enabled) await probe.press(id, "Script", "Stop");
+        }
+      },
+    );
   const findBar = (node: AXNode) =>
     node.subrole === "AXSearchField" ||
     (node.role === "AXTextField" && /find|search/i.test(node.description ?? node.title ?? ""));
@@ -139,12 +105,9 @@ function behavior(app: ChordApp, probe: MacOSProbe) {
   const running = async () => (await menu("Script", "Stop")).enabled === true;
 
   return {
-    fn: async () => {
-      const before = await newScript(() => app.runChecked("fn"));
-      await closeScript(before);
-    },
-    fo: () => panel("fo", /^Open$/),
-    fe: () => panel("fe", /^(Save|Export)$/),
+    fn: () => withUntitledDocument(probe, id, () => app.runChecked("fn")),
+    fo: () => expectPanel(app, probe, id, "fo", /^Open$/),
+    fe: () => expectPanel(app, probe, id, "fe", /^(Save|Export)$/),
     sf: () => search("sf"),
     sr: () => search("sr", true),
     rc: () =>
@@ -190,22 +153,12 @@ function behavior(app: ChordApp, probe: MacOSProbe) {
 
 const caseKeys = ["fn", "fo", "fe", "sf", "sr", "rc", "rr", "rs", "vd", "vr", "vl", "vn"];
 
-test("every Script Editor binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/ScriptEditor2/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...caseKeys].sort());
-});
+testBindingCoverage(import.meta.url, caseKeys);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Script Editor chords edit, compile and control local AppleScripts",
   async () => {
     const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-    console.log("guest macOS", guestVersion);
     expect(guestVersion).toMatch(/^27\./);
     const directory = await mkdtemp(join(tmpdir(), "chordtest-script-editor-"));
     const fixture = join(directory, "Chordtest Script Editor.applescript");

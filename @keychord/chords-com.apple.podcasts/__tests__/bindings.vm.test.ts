@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
+  pickAX,
   runCommand,
   waitFor,
   withChordPackage,
@@ -11,6 +13,7 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { collectFailures, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const label = (node: AXNode) =>
   [node.title, node.description, node.value].filter(Boolean).join(" ");
@@ -31,9 +34,7 @@ async function dismissIntro(probe: MacOSProbe) {
       node.enabled !== false,
   );
   if (!button?.position || !button.size) return false;
-  const [x, y] = button.position;
-  const [width, height] = button.size;
-  await probe.clickPoint(x + width / 2, y + height / 2);
+  await probe.clickNode(button);
   return true;
 }
 
@@ -142,9 +143,7 @@ function podcastScenario(
   const dismissNotifications = async () => {
     const button = await notificationPrompt();
     if (!button) return false;
-    const [x, y] = button.position!;
-    const [width, height] = button.size!;
-    await probe.clickPoint(x + width / 2, y + height / 2);
+    await probe.clickNode(button);
     await waitFor(async () => !(await notificationPrompt()) || undefined, 8_000);
     return true;
   };
@@ -189,10 +188,7 @@ function podcastScenario(
     };
     if (await searchField()) {
       const home = await show(/^Home(?: |$)/);
-      expect(home.position && home.size).toBeDefined();
-      const [x, y] = home.position!;
-      const [width, height] = home.size!;
-      await probe.clickPoint(x + width / 2, y + height / 2);
+      await probe.clickNode(home);
       await waitFor(async () => !(await searchField()) || undefined);
     }
     await app.runChecked("g/");
@@ -211,9 +207,7 @@ function podcastScenario(
               )
             : undefined;
         if (dismiss?.position && dismiss.size) {
-          const [x, y] = dismiss.position;
-          const [width, height] = dismiss.size;
-          await probe.clickPoint(x + width / 2, y + height / 2);
+          await probe.clickNode(dismiss);
           return;
         }
         const search = await searchField();
@@ -330,11 +324,7 @@ function podcastScenario(
           { cause },
         );
       });
-      const pasteboard = Bun.spawn(["/usr/bin/pbcopy"], {
-        stdin: new Blob([feed.url]),
-        timeout: 5_000,
-      });
-      expect(await pasteboard.exited).toBe(0);
+      await probe.copyText(feed.url);
       await probe.key(9, command);
       const entered = async () => (await probe.focus(podcasts)).value === feed.url || undefined;
       if (!(await waitFor(entered, 1_500).catch(() => undefined))) {
@@ -363,13 +353,7 @@ function podcastScenario(
         const visible = current.map(label).filter(Boolean).slice(0, 50);
         const navigation = current
           .filter((node) => /^(Shows|Recently Updated)$/.test(label(node)))
-          .map(({ role, id, position, size, selected }) => ({
-            role,
-            id,
-            position,
-            size,
-            selected,
-          }));
+          .map(pickAX("role", "id", "position", "size", "selected"));
         throw new Error(
           "Podcasts fetched the feed but did not list the show: " +
             JSON.stringify({ window: await probe.window(podcasts), navigation, visible }),
@@ -427,14 +411,7 @@ function podcastScenario(
       }, 10_000).catch(async (cause) => {
         const controls = (await nodes())
           .filter((node) => label(node) || node.id)
-          .map(({ role, title, description, value, position, id }) => ({
-            role,
-            title,
-            description,
-            value,
-            position,
-            id,
-          }));
+          .map(pickAX("role", "title", "description", "value", "position", "id"));
         throw new Error(
           "Podcasts could not open the downloaded show's card: " +
             JSON.stringify({
@@ -444,9 +421,7 @@ function podcastScenario(
           { cause },
         );
       });
-      const [x, y] = showCard.position!;
-      const [width, height] = showCard.size!;
-      await probe.clickPoint(x + width / 2, y + height / 2);
+      await probe.clickNode(showCard);
     }
     const item = await waitFor(episode, 12_000).catch(async (cause) => {
       const visible = (await nodes()).map(label).filter(Boolean).slice(0, 40);
@@ -471,9 +446,7 @@ function podcastScenario(
       if (!(await waitFor(streamed, 2_500).catch(() => false)) && feed.audioRequests() === 0) {
         const current = await playButton();
         if (current?.position && current.size) {
-          const [x, y] = current.position;
-          const [width, height] = current.size;
-          await probe.clickPoint(x + width / 2, y + height / 2);
+          await probe.clickNode(current);
         }
       }
     }
@@ -521,9 +494,7 @@ function podcastScenario(
           node.size,
       );
       if (button?.position && button.size) {
-        const [x, y] = button.position;
-        const [width, height] = button.size;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(button);
       }
       await waitFor(() => transport("Play"), 10_000);
     }
@@ -549,9 +520,7 @@ function podcastScenario(
     if ((await elapsed()) === undefined) {
       const nowPlaying = await probe.windowElement(podcasts, "Show Now Playing", "AXButton");
       if (nowPlaying?.enabled && nowPlaying.position && nowPlaying.size) {
-        const [x, y] = nowPlaying.position;
-        const [width, height] = nowPlaying.size;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(nowPlaying);
       }
     }
     const before = await waitFor(elapsed);
@@ -565,10 +534,7 @@ function podcastScenario(
     const showTitle = async () => {
       const window = await probe.window(podcasts);
       if (window.title === name) return window;
-      return (await nodes()).find(
-        (node) =>
-          node.role === "AXHeading" && [node.title, node.description, node.value].includes(name),
-      );
+      return (await nodes()).find((node) => node.role === "AXHeading" && hasLabel(node, name));
     };
     const home = await waitFor(async () =>
       (await nodes()).find(
@@ -606,16 +572,7 @@ const cases: Record<string, (scenario: Scenario) => Promise<void>> = {
   "a,": ({ settings }) => settings(),
 };
 
-test("every Podcasts binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/podcasts/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Podcasts chords change the native app",
@@ -623,7 +580,6 @@ test.skipIf(!macOSUITestsEnabled)(
     withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-        console.log("guest macOS", guestVersion);
         expect(guestVersion).toMatch(/^27\./);
 
         const feed = await startFeed();
@@ -639,9 +595,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 ),
             );
             if (button?.position && button.size && button.enabled !== false) {
-              const [x, y] = button.position;
-              const [width, height] = button.size;
-              await probe.clickPoint(x + width / 2, y + height / 2);
+              await probe.clickNode(button);
               return;
             }
             const station = await probe
@@ -656,21 +610,13 @@ test.skipIf(!macOSUITestsEnabled)(
             );
           }, 25_000);
           const scenario = podcastScenario(app, probe, feed);
-          const failures: Error[] = [];
-          for (const [key, verify] of Object.entries(cases)) {
-            try {
+          const { check, finish } = collectFailures("Podcasts");
+          for (const [key, verify] of Object.entries(cases))
+            await check(key, async () => {
               if ((await probe.front()) !== podcasts) await probe.activate(podcasts);
               await verify(scenario);
-              console.log("Podcasts " + key + " passed");
-            } catch (cause) {
-              const failure = new Error("Podcasts " + key + " did not reach its expected state", {
-                cause,
-              });
-              failures.push(failure);
-              console.error(failure);
-            }
-          }
-          if (failures.length) throw new AggregateError(failures, "Podcasts behavior failures");
+            });
+          finish();
         } finally {
           feed.server.stop(true);
           await probe.key(53);
