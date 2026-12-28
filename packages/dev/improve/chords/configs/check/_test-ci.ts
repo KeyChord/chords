@@ -14,7 +14,7 @@ await testCi({
     },
     macos: {
       runner: "xcode-27",
-      minutes: 8,
+      minutes: 4,
       description: "the tests that need macOS, but no installed app, permission or person",
     },
     tooling: {
