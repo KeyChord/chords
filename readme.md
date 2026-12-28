@@ -277,7 +277,8 @@ the packages listed in `.moon/workspace.yml`.
 Native artifact checks are manual because rebuilding addons can be slow:
 `vp run native:check` checks that Swift module names are unique across packages,
 rebuilds with moon, and fails if any committed `.node` file's machine code differs
-from the rebuild. Commit the rebuilt `target/` and `js/` files when it does.
+from the rebuild, copies vendored into other packages included. Run `vp run build` and
+commit the changed `target/` and `js/` files when it does.
 
 > Mach-O output is not byte-reproducible -- the linker mints a fresh `LC_UUID`
 > each run -- so the check compares disassembled machine code rather than file
