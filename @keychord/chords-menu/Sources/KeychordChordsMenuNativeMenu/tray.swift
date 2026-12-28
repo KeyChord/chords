@@ -1,12 +1,12 @@
 // Native macOS menu-bar-extra scanner used by `src/js/tray.ts` through the Rex module in `menu.swift`.
 //
-// macOS has no public API for enumerating status items. This preserves the existing handler's
-// strategy: inspect Accessibility elements along the main menu bar, select one by position, use
-// AXPress for a left click when available, and otherwise post a mouse click at its center.
+// macOS has no public API for enumerating status items. This inspects Accessibility
+// elements along the main menu bar, selects one by position, uses AXPress for a left click when
+// available, and otherwise posts a mouse click at its center.
 //
-// Accessibility access goes through AXorcist, matching `chords-menu`. AXorcist's accessors are
-// MainActor-isolated. The Rex members in `menu.swift` are async, so the JS side gets a Promise;
-// the desktop app and Chord CLI service the main run loop.
+// Accessibility access goes through AXorcist, whose accessors are MainActor-isolated. The Rex
+// members in `menu.swift` are async, so the JS side gets a Promise; the desktop app and Chord CLI
+// service the main run loop.
 
 import AppKit
 import AXorcistRuntime
@@ -207,8 +207,6 @@ func performTrayAction(_ command: TrayAction) async throws {
     }
 }
 
-// MARK: - Item discovery
-
 struct TrayElement {
     let element: Element
     /// AXFrame at discovery time; `x` drives the scan, `width` centers the fallback click.
@@ -255,14 +253,10 @@ func click(at point: CGPoint, type: TrayClickType) async throws {
 }
 
 @MainActor
-func activate(_ item: TrayElement, y: CGFloat, clickType: TrayClickType) async throws {
+func activate(_ item: TrayElement, clickType: TrayClickType) async throws {
     if clickType == .left, item.element.isActionSupported(kAXPressAction) {
-        do {
-            try item.element.performAction(.press)
-            print("AXPress: succeeded")
-        } catch let error as AccessibilitySystemError {
-            throw error
-        }
+        try item.element.performAction(.press)
+        print("AXPress: succeeded")
         return
     }
 
@@ -273,7 +267,7 @@ func activate(_ item: TrayElement, y: CGFloat, clickType: TrayClickType) async t
     }
 
     try await click(
-        at: CGPoint(x: item.frame.midX, y: y),
+        at: CGPoint(x: item.frame.midX, y: item.frame.midY),
         type: clickType
     )
 }
@@ -287,12 +281,6 @@ private func runTrayItemAction(trayIndex: Int, clickType: TrayClickType?) async 
 // MARK: - Control Center
 
 @MainActor
-private func children(of element: Element) -> [Element] {
-    let children = element.attribute(Attribute<[AXUIElement]>(kAXChildrenAttribute)) ?? []
-    return children.map(Element.init)
-}
-
-@MainActor
 private func windows(of application: Element) -> [Element] {
     application.windows() ?? []
 }
@@ -303,7 +291,7 @@ private func find(in roots: [Element], matching predicate: (Element) -> Bool) ->
     func walk(_ element: Element, depth: Int) -> Element? {
         guard depth < 30, visited.insert(element).inserted else { return nil }
         if predicate(element) { return element }
-        for child in children(of: element) {
+        for child in axChildren(element) {
             if let match = walk(child, depth: depth + 1) { return match }
         }
         return nil
@@ -468,7 +456,7 @@ private func adjust(_ slider: Element, increase: Bool) async throws {
     }
     // Some Control Center sliders expose read-only AXValue, but provide adjacent +/- buttons.
     if let parent = slider.parent() {
-        let siblings = children(of: parent)
+        let siblings = axChildren(parent)
         if let index = siblings.firstIndex(of: slider) {
             let neighbor = increase
                 ? siblings.dropFirst(index + 1).first

@@ -80,11 +80,10 @@ struct MenuBarSelection: Sendable {
             offset = min(items.count - 1, max(0, offset + (step == "[" ? -1 : 1)))
         }
         let item = items[offset]
-        let y = item.frame.midY
         if let clickType {
-            try await activate(item, y: y, clickType: clickType)
+            try await activate(item, clickType: clickType)
         } else {
-            let point = CGPoint(x: item.frame.midX, y: y)
+            let point = CGPoint(x: item.frame.midX, y: item.frame.midY)
             CGWarpMouseCursorPosition(point)
             try InputDriver.move(to: point)
         }
@@ -93,9 +92,7 @@ struct MenuBarSelection: Sendable {
 
 @MainActor
 private func visibleMenuBarItems(in bar: Element, bounds: CGRect) -> [TrayElement] {
-    let children = bar.attribute(Attribute<[AXUIElement]>(kAXChildrenAttribute)) ?? []
-    return children.compactMap { child in
-        let element = Element(child)
+    axChildren(bar).compactMap { element in
         guard element.role() == kAXMenuBarItemRole,
               let frame = element.frame(), !frame.isEmpty,
               frame.minX >= bounds.minX, frame.maxX <= bounds.maxX,

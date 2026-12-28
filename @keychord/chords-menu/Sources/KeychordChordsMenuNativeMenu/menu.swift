@@ -133,7 +133,7 @@ private func log(_ message: String) {
 }
 
 @MainActor
-private func axChildren(_ element: Element) -> [Element] {
+func axChildren(_ element: Element) -> [Element] {
     // Preserve AXChildren order exactly: AXorcist's children() also discovers alternative
     // relationships. Menu indices and occurrence queries rely on the original AX hierarchy.
     let children: [AXUIElement] = element.attribute(Attribute<[AXUIElement]>(kAXChildrenAttribute)) ?? []
@@ -280,7 +280,6 @@ private func clickTopLevelMenu(_ items: [Element], repeatedLetters query: String
     // Index zero is the system Apple menu, regardless of its localized AX title.
     // Reserve it for numeric selection; it must not consume a letter occurrence.
     let matches = items.dropFirst().filter { name(of: $0).hasPrefix(prefix) }
-    log("Top-level repeated-letter query \"\(query)\" -> prefix \"\(prefix)\", occurrence \(occurrence)")
     log("Top-level matches: \(matches.map { ($0.title() ?? "") })")
     guard matches.count >= occurrence else {
         throw MenuError.noTopLevelMatch(prefix: prefix, occurrence: occurrence, found: matches.count)
@@ -297,7 +296,6 @@ private func clickExpandedMenuItem(_ items: [Element], query: String) throws {
     }
     let (pattern, occurrence) = try parseExpandedItemQuery(query)
     log("Expanded menu context: \"\((selected.menuBarItem.title() ?? ""))\"")
-    log("Expanded-item query \"\(query)\" -> pattern \"\(pattern)\", occurrence \(occurrence)")
 
     let candidates = collectMenuItemsDepthFirst(selected.menu).filter { item in
         guard (item.isEnabled() ?? true) else {
@@ -393,17 +391,10 @@ private func clickFirstMenuPath(_ items: [Element], value: String) throws {
 
 @MainActor
 private func focusToolbarControl(in application: Element, target: NSRunningApplication, subrole: String) async throws {
-    func search(_ element: Element, depth: Int) -> Element? {
-        if element.subrole() == subrole, element.isEnabled() != false { return element }
-        if depth == 0 { return nil }
-        for child in axChildren(element) {
-            if let match = search(child, depth: depth - 1) { return match }
-        }
-        return nil
-    }
     guard let window = application.focusedWindow() ?? application.mainWindow(),
           let toolbar = axChildren(window).first(where: { $0.role() == kAXToolbarRole }),
-          let control = search(toolbar, depth: 4), target.isActive else {
+          let control = descendants(toolbar, depth: 4, matching: { $0.subrole() == subrole && $0.isEnabled() != false }).first,
+          target.isActive else {
         throw MenuError.accessibility("the focused window has no enabled \(subrole) toolbar control")
     }
     _ = try? control.setAttributeValue(true, forAttribute: kAXFocusedAttribute)
@@ -413,10 +404,7 @@ private func focusToolbarControl(in application: Element, target: NSRunningAppli
         throw MenuError.accessibility("the \(subrole) toolbar control has no visible frame")
     }
     let point = CGPoint(x: frame.midX, y: frame.midY)
-    var element: AXUIElement?
-    var pid: pid_t = 0
-    guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &element) == .success,
-          let element, AXUIElementGetPid(element, &pid) == .success, pid == target.processIdentifier else {
+    guard hitElement(at: point)?.pid == target.processIdentifier else {
         throw MenuError.accessibility("the \(subrole) toolbar control is covered")
     }
     try await click(at: point, type: .left)
@@ -426,6 +414,15 @@ private func focusToolbarControl(in application: Element, target: NSRunningAppli
         try await Task.sleep(for: .milliseconds(30))
     } while target.isActive && ContinuousClock.now < deadline
     throw MenuError.accessibility("the \(subrole) toolbar control did not receive focus")
+}
+
+@MainActor
+private func hitElement(at point: CGPoint) -> (element: Element, pid: pid_t)? {
+    var element: AXUIElement?
+    var pid: pid_t = 0
+    guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &element) == .success,
+          let element, AXUIElementGetPid(element, &pid) == .success else { return nil }
+    return (Element(element), pid)
 }
 
 @MainActor
@@ -527,15 +524,9 @@ private func clickWindowButton(
     for button in buttons {
         guard let frame = button.frame(), !frame.isEmpty else { continue }
         let point = CGPoint(x: frame.midX, y: frame.midY)
-        var element: AXUIElement?
-        var pid: pid_t = 0
-        let status = AXUIElementCopyElementAtPosition(
-            AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &element
-        )
         var hitsButton = false
-        if status == .success, let element, AXUIElementGetPid(element, &pid) == .success {
+        if let (hit, pid) = hitElement(at: point) {
             guard pid == target.processIdentifier else { continue }
-            let hit = Element(element)
             let containerHit =
                 [kAXToolbarRole, kAXGroupRole, kAXRadioGroupRole].contains(hit.role() ?? "") &&
                 identifiesAncestor(hit, of: button)
@@ -642,14 +633,8 @@ private func clickPopupItem(
             }
             if let frame = item.frame(), !frame.isEmpty {
                 let point = CGPoint(x: frame.midX, y: frame.midY)
-                var hitElement: AXUIElement?
-                var pid: pid_t = 0
-                let hit = AXUIElementCopyElementAtPosition(
-                    AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &hitElement
-                )
-                if hit == .success, let hitElement,
-                   AXUIElementGetPid(hitElement, &pid) == .success, pid == target.processIdentifier {
-                    var ancestor: Element? = Element(hitElement)
+                if let hit = hitElement(at: point), hit.pid == target.processIdentifier {
+                    var ancestor: Element? = hit.element
                     for _ in 0...4 {
                         guard let current = ancestor else { break }
                         if current == item || (current.role() == kAXMenuRole && axChildren(current).contains(item)) {
@@ -885,7 +870,6 @@ public func performMenuAction(
         }
         target = frontmost
     }
-    log("Frontmost process: \(target.localizedName ?? "<unknown>")")
 
     let application = AXApp(target).element
     if action == "FOCUS" {
@@ -898,9 +882,6 @@ public func performMenuAction(
     }
     if action == "CLICK_RADIO_BUTTON" {
         let arguments = try parseMenuPath(value)
-        guard (1...2).contains(arguments.count) else {
-            throw MenuError.invalidPath("expected a radio button label and an optional popup selector")
-        }
         try await clickWindowButton(
             in: application, target: target, label: arguments[0], toolbarOnly: false,
             compactPopup: arguments.dropFirst().first
@@ -976,5 +957,4 @@ public func performMenuAction(
     default:
         throw MenuError.invalidAction(action)
     }
-    log("Done")
 }

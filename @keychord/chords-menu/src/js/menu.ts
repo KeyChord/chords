@@ -40,24 +40,11 @@ export type MenuHandlerContext = {
 };
 
 export type MenuArguments =
-  | [action: "BY_INDEX", menuIndex: number | string]
-  | [action: "BY_LETTERS" | "SEARCH" | "FOCUS" | "CLICK_TOOLBAR_BUTTON", query: string]
-  | [action: "CLICK_RADIO_BUTTON", target: string | RadioTarget]
-  | [action: "BY_PATH" | "BY_KEY" | "BY_PATH_WITH_AUDIO_INPUT", path: MenuPath]
-  | [action: "BY_FIRST_PATH", paths: MenuPaths]
-  | [action: "BY_POPUP", path: PopupPath]
-  | [action: "SELECT_ROW", path: RowPath]
-  | [action: "REQUIRE_CONTROL_ABSENT", guard: ControlGuard]
-  | [action: "FOLDER_ACTIONS", folder: string];
-
-/** Resolves when the native action completes; rejects on validation or accessibility errors. */
-export type MenuHandler = {
   /**
    * 0-based menu bar index: 0 => the Apple menu, 1 => the application menu, 2 => the first
    * regular menu, etc.
    */
-  (this: MenuHandlerContext | void, action: "BY_INDEX", menuIndex: number | string): Promise<void>;
-
+  | [action: "BY_INDEX", menuIndex: number | string]
   /**
    * Lowercase-only query language:
    *
@@ -74,36 +61,25 @@ export type MenuHandler = {
    * - "z-o"   => 1st expanded menu item matching word-prefixes "z" + "o"
    * - "z-o2"  => 2nd expanded menu item matching word-prefixes "z" + "o"
    */
-  (this: MenuHandlerContext | void, action: "BY_LETTERS", query: string): Promise<void>;
-  (this: MenuHandlerContext | void, action: "SEARCH", query: string): Promise<void>;
-  (this: MenuHandlerContext | void, action: "FOCUS", subrole: string): Promise<void>;
-  (this: MenuHandlerContext | void, action: "CLICK_TOOLBAR_BUTTON", label: string): Promise<void>;
-  (
-    this: MenuHandlerContext | void,
-    action: "CLICK_RADIO_BUTTON",
-    target: string | RadioTarget,
-  ): Promise<void>;
-
+  | [action: "BY_LETTERS", query: string]
+  | [action: "SEARCH" | "FOCUS" | "CLICK_TOOLBAR_BUTTON", query: string]
+  | [action: "CLICK_RADIO_BUTTON", target: string | RadioTarget]
   /**
    * Exact menu titles from the menu bar down to the item to invoke. For example:
    * `["Window", "Move Tab to New Window"]`.
    */
-  (
-    this: MenuHandlerContext | void,
-    action: "BY_PATH" | "BY_KEY" | "BY_PATH_WITH_AUDIO_INPUT",
-    path: MenuPath,
-  ): Promise<void>;
-  (this: MenuHandlerContext | void, action: "BY_FIRST_PATH", paths: MenuPaths): Promise<void>;
-  (this: MenuHandlerContext | void, action: "BY_POPUP", path: PopupPath): Promise<void>;
-  (this: MenuHandlerContext | void, action: "SELECT_ROW", path: RowPath): Promise<void>;
-  (
-    this: MenuHandlerContext | void,
-    action: "REQUIRE_CONTROL_ABSENT",
-    guard: ControlGuard,
-  ): Promise<void>;
-  (this: MenuHandlerContext | void, action: "FOLDER_ACTIONS", folder: string): Promise<void>;
-  (this: MenuHandlerContext | void, ...args: MenuArguments): Promise<void>;
-};
+  | [action: "BY_PATH" | "BY_KEY" | "BY_PATH_WITH_AUDIO_INPUT", path: MenuPath]
+  | [action: "BY_FIRST_PATH", paths: MenuPaths]
+  | [action: "BY_POPUP", path: PopupPath]
+  | [action: "SELECT_ROW", path: RowPath]
+  | [action: "REQUIRE_CONTROL_ABSENT", guard: ControlGuard]
+  | [action: "FOLDER_ACTIONS", folder: string];
+
+/** Resolves when the native action completes; rejects on validation or accessibility errors. */
+export type MenuHandler = (
+  this: MenuHandlerContext | void,
+  ...args: MenuArguments
+) => Promise<void>;
 
 function isMenuPath(value: unknown): value is MenuPath {
   return (
