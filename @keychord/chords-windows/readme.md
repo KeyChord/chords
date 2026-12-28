@@ -42,11 +42,11 @@ use runtime-resolved macOS APIs, following [yabai's native implementation](https
 
 Space, size, and position commands act on the window Chord selected when the run
 started (`this.focusedWindowId`), not on whichever window has focus when each
-repetition runs. `3;ws]` therefore moves one window three desktops, although focus
+repetition runs. `03;ws]` therefore moves one window three desktops, although focus
 passes to another window once the first move takes it off the visible Space, and
-``5`i9`;wd=`` keeps growing the same window if you switch windows meanwhile. A
+``05`i9`;wd=`` keeps growing the same window if you switch windows meanwhile. A
 selected window that has closed is an error; nothing falls back to another window.
-Window cycling still follows focus, so `3;w]` advances three windows.
+Window cycling still follows focus, so `03;w]` advances three windows.
 
 `;w]` focuses the next regular window of the captured application; `;w[` focuses
 the previous one. Both wrap around and use native Accessibility focus and raise
