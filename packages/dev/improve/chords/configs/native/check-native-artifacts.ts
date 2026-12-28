@@ -5,6 +5,11 @@ import { execaSync } from "@chord/com.npmjs.execa";
 
 type Run = ReturnType<typeof execaSync>;
 
+const listFiles = (root: string, run: Run, glob: string) =>
+  run("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", glob])
+    .stdout.split("\0")
+    .filter((file) => file && existsSync(join(root, file)));
+
 /**
  * Chord loads add-ons from several packages into one process, so two packages declaring the same
  * Swift module would register duplicate Swift/Objective-C classes at runtime. Each package's
@@ -12,17 +17,7 @@ type Run = ReturnType<typeof execaSync>;
  * checkable here, across the whole workspace.
  */
 function checkModuleNamesAreUnique(root: string, run: Run): number {
-  const manifests = run("git", [
-    "ls-files",
-    "-z",
-    "--cached",
-    "--others",
-    "--exclude-standard",
-    "--",
-    "*/Package.swift",
-  ])
-    .stdout.split("\0")
-    .filter((file) => file && existsSync(join(root, file)));
+  const manifests = listFiles(root, run, "*/Package.swift");
   const owners = new Map<string, string>();
   const clashes: string[] = [];
 
@@ -69,17 +64,7 @@ export function checkNativeArtifacts(): number {
   const run = execaSync({ cwd: root });
   const duplicates = checkModuleNamesAreUnique(root, run);
   if (duplicates !== 0) return duplicates;
-  const addons = run("git", [
-    "ls-files",
-    "-z",
-    "--cached",
-    "--others",
-    "--exclude-standard",
-    "--",
-    "*.node",
-  ])
-    .stdout.split("\0")
-    .filter((file) => file && existsSync(join(root, file)));
+  const addons = listFiles(root, run, "*.node");
   const temporary = mkdtempSync(join(tmpdir(), "chords-native-"));
   // Mach-O UUIDs/signatures change on every build. Compare disassembled code,
   // removing otool's first line, which contains the input filename.
