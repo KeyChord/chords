@@ -38,6 +38,11 @@ function evaluate(endpoint: URL, expression: string): Promise<unknown> {
     unreachable: "Browser debugging connection closed.",
     closed: "Browser debugging connection closed.",
     timeout: 2000,
+  }).catch((error) => {
+    if (error instanceof SyntaxError) {
+      throw new Error("Invalid browser debugging response.", { cause: error });
+    }
+    throw error;
   });
 }
 
