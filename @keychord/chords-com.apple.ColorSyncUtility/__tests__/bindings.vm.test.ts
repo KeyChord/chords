@@ -11,31 +11,18 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.ColorSyncUtility";
-const definition = Bun.TOML.parse(
-  await Bun.file(
-    new URL("../chords/com/apple/ColorSyncUtility/macos.toml", import.meta.url),
-  ).text(),
-) as { chords: Record<string, unknown> };
-const sequences = Object.keys(definition.chords)
-  .filter((key) => !key.startsWith("?"))
-  .sort();
 
 const openPanel = (windows: AXNode[]) =>
   flattenAX(windows).find((element) => element.role === "AXButton" && element.title === "Open");
 
-test("every ColorSync Utility binding has a behavior case", () => {
-  expect(sequences).toEqual(["fc", "fn", "fo", "fp", "fs"]);
-});
+testBindingCoverage(import.meta.url, ["fc", "fn", "fo", "fp", "fs"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "ColorSync Utility opens a utility window and the file picker, and saves and prints a test image",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     const directory = await mkdtemp(join(tmpdir(), "chordtest-colorsync-"));
     const imagePath = join(directory, "ColorSync Chord Test.png");
     const profile = "/System/Library/ColorSync/Profiles/sRGB Profile.icc";

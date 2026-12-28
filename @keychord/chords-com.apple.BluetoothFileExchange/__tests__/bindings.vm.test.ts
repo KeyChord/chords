@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.BluetoothFileExchange";
 const files = {
@@ -13,26 +15,11 @@ const files = {
   fb: { item: "Browse Device…", control: "Browse" },
 };
 
-test("every Bluetooth File Exchange binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(
-      new URL("../chords/com/apple/BluetoothFileExchange/macos.toml", import.meta.url),
-    ).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...Object.keys(files), "gs"].sort());
-});
+testBindingCoverage(import.meta.url, [...Object.keys(files), "gs"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Bluetooth File Exchange chords reach the file picker, device chooser, and settings",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundle);
@@ -55,19 +42,14 @@ test.skipIf(!macOSUITestsEnabled)(
             await app.runChecked(sequence);
             await waitFor(async () => {
               const nodes = await controls();
-              return nodes.find((node) => {
-                const labels = [node.title, node.description, node.value];
-                return (
-                  (node.role === "AXButton" && labels.includes(control)) ||
-                  labels.some(
-                    (text) =>
-                      typeof text === "string" &&
-                      /Bluetooth (?:is (?:off|not available)|hardware is no longer available)/i.test(
-                        text,
-                      ),
-                  )
-                );
-              });
+              return nodes.find(
+                (node) =>
+                  (node.role === "AXButton" && hasLabel(node, control)) ||
+                  hasLabel(
+                    node,
+                    /Bluetooth (?:is (?:off|not available)|hardware is no longer available)/i,
+                  ),
+              );
             }, 12_000);
           } finally {
             if (await button("Cancel")) await probe.pressControl(bundle, "AXButton", "Cancel");

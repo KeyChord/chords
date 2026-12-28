@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { expectWindow, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.airport.airportutility";
 const dialogs = {
@@ -13,26 +15,12 @@ const dialogs = {
   fi: { path: ["File", "Import Configuration File..."], label: /^(Open|Import|Choose)$/ },
   fe: { path: ["File", "Export Configuration File..."], label: /^Save$/ },
 };
-test("every AirPort Utility binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(
-      new URL("../chords/com/apple/airport/airportutility/macos.toml", import.meta.url),
-    ).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...Object.keys(dialogs), "gs"].sort());
-});
+
+testBindingCoverage(import.meta.url, [...Object.keys(dialogs), "gs"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "AirPort Utility chords open configuration dialogs and settings",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundle);
@@ -48,11 +36,7 @@ test.skipIf(!macOSUITestsEnabled)(
           }
 
           const dialog = async () =>
-            flattenAX(await probe.windows(bundle, 8)).find((node) =>
-              [node.title, node.description, node.value].some(
-                (text) => typeof text === "string" && label.test(text),
-              ),
-            );
+            flattenAX(await probe.windows(bundle, 8)).find((node) => hasLabel(node, label));
           expect(await dialog()).toBeUndefined();
           try {
             await app.runChecked(sequence);
@@ -63,19 +47,7 @@ test.skipIf(!macOSUITestsEnabled)(
           }
         }
 
-        const settings = async () =>
-          (await probe.windows(bundle)).find(
-            (window) => window.title === "AirPort Utility Settings",
-          );
-        expect(await settings()).toBeUndefined();
-        try {
-          await app.runChecked("gs");
-          await waitFor(settings, 12_000);
-        } finally {
-          const window = await settings();
-          if (window?.title) await probe.closeWindow(bundle, window.title);
-          await waitFor(async () => ((await settings()) ? undefined : true));
-        }
+        await expectWindow(app, probe, bundle, "gs", /^AirPort Utility Settings$/);
       }),
     );
   },

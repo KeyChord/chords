@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
@@ -11,6 +12,7 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { expectPanel, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const id = "com.apple.Automator";
 const command = 1 << 20;
@@ -59,24 +61,7 @@ function behavior(app: ChordApp, probe: MacOSProbe) {
   const button = async (title: RegExp) =>
     (await nodes()).find((node) => node.role === "AXButton" && title.test(node.title ?? ""));
   const templateChooser = async () =>
-    (await nodes()).find((node) =>
-      [node.title, node.description, node.value].some(
-        (label) =>
-          typeof label === "string" && /workflow type chooser|choose a template/i.test(label),
-      ),
-    );
-  const panel = async (sequence: string, target: () => Promise<unknown>) => {
-    expect(await button(/^Cancel$/)).toBeUndefined();
-    await app.runChecked(sequence);
-    try {
-      await waitFor(async () => {
-        if (await button(/^Cancel$/)) return (await target()) || undefined;
-      });
-    } finally {
-      if (await button(/^Cancel$/)) await probe.pressControl(id, "AXButton", "Cancel");
-      await waitFor(async () => (!(await button(/^Cancel$/)) ? true : undefined));
-    }
-  };
+    (await nodes()).find((node) => hasLabel(node, /workflow type chooser|choose a template/i));
   const libraryShown = () => menu("View", "Hide Library").catch(() => undefined);
   const setLibrary = async (show: boolean) => {
     if (Boolean(await libraryShown()) !== show)
@@ -146,9 +131,9 @@ function behavior(app: ChordApp, probe: MacOSProbe) {
         await waitFor(async () => ((await probe.windows(id)).length === before ? true : undefined));
       }
     },
-    fo: () => panel("fo", () => button(/^Open$/)),
-    fe: () => panel("fe", () => button(/^(Save|Export)$/)),
-    fc: () => panel("fc", templateChooser),
+    fo: () => expectPanel(app, probe, id, "fo", /^Open$/),
+    fe: () => expectPanel(app, probe, id, "fe", /^(Save|Export)$/),
+    fc: () => expectPanel(app, probe, id, "fc", templateChooser),
     sl: async () => {
       await setLibrary(true);
       expect((await probe.focus(id)).subrole).not.toBe("AXSearchField");
@@ -196,37 +181,12 @@ function behavior(app: ChordApp, probe: MacOSProbe) {
   };
 }
 
-const caseKeys = [
-  "fn",
-  "fo",
-  "fe",
-  "fc",
-  "sl",
-  "vl",
-  "vh",
-  "vg",
-  "vv",
-  "wr",
-  "ws",
-  ...Object.keys(sortModes),
-];
-
-test("every Automator binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/Automator/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...caseKeys].sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(behavior({} as ChordApp, {} as MacOSProbe)));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Automator chords manage and run a local Pause workflow",
   async () => {
     const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-    console.log("guest macOS", guestVersion);
     expect(guestVersion).toMatch(/^27\./);
     const directory = await mkdtemp(join(tmpdir(), "chordtest-automator-"));
     const fixture = join(directory, `${fixtureTitle}.workflow`);
@@ -242,9 +202,7 @@ test.skipIf(!macOSUITestsEnabled)(
             15_000,
           );
           try {
-            const cases = behavior(app, probe);
-            expect(Object.keys(cases).sort()).toEqual([...caseKeys].sort());
-            for (const [sequence, run] of Object.entries(cases)) {
+            for (const [sequence, run] of Object.entries(behavior(app, probe))) {
               try {
                 await run();
                 console.log(`Automator ${sequence} passed`);

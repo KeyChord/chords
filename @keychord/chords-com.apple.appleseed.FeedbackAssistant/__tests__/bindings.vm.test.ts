@@ -8,6 +8,7 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { expectMenuToggle, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.appleseed.FeedbackAssistant";
 const accountCommands = {
@@ -17,25 +18,11 @@ const accountCommands = {
   fr: ["Window", "Refresh All"],
 };
 
-test("every Feedback Assistant binding has a behavior case", async () => {
-  const file = Bun.file(
-    new URL("../chords/com/apple/appleseed/FeedbackAssistant/macos.toml", import.meta.url),
-  );
-  const definition = Bun.TOML.parse(await file.text()) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["gm", "gc", "vs", ...Object.keys(accountCommands)].sort());
-});
+testBindingCoverage(import.meta.url, ["gm", "gc", "vs", ...Object.keys(accountCommands)]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Feedback Assistant opens its windows and reports commands unavailable while signed out",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await runCommand([
       "/usr/bin/defaults",
       "write",
@@ -78,15 +65,7 @@ test.skipIf(!macOSUITestsEnabled)(
         if (initial.enabled === false) {
           await app.expectFailure("vs", /Menu item .*is disabled/);
         } else {
-          await app.runChecked("vs");
-          await waitFor(async () => {
-            const item = await sidebar();
-            return item && item.title !== initial.title ? item : undefined;
-          });
-          await app.runChecked("vs");
-          await waitFor(async () =>
-            (await sidebar())?.title === initial.title ? true : undefined,
-          );
+          await expectMenuToggle(app, probe, bundleId, "vs", "Window", /^(Show|Hide) Sidebar$/);
         }
 
         if ((await probe.menu(bundleId, "Window", "Feedback Assistant")).enabled === false) {

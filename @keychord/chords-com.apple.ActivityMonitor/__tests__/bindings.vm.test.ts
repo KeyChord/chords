@@ -7,6 +7,7 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const monitor = "com.apple.ActivityMonitor";
 const definition = Bun.TOML.parse(
@@ -22,13 +23,7 @@ const cases = Object.entries(definition.chords)
   )
   .sort(([left], [right]) => "vcpr".indexOf(left[0]) - "vcpr".indexOf(right[0]));
 
-test("every Activity Monitor binding has a behavior case", () => {
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["pf", ...cases.map(([sequence]) => sequence)].sort());
-});
+testBindingCoverage(import.meta.url, ["pf", ...cases.map(([sequence]) => sequence)]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "pf focuses Activity Monitor's process search",
@@ -116,11 +111,7 @@ test.skipIf(!macOSUITestsEnabled)(
                         [node.description, node.title].includes("Energy"),
                     );
                   const energy = await waitFor(energyTab, 12_000);
-                  expect(energy.position && energy.size).toBeDefined();
-                  await probe.clickPoint(
-                    energy.position![0] + energy.size![0] / 2,
-                    energy.position![1] + energy.size![1] / 2,
-                  );
+                  await probe.clickNode(energy);
                   await waitFor(async () => {
                     const tab = await energyTab();
                     return tab?.value === 1 || tab?.value === true ? true : undefined;

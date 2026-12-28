@@ -7,31 +7,23 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { expectMenuToggle, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.Console";
 const toggles = {
-  ln: ["Action", "Now Mode"],
-  vs: ["View", "Sources"],
-  va: ["View", "Activities View"],
-};
-const filters = { li: "Include Info Messages", ld: "Include Debug Messages" };
+  li: ["Action", /^Include Info Messages$/],
+  ld: ["Action", /^Include Debug Messages$/],
+  ln: ["Action", /Now Mode$/],
+  vs: ["View", /Sources$/],
+  va: ["View", /Activities View$/],
+} as const;
 
-test("every Console binding has a behavior case", async () => {
-  const { chords } = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/Console/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["fo", "js", "ls", "lc", ...Object.keys(toggles), ...Object.keys(filters)].sort());
-});
+testBindingCoverage(import.meta.url, ["fo", "js", "ls", "lc", ...Object.keys(toggles)]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Console opens logs, streams local messages, and changes its filters and views",
   async () => {
     const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-    console.log("guest macOS", guestVersion);
     expect(guestVersion).toMatch(/^27\./);
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
@@ -53,10 +45,6 @@ test.skipIf(!macOSUITestsEnabled)(
         await probe.clickControl(bundle, "AXButton", "Cancel");
         await waitFor(async () => (!(await openPanel()) ? true : undefined));
 
-        const menuTitle = async (menu: string, text: string) => {
-          const root = await probe.menu(bundle, menu);
-          return flattenAX([root]).find((node) => node.title?.endsWith(text))?.title;
-        };
         const streaming = async () => {
           for (const title of ["Start Streaming", "Pause Streaming"]) {
             const item = await probe.menu(bundle, "Action", title).catch(() => undefined);
@@ -88,26 +76,8 @@ test.skipIf(!macOSUITestsEnabled)(
           await focusSearch();
           await probe.key(53);
 
-          for (const [key, title] of Object.entries(filters)) {
-            const mark = async () => (await probe.menu(bundle, "Action", title)).mark;
-            const before = await mark();
-            await app.runChecked(key);
-            await waitFor(async () => ((await mark()) !== before ? true : undefined));
-            await app.runChecked(key);
-            await waitFor(async () => ((await mark()) === before ? true : undefined));
-          }
-
-          for (const [key, [menu, text]] of Object.entries(toggles)) {
-            const title = () => menuTitle(menu, text);
-            const before = await waitFor(title);
-            await app.runChecked(key);
-            await waitFor(async () => {
-              const after = await title();
-              return after && after !== before ? true : undefined;
-            });
-            await app.runChecked(key);
-            await waitFor(async () => ((await title()) === before ? true : undefined));
-          }
+          for (const [key, [menu, title]] of Object.entries(toggles))
+            await expectMenuToggle(app, probe, bundle, key, menu, title);
 
           // Search for a unique guest-generated message so a busy stream cannot bury it.
           const marker = "chordtestconsole" + Date.now();

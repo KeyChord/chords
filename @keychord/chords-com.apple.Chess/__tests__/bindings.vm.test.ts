@@ -4,11 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.Chess";
 const savedPosition = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2";
@@ -38,24 +40,11 @@ const sequences = {
   edgeNotation: "ve",
 };
 
-test("every Chess binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/Chess/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.values(sequences).sort());
-});
+testBindingCoverage(import.meta.url, Object.values(sequences));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Chess chords operate on a local two-player game",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     const scratch = await mkdtemp(join(tmpdir(), "chordtest-chess-"));
     const game = join(scratch, "Chordtest.game");
     try {
@@ -65,13 +54,7 @@ test.skipIf(!macOSUITestsEnabled)(
           await probe.activate(bundle, game);
           const nodes = async () => flattenAX(await probe.windows(bundle, 8).catch(() => []));
           const has = async (role: string, label: RegExp) =>
-            (await nodes()).some(
-              (node) =>
-                node.role === role &&
-                [node.title, node.description, node.value].some(
-                  (value) => typeof value === "string" && label.test(value),
-                ),
-            )
+            (await nodes()).some((node) => node.role === role && hasLabel(node, label))
               ? true
               : undefined;
           const pawn = (color: string, square: string) =>
@@ -85,10 +68,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 size,
             );
             if (!skip?.position || !skip.size) return false;
-            await probe.clickPoint(
-              skip.position[0] + skip.size[0] / 2,
-              skip.position[1] + skip.size[1] / 2,
-            );
+            await probe.clickNode(skip);
             return true;
           };
           const closeSheet = async (confirm: string, visible: () => Promise<true | undefined>) => {
@@ -102,12 +82,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 const buttons = flattenAX(panel.children ?? []).filter(
                   ({ role }) => role === "AXButton",
                 );
-                if (
-                  !buttons.some(({ title, description, value }) =>
-                    [title, description, value].includes(confirm),
-                  )
-                )
-                  continue;
+                if (!buttons.some((node) => hasLabel(node, confirm))) continue;
                 const button = buttons.find(
                   ({ title, description, value, enabled, position, size }) =>
                     [title, description, value].includes("Cancel") && enabled && position && size,
@@ -129,12 +104,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 { cause },
               );
             });
-            if (cancel) {
-              await probe.clickPoint(
-                cancel.position![0] + cancel.size![0] / 2,
-                cancel.position![1] + cancel.size![1] / 2,
-              );
-            }
+            if (cancel) await probe.clickNode(cancel);
             await waitFor(async () => {
               if (await dismissGameCenter()) return;
               return !(await visible()) || undefined;

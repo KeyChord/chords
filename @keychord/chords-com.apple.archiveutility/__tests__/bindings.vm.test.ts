@@ -7,6 +7,7 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.archiveutility";
 const dialogs = {
@@ -14,23 +15,11 @@ const dialogs = {
   fe: "Expand",
 };
 
-test("every Archive Utility binding has a behavior case", async () => {
-  const file = Bun.file(new URL("../chords/com/apple/archiveutility/macos.toml", import.meta.url));
-  const definition = Bun.TOML.parse(await file.text()) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...Object.keys(dialogs), "gc"].sort());
-});
+testBindingCoverage(import.meta.url, [...Object.keys(dialogs), "gc"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Archive Utility opens its two file choosers and settings",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         const windows = async () => flattenAX(await probe.windows(bundleId, 6));

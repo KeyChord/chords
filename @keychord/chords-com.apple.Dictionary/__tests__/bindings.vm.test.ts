@@ -8,12 +8,14 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import {
+  collectFailures,
+  expectSearchFocus,
+  testBindingCoverage,
+} from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.Dictionary";
 const command = 1 << 20;
-const definition = Bun.TOML.parse(
-  await Bun.file(new URL("../chords/com/apple/Dictionary/macos.toml", import.meta.url)).text(),
-) as { chords: Record<string, unknown> };
 
 type Behavior = (app: ChordApp, probe: MacOSProbe, key: string) => Promise<void>;
 
@@ -100,18 +102,6 @@ async function newTab(app: ChordApp, probe: MacOSProbe, key: string) {
   }
 }
 
-async function focusSearch(app: ChordApp, probe: MacOSProbe, key: string) {
-  const focused = async () => (await probe.focus(bundle)).subrole === "AXSearchField";
-  if (await focused()) await probe.key(48);
-  await waitFor(async () => ((await focused()) ? undefined : true));
-  try {
-    await app.runChecked(key);
-    await waitFor(async () => ((await focused()) ? true : undefined));
-  } finally {
-    if (await focused()) await probe.key(53);
-  }
-}
-
 async function openSettings(app: ChordApp, probe: MacOSProbe, key: string) {
   const before = (await probe.windows(bundle)).length;
   const settings = async () => {
@@ -133,7 +123,6 @@ async function openSettings(app: ChordApp, probe: MacOSProbe, key: string) {
   }
 }
 
-const search = (probe: MacOSProbe) => probe.focus(bundle);
 const query = async (probe: MacOSProbe) =>
   (await controls(probe, 6)).find((node) => node.subrole === "AXSearchField")?.value;
 
@@ -208,8 +197,7 @@ async function findInDefinition(app: ChordApp, probe: MacOSProbe, key: string) {
   try {
     await app.runChecked(key);
     await waitFor(findBar, 12_000);
-    const focused = await search(probe);
-    expect(focused.role).toBe("AXTextField");
+    expect((await probe.focus(bundle)).role).toBe("AXTextField");
   } finally {
     if (await findBar()) {
       await probe.key(53);
@@ -221,7 +209,7 @@ async function findInDefinition(app: ChordApp, probe: MacOSProbe, key: string) {
 const cases: Record<string, Behavior> = {
   wn: newWindow,
   tn: newTab,
-  js: focusSearch,
+  js: (app, probe, key) => expectSearchFocus(app, probe, bundle, key),
   ga: switchSource("all"),
   "g[": switchSource("previous"),
   "g]": switchSource("next"),
@@ -230,21 +218,11 @@ const cases: Record<string, Behavior> = {
   sa: openSettings,
 };
 
-test("every Dictionary binding has a behavior case", () => {
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Dictionary chords change real application state",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         const window = async () =>
@@ -255,20 +233,15 @@ test.skipIf(!macOSUITestsEnabled)(
         const main = await waitFor(window, 12_000);
         const identifier = main.title ?? main.id;
         if (identifier) await probe.raiseWindow(bundle, identifier);
-        const failures: string[] = [];
+        const { check, finish } = collectFailures("Dictionary");
         for (const [key, behavior] of Object.entries(cases)) {
-          try {
+          await check(key, async () => {
             if (!(await probe.running(bundle)) || !(await window())) await lookup(probe, "apple");
             await waitFor(window, 12_000);
             await behavior(app, probe, key);
-            console.log(`Dictionary ${key} passed`);
-          } catch (error) {
-            const failure = `Dictionary ${key}: ${error}`;
-            console.error(failure);
-            failures.push(failure);
-          }
+          });
         }
-        if (failures.length) throw new Error(failures.join("\n"));
+        finish();
       }),
     );
   },

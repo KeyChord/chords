@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { test } from "bun:test";
 import {
   flattenAX,
   macOSUITestsEnabled,
@@ -7,6 +7,7 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const inspector = "com.apple.AccessibilityInspector";
 const application = "/Applications/Xcode.app/Contents/Applications/Accessibility Inspector.app";
@@ -22,18 +23,7 @@ const menuLabels: Record<string, RegExp> = {
   vi: /Ignored Elements/,
 };
 
-test("every Accessibility Inspector binding has a native menu case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(
-      new URL("../chords/com/apple/AccessibilityInspector/macos.toml", import.meta.url),
-    ).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(menuLabels).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(menuLabels));
 
 const installed = await Bun.file(`${application}/Contents/Info.plist`).exists();
 test.skipIf(!macOSUITestsEnabled || !installed)(

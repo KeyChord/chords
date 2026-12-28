@@ -7,34 +7,19 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { expectMenuToggle, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const deskView = "com.apple.DeskCam";
-const settingCases = {
-  vs: "Always Show Setup",
-};
 const zoomCases = {
   "z=": ["Zoom In", "Zoom Out", 1],
   "z-": ["Zoom Out", "Zoom In", -1],
 } as const;
 
-test("every Desk View binding has a behavior case", async () => {
-  const { chords } = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/DeskCam/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["gs", "vf", ...Object.keys(settingCases), ...Object.keys(zoomCases)].sort());
-});
+testBindingCoverage(import.meta.url, ["gs", "vf", "vs", ...Object.keys(zoomCases)]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Desk View changes its setup and view controls or reports that they are disabled",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         // Skip the native introduction on the disposable guest.
@@ -56,30 +41,17 @@ test.skipIf(!macOSUITestsEnabled)(
                 role === "AXButton" && title === "Continue" && id === "Primary Button" && enabled,
             );
             if (intro?.position && intro.size) {
-              await probe.clickPoint(
-                intro.position[0] + intro.size[0] / 2,
-                intro.position[1] + intro.size[1] / 2,
-              );
+              await probe.clickNode(intro);
               return;
             }
             const window = await probe.window(deskView);
             if (window.role === "AXWindow")
               return probe.menu(deskView, "View").catch(() => undefined);
           }, 15_000);
-          for (const [sequence, title] of Object.entries(settingCases)) {
-            const before = await view(title);
-            if (before.enabled === false) {
-              await app.expectFailure(sequence, disabled);
-              continue;
-            }
-            await app.runChecked(sequence);
-            await waitFor(async () =>
-              (await view(title)).mark !== before.mark ? true : undefined,
-            );
-            await app.runChecked(sequence);
-            await waitFor(async () =>
-              (await view(title)).mark === before.mark ? true : undefined,
-            );
+          if ((await view("Always Show Setup")).enabled === false) {
+            await app.expectFailure("vs", disabled);
+          } else {
+            await expectMenuToggle(app, probe, deskView, "vs", "View", /^Always Show Setup$/);
           }
 
           const zoomValue = async () => {

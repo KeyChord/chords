@@ -1,11 +1,14 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
+  pickAX,
   waitFor,
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.AppStore";
 const sections = {
@@ -19,24 +22,11 @@ const sections = {
   gu: "Updates",
 };
 
-test("every App Store binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/AppStore/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...Object.keys(sections), "g/", "g,"].sort());
-});
+testBindingCoverage(import.meta.url, [...Object.keys(sections), "g/", "g,"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "App Store chords change sections, focus search, and open settings",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundle);
@@ -48,9 +38,7 @@ test.skipIf(!macOSUITestsEnabled)(
           return flattenAX([main]).some(
             (node) =>
               (node.selected === true || (node.role === "AXRadioButton" && node.value === 1)) &&
-              flattenAX([node]).some((item) =>
-                [item.title, item.description, item.value].includes(label),
-              ),
+              flattenAX([node]).some((item) => hasLabel(item, label)),
           )
             ? true
             : undefined;
@@ -108,14 +96,7 @@ test.skipIf(!macOSUITestsEnabled)(
             );
             console.error(
               "App Store navigation state",
-              JSON.stringify(
-                controls.map(({ role, title, description, value }) => ({
-                  role,
-                  title,
-                  description,
-                  value,
-                })),
-              ),
+              JSON.stringify(controls.map(pickAX("role", "title", "description", "value"))),
             );
             throw new Error(`Expected ${sequence} to show ${target}`, { cause });
           }

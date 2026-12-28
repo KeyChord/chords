@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { test } from "bun:test";
 import {
   flattenAX,
   macOSUITestsEnabled,
@@ -6,16 +6,9 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.audio.AudioMIDISetup";
-const definition = Bun.TOML.parse(
-  await Bun.file(
-    new URL("../chords/com/apple/audio/AudioMIDISetup/macos.toml", import.meta.url),
-  ).text(),
-) as { chords: Record<string, unknown> };
-const sequences = Object.keys(definition.chords)
-  .filter((key) => !key.startsWith("?"))
-  .sort();
 
 const windows = {
   ga: "Audio Devices",
@@ -23,17 +16,11 @@ const windows = {
   gn: "Network Device Browser",
 };
 
-test("every Audio MIDI Setup binding has a behavior case", () => {
-  expect(sequences).toEqual([...Object.keys(windows), "gs", "vc", "vh", "vs"].sort());
-});
+testBindingCoverage(import.meta.url, [...Object.keys(windows), "gs", "vc", "vh", "vs"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Audio MIDI Setup opens its three windows and changes toolbar visibility",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundleId);

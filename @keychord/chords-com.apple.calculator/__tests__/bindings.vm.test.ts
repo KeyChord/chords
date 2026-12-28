@@ -7,26 +7,27 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.calculator";
 const modes = { vs: "Scientific", vp: "Programmer", vb: "Basic" };
 
-test("every Calculator binding has a behavior case", async () => {
-  const { chords } = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/calculator/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["vc", "vh", "vr", "vt", "cc", "cx", "cr", "cb", ...Object.keys(modes)].sort());
-});
+testBindingCoverage(import.meta.url, [
+  "vc",
+  "vh",
+  "vr",
+  "vt",
+  "cc",
+  "cx",
+  "cr",
+  "cb",
+  ...Object.keys(modes),
+]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Calculator changes modes, formats results, and performs calculations",
   async () => {
     const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-    console.log("guest macOS", guestVersion);
     expect(guestVersion).toMatch(/^27\./);
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
@@ -66,10 +67,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 role === "AXButton" && id === name && position && size,
             ),
           );
-          await probe.clickPoint(
-            button.position![0] + button.size![0] / 2,
-            button.position![1] + button.size![1] / 2,
-          );
+          await probe.clickNode(button);
         };
         const copied = async () => (await runCommand(["/usr/bin/pbpaste"])).stdout.trim();
         const copy = async (expected: string) => {
@@ -144,11 +142,7 @@ test.skipIf(!macOSUITestsEnabled)(
         if ((await display()) !== "0") await clickButton("AllClear");
         for (const name of ["Two", "Add", "Three", "Equals"]) await clickButton(name);
         await waitFor(async () => (await display()) === "5" || undefined);
-        const clipboard = Bun.spawn(["/usr/bin/pbcopy"], {
-          stdin: new Blob(["placeholder"]),
-          timeout: 5_000,
-        });
-        expect(await clipboard.exited).toBe(0);
+        await probe.copyText("placeholder");
         await app.runChecked("cc");
         await waitFor(async () => ((await copied()) === "5" ? true : undefined));
         await app.runChecked("cx");
