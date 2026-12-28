@@ -7,7 +7,6 @@ tasks:
   build-native:
     command: "vp pack"
     inputs:
-      - "Sources/**/*"
       - "rex/**/*"
       - "src/swift/**/*"
       - "Package.swift"

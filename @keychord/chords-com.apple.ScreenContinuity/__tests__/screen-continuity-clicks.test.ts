@@ -7,7 +7,7 @@ import {
   useRealTimers,
 } from "@keychord/chordtest/test";
 import { click, mouse } from "chord";
-import { openScreenContinuityAddon } from "../src/js/utils/screen-continuity-native";
+import { clickMirroredScreen, getMirroredScreen } from "../src/js/utils/screen-continuity-native";
 
 const bounds = {
   x: -92,
@@ -21,7 +21,6 @@ const points = [
   { x: 50, y: 780 },
   { x: -70, y: 500 },
 ];
-const request = JSON.stringify({ bounds, points });
 const clickMock = mocked(click);
 const geometry = {
   getScreenBounds: mock(),
@@ -51,9 +50,8 @@ test("passes window-local coordinates and the actual window ID to Chord's shared
   clickMock.mockImplementation(async () => {
     order.push("click");
   });
-  const addon = openScreenContinuityAddon();
-  expect(await addon.getScreenBounds()).toBe(JSON.stringify(bounds));
-  const result = addon.clickPoints(request);
+  expect(await getMirroredScreen()).toEqual(bounds);
+  const result = clickMirroredScreen(bounds, points, false);
   await advanceTimersByTimeAsync(0);
   expect(click).toHaveBeenCalledOnce();
   await advanceTimersByTimeAsync(499);
@@ -82,20 +80,19 @@ test("passes window-local coordinates and the actual window ID to Chord's shared
 
 test("a disconnected or changed screen stops before sending any input", async () => {
   geometry.validateScreenBounds.mockRejectedValue(new Error("Mirroring disconnected"));
-  await expect(openScreenContinuityAddon().clickPoints(request)).rejects.toThrow("disconnected");
+  await expect(clickMirroredScreen(bounds, points, false)).rejects.toThrow("disconnected");
   expect(click).not.toHaveBeenCalled();
 });
 
 test("edge taps retain their small inset and window-local routing", async () => {
   useFakeTimers();
-  const action = openScreenContinuityAddon().clickPoints(
-    JSON.stringify({
-      bounds,
-      points: [
-        { x: bounds.x, y: bounds.y },
-        { x: bounds.x + bounds.width - 1, y: bounds.y + bounds.height - 1 },
-      ],
-    }),
+  const action = clickMirroredScreen(
+    bounds,
+    [
+      { x: bounds.x, y: bounds.y },
+      { x: bounds.x + bounds.width - 1, y: bounds.y + bounds.height - 1 },
+    ],
+    false,
   );
   await runAllTimersAsync();
   await action;
@@ -117,15 +114,13 @@ test("edge taps retain their small inset and window-local routing", async () => 
 
 test("hover reaches raw device boundaries without tap insets", async () => {
   useFakeTimers();
-  const action = openScreenContinuityAddon().clickPoints(
-    JSON.stringify({
-      bounds,
-      hover: true,
-      points: [
-        { x: bounds.x, y: bounds.y, click: "MOVE" },
-        { x: bounds.x + bounds.width, y: bounds.y + bounds.height, click: "MOVE" },
-      ],
-    }),
+  const action = clickMirroredScreen(
+    bounds,
+    [
+      { x: bounds.x, y: bounds.y, click: "MOVE" },
+      { x: bounds.x + bounds.width, y: bounds.y + bounds.height, click: "MOVE" },
+    ],
+    true,
   );
   await runAllTimersAsync();
   await action;
@@ -148,9 +143,7 @@ test("hover reaches raw device boundaries without tap insets", async () => {
 
 test("hover only moves the pointer and releases an earlier held drag first", async () => {
   useFakeTimers();
-  const action = openScreenContinuityAddon().clickPoints(
-    JSON.stringify({ bounds, points, hover: true }),
-  );
+  const action = clickMirroredScreen(bounds, points, true);
   await runAllTimersAsync();
   await action;
   expect(click).not.toHaveBeenCalled();
@@ -179,9 +172,7 @@ test("hover only moves the pointer and releases an earlier held drag first", asy
 
 test("a long press holds for the UIKit default duration and the next point is a normal tap", async () => {
   useFakeTimers();
-  const action = openScreenContinuityAddon().clickPoints(
-    JSON.stringify({ bounds, points: [{ ...points[0], click: "LONG" }, points[1]] }),
-  );
+  const action = clickMirroredScreen(bounds, [{ ...points[0], click: "LONG" }, points[1]], false);
   await runAllTimersAsync();
   await action;
   const expectedBounds = { x: -100, y: 200, width: 300, height: 600 };
@@ -204,7 +195,7 @@ test("a long press holds for the UIKit default duration and the next point is a 
 
 test("private API errors reach the caller and prevent the rest of the sequence", async () => {
   clickMock.mockRejectedValue(new Error("CGEventSetWindowLocation is unavailable"));
-  await expect(openScreenContinuityAddon().clickPoints(request)).rejects.toThrow(
+  await expect(clickMirroredScreen(bounds, points, false)).rejects.toThrow(
     "CGEventSetWindowLocation",
   );
   expect(click).toHaveBeenCalledOnce();
@@ -212,14 +203,13 @@ test("private API errors reach the caller and prevent the rest of the sequence",
 
 test("tap drags reuse native mouse down/movement/release with connection checks", async () => {
   useFakeTimers();
-  const action = openScreenContinuityAddon().clickPoints(
-    JSON.stringify({
-      bounds,
-      points: [
-        { ...points[0], click: "DRAG" },
-        { ...points[1], click: "DRAG" },
-      ],
-    }),
+  const action = clickMirroredScreen(
+    bounds,
+    [
+      { ...points[0], click: "DRAG" },
+      { ...points[1], click: "DRAG" },
+    ],
+    false,
   );
   await runAllTimersAsync();
   await action;
@@ -237,14 +227,13 @@ test("a disconnected tap screen still releases a drag before rejecting", async (
   geometry.validateScreenBounds
     .mockResolvedValueOnce(undefined)
     .mockRejectedValueOnce(new Error("disconnected"));
-  const action = openScreenContinuityAddon().clickPoints(
-    JSON.stringify({
-      bounds,
-      points: [
-        { ...points[0], click: "DRAG" },
-        { ...points[1], click: "DRAG", hold: true },
-      ],
-    }),
+  const action = clickMirroredScreen(
+    bounds,
+    [
+      { ...points[0], click: "DRAG" },
+      { ...points[1], click: "DRAG", hold: true },
+    ],
+    false,
   );
   // Bun's `expect(promise).rejects` blocks until the promise settles; capture the error instead.
   const rejected = action.then(

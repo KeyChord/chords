@@ -26,7 +26,6 @@ private struct ScreenBounds: Codable, Equatable {
     var windowId: UInt32 = 0
     var windowBounds: WindowBounds?
 
-    var rect: CGRect { CGRect(x: x, y: y, width: width, height: height) }
     var isValid: Bool {
         [x, y, width, height].allSatisfy(\.isFinite) && width >= 1 && height >= 1
     }
@@ -142,9 +141,6 @@ private func screenBounds(_ element: Element, processIdentifier: pid_t) throws -
 
 @MainActor
 private func checkScreenBounds(_ expected: ScreenBounds) throws {
-    guard expected.isValid, expected.windowId != 0, expected.windowBounds != nil else {
-        throw MirroringError("Invalid mirrored iPhone window")
-    }
     let (app, application) = try mirroringApplication()
     let window = try screenWindow(application)
 

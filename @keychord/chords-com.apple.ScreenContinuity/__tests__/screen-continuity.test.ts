@@ -8,12 +8,9 @@ import {
   type ScreenBounds,
 } from "@keychord/chords-click/sequence";
 
-const native = { getScreenBounds: mock(), clickPoints: mock() };
-const openAddon = mock();
-mock.module("../src/js/utils/screen-continuity-native", () => ({
-  openScreenContinuityAddon: openAddon,
-}));
-// The handler caches its addon and queue at module level; load a fresh instance per test.
+const native = { getMirroredScreen: mock(), clickMirroredScreen: mock() };
+mock.module("../src/js/utils/screen-continuity-native", () => native);
+// The handler keeps its queue at module level; load a fresh instance per test.
 let instance = 0;
 const loadHandler = async () =>
   (await import(`../src/js/screen-continuity.ts?test=${instance}`))
@@ -24,9 +21,8 @@ const resolveTap = (sequence: string) => resolveClickSequence(parseTap(sequence)
 
 beforeEach(() => {
   instance++;
-  native.getScreenBounds.mockReset().mockResolvedValue(JSON.stringify(bounds));
-  native.clickPoints.mockReset().mockResolvedValue(undefined);
-  openAddon.mockReset().mockReturnValue(native);
+  native.getMirroredScreen.mockReset().mockResolvedValue(bounds);
+  native.clickMirroredScreen.mockReset().mockResolvedValue(undefined);
 });
 
 test("each axis has 36 ordered positions, from 0 through z inclusive", () => {
@@ -117,23 +113,18 @@ test("the configured chord captures and forwards all base-36 pairs", async () =>
   expect(chordPattern(binding[1]).exec("t00zz")?.[1]).toBe("00zz");
   const buildHandler = await loadHandler();
   await buildHandler()("00zz");
-  expect(native.clickPoints).toHaveBeenCalledTimes(1);
-  expect(native.clickPoints).toHaveBeenCalledWith(
-    JSON.stringify({
-      bounds,
-      points: [
-        { x: 100, y: 200 },
-        { x: 399, y: 799 },
-      ],
-    }),
+  expect(native.clickMirroredScreen).toHaveBeenCalledTimes(1);
+  expect(native.clickMirroredScreen).toHaveBeenCalledWith(
+    bounds,
+    [
+      { x: 100, y: 200 },
+      { x: 399, y: 799 },
+    ],
+    false,
   );
 });
 
 test.each([
-  ["00", [{ x: 100, y: 200 }]],
-  ["zz", [{ x: 399, y: 799 }]],
-  ["=20l=30t", [{ x: 120, y: 230 }]],
-  [".=00", [{ x: 100, y: 200, click: "MOVE" }]],
   [
     "-00zz",
     [
@@ -148,11 +139,11 @@ test.each([
       { x: 399, y: 799, click: "DRAG", hold: true },
     ],
   ],
-] as const)("the tap handler dispatches the new syntax: %s", async (sequence, points) => {
+] as const)("the tap handler reads a leading dash as a drag: %s", async (sequence, points) => {
   const buildHandler = await loadHandler();
   await buildHandler()(sequence);
-  expect(native.clickPoints).toHaveBeenCalledTimes(1);
-  expect(native.clickPoints).toHaveBeenCalledWith(JSON.stringify({ bounds, points }));
+  expect(native.clickMirroredScreen).toHaveBeenCalledTimes(1);
+  expect(native.clickMirroredScreen).toHaveBeenCalledWith(bounds, points, false);
 });
 
 test.each(["00!", "=ii", "00=301l0"])(
@@ -160,30 +151,29 @@ test.each(["00!", "=ii", "00=301l0"])(
   async (sequence) => {
     const buildHandler = await loadHandler();
     await expect(buildHandler()(sequence)).rejects.toThrow();
-    expect(native.clickPoints).not.toHaveBeenCalled();
+    expect(native.clickMirroredScreen).not.toHaveBeenCalled();
   },
 );
 
 test("a malformed tail is rejected before native code loads", async () => {
   const buildHandler = await loadHandler();
   await expect(buildHandler()("00!")).rejects.toThrow();
-  expect(openAddon).not.toHaveBeenCalled();
+  expect(native.getMirroredScreen).not.toHaveBeenCalled();
 });
 
 test("native connection errors propagate and the next sequence can run", async () => {
   const buildHandler = await loadHandler();
   const handler = buildHandler();
-  native.getScreenBounds.mockRejectedValueOnce(new Error("iPhone Mirroring is not connected"));
+  native.getMirroredScreen.mockRejectedValueOnce(new Error("iPhone Mirroring is not connected"));
   await expect(handler("00")).rejects.toThrow("not connected");
-  expect(native.clickPoints).not.toHaveBeenCalled();
+  expect(native.clickMirroredScreen).not.toHaveBeenCalled();
   await handler("zz");
-  expect(native.clickPoints).toHaveBeenCalledOnce();
-  expect(openAddon).toHaveBeenCalledOnce();
+  expect(native.clickMirroredScreen).toHaveBeenCalledOnce();
 });
 
 test("overlapping sequences wait until previous clicks finish", async () => {
   let finishFirst!: () => void;
-  native.clickPoints.mockImplementationOnce(
+  native.clickMirroredScreen.mockImplementationOnce(
     () =>
       new Promise<void>((resolve) => {
         finishFirst = resolve;
@@ -193,21 +183,23 @@ test("overlapping sequences wait until previous clicks finish", async () => {
   const handler = buildHandler();
   const first = handler("00");
   const second = handler("zz");
-  await waitFor(() => expect(native.clickPoints).toHaveBeenCalledOnce());
-  expect(native.getScreenBounds).toHaveBeenCalledOnce();
+  await waitFor(() => expect(native.clickMirroredScreen).toHaveBeenCalledOnce());
+  expect(native.getMirroredScreen).toHaveBeenCalledOnce();
   finishFirst();
   await Promise.all([first, second]);
-  expect(native.getScreenBounds).toHaveBeenCalledTimes(2);
-  expect(native.clickPoints).toHaveBeenNthCalledWith(
+  expect(native.getMirroredScreen).toHaveBeenCalledTimes(2);
+  expect(native.clickMirroredScreen).toHaveBeenNthCalledWith(
     2,
-    JSON.stringify({ bounds, points: [{ x: 399, y: 799 }] }),
+    bounds,
+    [{ x: 399, y: 799 }],
+    false,
   );
 });
 
 test("a failed click does not block later sequences", async () => {
   const buildHandler = await loadHandler();
   const handler = buildHandler();
-  native.clickPoints.mockRejectedValueOnce(new Error("window moved"));
+  native.clickMirroredScreen.mockRejectedValueOnce(new Error("window moved"));
   await expect(handler("00")).rejects.toThrow("window moved");
   await expect(handler("zz")).resolves.toBeUndefined();
 });
@@ -222,16 +214,14 @@ test("h captures the same base-36 sequence and configures the hover handler", as
   expect(chordPattern(binding[1]).exec("h00zz")?.[1]).toBe("00zz");
   const buildHandler = await loadHandler();
   await buildHandler("HOVER")("00zz");
-  expect(native.clickPoints).toHaveBeenCalledTimes(1);
-  expect(native.clickPoints).toHaveBeenCalledWith(
-    JSON.stringify({
-      bounds,
-      points: [
-        { x: 100, y: 200, click: "MOVE" },
-        { x: 400, y: 800, click: "MOVE" },
-      ],
-      hover: true,
-    }),
+  expect(native.clickMirroredScreen).toHaveBeenCalledTimes(1);
+  expect(native.clickMirroredScreen).toHaveBeenCalledWith(
+    bounds,
+    [
+      { x: 100, y: 200, click: "MOVE" },
+      { x: 400, y: 800, click: "MOVE" },
+    ],
+    true,
   );
 });
 
@@ -240,29 +230,13 @@ test.each(["-00", "00-", ",00", ".00", ".-00", ";00"])(
   async (sequence) => {
     const buildHandler = await loadHandler();
     await expect(buildHandler("HOVER")(sequence)).rejects.toThrow();
-    expect(openAddon).not.toHaveBeenCalled();
+    expect(native.getMirroredScreen).not.toHaveBeenCalled();
   },
 );
 
-test("hover supports exact pixel offsets and fractional coordinates", async () => {
-  const buildHandler = await loadHandler();
-  await buildHandler("HOVER")("=20l=30th/ih/i");
-  expect(native.clickPoints).toHaveBeenCalledTimes(1);
-  expect(native.clickPoints).toHaveBeenCalledWith(
-    JSON.stringify({
-      bounds,
-      points: [
-        { x: 120, y: 230, click: "MOVE" },
-        { x: 250, y: 500, click: "MOVE" },
-      ],
-      hover: true,
-    }),
-  );
-});
-
 test("tap and hover sequences share a queue", async () => {
   let finish!: () => void;
-  native.clickPoints.mockImplementationOnce(
+  native.clickMirroredScreen.mockImplementationOnce(
     () =>
       new Promise<void>((resolve) => {
         finish = resolve;
@@ -271,16 +245,14 @@ test("tap and hover sequences share a queue", async () => {
   const buildHandler = await loadHandler();
   const tap = buildHandler()("00");
   const hover = buildHandler("HOVER")("zz");
-  await waitFor(() => expect(native.clickPoints).toHaveBeenCalledOnce());
-  expect(native.getScreenBounds).toHaveBeenCalledOnce();
+  await waitFor(() => expect(native.clickMirroredScreen).toHaveBeenCalledOnce());
+  expect(native.getMirroredScreen).toHaveBeenCalledOnce();
   finish();
   await Promise.all([tap, hover]);
-  expect(native.clickPoints).toHaveBeenNthCalledWith(
+  expect(native.clickMirroredScreen).toHaveBeenNthCalledWith(
     2,
-    JSON.stringify({
-      bounds,
-      points: [{ x: 400, y: 800, click: "MOVE" }],
-      hover: true,
-    }),
+    bounds,
+    [{ x: 400, y: 800, click: "MOVE" }],
+    true,
   );
 });

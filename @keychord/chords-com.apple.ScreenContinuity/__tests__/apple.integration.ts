@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { requireMacOSVM } from "@keychord/chordtest/runtime";
-import { chordPattern } from "@keychord/chordtest/patterns";
+import { resolveChord } from "@keychord/chordtest/patterns";
 import buildScreenContinuityHandler from "../js/screen-continuity.js";
 import { runSafariJavaScript } from "@keychord/chords-com.apple.Safari/safari";
 
@@ -21,12 +21,8 @@ for (const [sequence, event] of [
   ["t55", "@input:tap"],
   ["h55", "@input:hover"],
 ] as const) {
-  const matches = Object.entries(definition.chords).flatMap(([pattern, binding]) => {
-    const capture = chordPattern(pattern).exec(sequence);
-    return capture && binding[event] ? [binding[event][0].replace("$1", capture[1])] : [];
-  });
-  assert.equal(matches.length, 1, sequence);
-  await assert.rejects(handlers[event](matches[0]), /iPhone Mirroring/);
+  const [captured] = resolveChord(definition, event, sequence);
+  await assert.rejects(handlers[event](captured), /iPhone Mirroring/);
 }
 // Exercise repeated MainActor completions while Safari's add-on is loaded in the same process.
 for (let round = 0; round < 100; round++) {

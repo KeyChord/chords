@@ -1,14 +1,6 @@
-import {
-  parseClickSequence,
-  resolveClickSequence,
-  type ScreenBounds,
-} from "@keychord/chords-click/sequence";
-import {
-  openScreenContinuityAddon,
-  type ScreenContinuityAddon,
-} from "./utils/screen-continuity-native";
+import { parseClickSequence, resolveClickSequence } from "@keychord/chords-click/sequence";
+import { clickMirroredScreen, getMirroredScreen } from "./utils/screen-continuity-native";
 
-let addon: ScreenContinuityAddon | undefined;
 let pending = Promise.resolve();
 
 export default function buildScreenContinuityHandler(mode: "TAP" | "HOVER" = "TAP") {
@@ -30,12 +22,9 @@ export default function buildScreenContinuityHandler(mode: "TAP" | "HOVER" = "TA
     }
 
     const action = pending.then(async () => {
-      addon ??= openScreenContinuityAddon();
-      const bounds = JSON.parse(await addon.getScreenBounds()) as ScreenBounds;
-      const points = resolveClickSequence(positions, bounds, mode !== "HOVER");
-      await addon.clickPoints(
-        JSON.stringify({ bounds, points, ...(mode === "HOVER" ? { hover: true } : {}) }),
-      );
+      const screen = await getMirroredScreen();
+      const points = resolveClickSequence(positions, screen, mode !== "HOVER");
+      await clickMirroredScreen(screen, points, mode === "HOVER");
     });
     // A failed sequence must not prevent the next chord from running.
     pending = action.catch(() => {});
