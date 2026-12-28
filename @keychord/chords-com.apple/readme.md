@@ -79,7 +79,6 @@ their exact bundle IDs:
 Terminal's chords live in [`chords-terminal`](../chords-terminal), alongside other
 basic terminals.
 
-Enable an app package through the `KeyChord/chords` monorepo or add its
-individual GitHub mirror in Chord. Global launch
-chords belong to their app packages too. Chord's pinned default
-packages continue to use their snapshots until refreshed after the new mirrors exist.
+To install an app package, see
+[Installing packages](https://github.com/KeyChord/chords#installing-packages). Global launch
+chords belong to their app packages too.

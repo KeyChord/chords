@@ -24,7 +24,7 @@ The keys after the prefix follow the same layout as [`@keychord/chords-rift`](..
 Every chord starts with the same prefix, `;a` by default. To use another key, such as `-`,
 set **Window management prefix** under Settings → Chords → Placeholders; the table below
 uses `;a`. In [`chords/macos.toml`](./chords/macos.toml) and [`chords/windows.toml`](./chords/windows.toml) the keys are written `'<>q'`, and
-the `[placeholders]` table declares `a` with its default. This needs a Chord with
+the `[placeholders]` table declares `<>` with its default, `a`. This needs a Chord with
 placeholder support: older versions skip every `<>` chord as an invalid key sequence.
 
 | Chords                          | `aerospace` command                                                            |

@@ -26,5 +26,5 @@ on every platform.
 
 `0` and then a count before any chord sets its repeat count: `02ab` runs `ab` twice,
 `01ab` loops it. Chords that start with 1–9 are ordinary global chords. See Chord's
-[scripting.md](https://github.com/KeyChord/Chord/blob/dev/scripting.md) for repeat
+[scripting.md](https://github.com/KeyChord/Chord/blob/trunk/scripting.md) for repeat
 counts, loops, buffers and macros.

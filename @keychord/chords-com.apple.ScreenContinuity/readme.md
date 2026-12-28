@@ -1,22 +1,19 @@
 # @keychord/chords-com.apple.ScreenContinuity
 
-Chords for iPhone Mirroring (`com.apple.ScreenContinuity`). Install through the
-`KeyChord/chords` monorepo and enable this package under Settings → Chords.
+Chords for iPhone Mirroring (`com.apple.ScreenContinuity`). To install it, see
+[Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 [App bindings](./chords/com/apple/ScreenContinuity/macos.toml).
 
-Build with `vp pack`. Run `vp run test` for Bun tests or
-`vp run test:macos -- @keychord/chords-com.apple.ScreenContinuity` from the monorepo root for VM tests.
-
 ## Taps and hover
 
-For general clicks in the focused app, use `.` with
+For general clicks in the focused app, use `;c` with
 [`@keychord/chords-click`](https://github.com/KeyChord/chords/tree/trunk/@keychord/chords-click).
 Mirroring uses `t` to tap and `h` to hover, followed by x/y coordinate pairs. Each
 axis has 36 positions in the order `0123456789abcdefghijklmnopqrstuvwxyz`: `0` is
 0%, `z` is 100%, and each step is 1/35 of the screen. `t00` taps the top-left; `tzz`
 taps the bottom-right. `tii` taps about 51.4% across and down; `t00zz` taps both
-opposite corners. Unlike the decimal `.` mouse command, `-` is not a coordinate
+opposite corners. Unlike the decimal `;c` mouse command, `-` is not a coordinate
 here; use `0` for 0%.
 
 Coordinates span the full mirrored device screen, excluding the Mac toolbar and
@@ -53,7 +50,7 @@ Use `t-00zz` to press at the top-left, drag to the bottom-right, then release.
 A trailing `-` on that movement keeps it held again.
 Within a sequence, `.-` starts a drag and `.=` moves without a new press.
 The shared runner releases held buttons on errors, including disconnection.
-Global display input (`./`) belongs to the general mouse command, while taps
+Global display input (`;c/`) belongs to the general mouse command, while taps
 continue to target the mirrored phone's screen.
 
 The complete sequence is validated before clicking. The shared click runner waits

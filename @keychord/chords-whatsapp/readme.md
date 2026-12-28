@@ -114,11 +114,11 @@ and follow the current accessibility layout. Out-of-range positions fail.
 
 `cgc` opens New group. `cgc.12` toggles the twelfth loaded member row, counting
 each contact once and excluding headings and selected-contact chips. It reuses
-an open picker. The global `]]` presses Next and `[[` presses Back from group setup.
+an open picker. The global `;n]` presses Next and `;n[` presses Back from group setup.
 
 Navigation belongs to [@keychord/chords-navigation](../chords-navigation/readme.md):
-`[[` goes back or dismisses, `]]` continues, `[x` closes a dialog completely, and
-`]12` selects its twelfth visible option. These global bindings work in the group
+`;n[` goes back or dismisses, `;n]` continues, `;nx` closes a dialog completely, and
+`;n12` selects its twelfth visible option. These global bindings work in the group
 picker and wallpaper preview, replacing the WhatsApp-only `g[` / `g]` and
 `cgc[` / `cgc]` bindings.
 
@@ -199,7 +199,7 @@ Most menu and sidebar actions use IDs. Contact Info rows, theme navigation,
 palette descriptions, and the dynamic `Block…` menu item use English labels.
 Save to Downloads opens its “More options” menu. Child chords open or invoke
 their named control; confirmations and further selection use WhatsApp's UI,
-with `ib`, `ibr`, `iu`, `igmr`, and global `]]` able to invoke their confirmation
+with `ib`, `ibr`, `iu`, `igmr`, and global `;n]` able to invoke their confirmation
 buttons. Member options use English labels, and member rows are told apart from
 action rows by their missing accessibility value (verified in 26.38.74).
 

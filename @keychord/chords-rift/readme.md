@@ -14,7 +14,7 @@ AeroSpace's package uses the same keys after its `;a` prefix.
 Every chord starts with the same prefix, `;r` by default. To use another key, such as `-`,
 set **Window management prefix** under Settings → Chords → Placeholders; the table below
 uses `;r`. In [`chords/macos.toml`](./chords/macos.toml) the keys are written `'<>q'`, and
-the `[placeholders]` table declares `p` with its default. This needs a Chord with
+the `[placeholders]` table declares `<>` with its default, `r`. This needs a Chord with
 placeholder support: older versions skip every `<>` chord as an invalid key sequence.
 
 | Chords                                    | `rift-cli execute` command                                                                                      |

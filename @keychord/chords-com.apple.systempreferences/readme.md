@@ -1,12 +1,9 @@
 # @keychord/chords-com.apple.systempreferences
 
-Open system settings panels on macOS, GNOME on Linux, and Windows. Install through
-the `KeyChord/chords` monorepo and enable this package under Settings → Chords.
+Open system settings panels on macOS, GNOME on Linux, and Windows. To install it, see
+[Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 [App bindings](./chords/com/apple/systempreferences/macos.toml) and [global bindings](./chords/macos.toml).
-
-Build with `vp pack`. Run `vp run test` for Bun tests or
-`vp run test:macos -- @keychord/chords-com.apple.systempreferences` from the monorepo root for VM tests.
 
 The `g` chords open their named settings panes directly using macOS's
 `x-apple.systempreferences` URLs, including the iCloud scene. Some panes require

@@ -5,10 +5,7 @@
 >
 > This package was largely created with AI and will be reviewed by a human later.
 
-Chords for Console (`com.apple.Console`). Install through the
-`KeyChord/chords` monorepo and enable this package under Settings → Chords.
+Chords for Console (`com.apple.Console`). To install it, see
+[Installing packages](https://github.com/KeyChord/chords#installing-packages).
 
 [App bindings](./chords/com/apple/Console/macos.toml).
-
-Build with `vp pack`. Run `vp run test` for Bun tests or
-`vp run test:macos -- @keychord/chords-com.apple.Console` from the monorepo root for VM tests.

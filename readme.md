@@ -35,8 +35,8 @@ Packages that declare a prefix letter use **Default Global Prefix for Placeholde
 | `;s`           | Spaces                                                                  |
 | `;w`           | Native window commands                                                  |
 
-To change a chord's suffix or action, link a local copy of the package using
-**Link Local Folder** on its repo, then edit the chord there.
+To change a chord's suffix or action, link a checkout (see
+[Installing packages](#installing-packages)) and edit the chord there.
 
 ## Local Conventions
 
@@ -159,9 +159,8 @@ root `package.json` and run `vp install` here, without committing the change or 
 - `vp pack` in a package directory builds its `js/` output and native add-ons;
   `vp run build` from the root builds every package.
 
-To try a local checkout in Chord, link it under Settings → Chords → **Chord
-Monorepos** → Local monorepos and tick the packages you're working on. Reload
-with `0,r` after rebuilding.
+To try a local checkout in Chord, link it (see [Installing packages](#installing-packages)).
+Reload with `0,r` after rebuilding.
 
 Chord packages normally use `export default config()` from `@keychord/config` in
 `vite.config.ts`. Tests and their fixtures live in each package's `__tests__/`
