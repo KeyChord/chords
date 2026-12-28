@@ -70,7 +70,7 @@ async function focusedPage(port: number): Promise<URL> {
       redirect: "error",
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    targets = await response.json();
+    targets = (await response.json()) as DebugTarget[];
     if (!Array.isArray(targets)) throw new Error("Expected a browser debugging target list.");
   } catch (error) {
     throw new Error(

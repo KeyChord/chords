@@ -11,7 +11,7 @@ const state = (path = currentOutput): Promise<State> => Bun.file(path).json();
 let phase = "activate current app";
 async function observed<T>(read: () => Promise<T | undefined> | T | undefined) {
   try {
-    return await waitFor(read);
+    return await waitFor(async () => read());
   } catch (cause) {
     throw new Error(
       `${phase}: ${JSON.stringify(await Promise.all([firstOutput, hiddenOutput, currentOutput].map(state)))}`,

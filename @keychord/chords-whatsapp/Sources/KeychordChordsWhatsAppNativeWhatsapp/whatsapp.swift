@@ -214,7 +214,7 @@ private func select(_ roots: [Element], request: Request) throws -> Element? {
         }) where !matches.contains(match) { matches.append(match) }
     }
     let enabled = matches.filter { ($0.isEnabled()) != false }
-    let label = request.identifiers?.joined(separator: "/") ?? request.titlePrefixes?.joined(separator: "/") ?? request.description ?? request.descriptions?.joined(separator: "/") ?? request.descriptionSuffix ?? "control"
+    let label = request.identifiers?.joined(separator: "/") ?? request.titlePrefixes?.joined(separator: "/") ?? request.description ?? request.descriptions?.joined(separator: "/") ?? request.descriptionPrefix ?? request.descriptionSuffix ?? "control"
     guard !matches.isEmpty else { return nil }
     if let index = request.index {
         guard index > 0, index <= matches.count else { throw WhatsAppError("\(label) #\(index) is unavailable") }

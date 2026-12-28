@@ -207,7 +207,7 @@ function openNodeHalf(path) {
 	return native;
 }
 // \0keychord-native:whatsapp
-const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/whatsapp/whatsapp-affa33a3bb9a.node", import.meta.url).href };
+const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/whatsapp/whatsapp-452bdec3c6ee.node", import.meta.url).href };
 const nativeTarget = process.platform + "-" + process.arch;
 const nativeFile = nativeFiles[nativeTarget];
 if (!nativeFile) throw new Error("[chord-native] whatsapp has no add-on for " + nativeTarget);
