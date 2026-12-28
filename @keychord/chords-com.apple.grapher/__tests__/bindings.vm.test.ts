@@ -2,11 +2,13 @@ import { expect, test } from "bun:test";
 import {
   flattenAX,
   macOSUITestsEnabled,
+  pickAX,
   waitFor,
   withChordPackage,
   withMacOSProbe,
   type AXNode,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.grapher";
 const switches = { v3: "Switch to 2D View", v2: "Switch to 3D View" };
@@ -19,34 +21,22 @@ const dialogs = {
   gl: /^(?:OK|Apply)$/,
 };
 
-test("every Grapher binding has a behavior case", async () => {
-  const { chords } = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/grapher/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(
-    [
-      "fn",
-      "en",
-      "ed",
-      "vi",
-      "vo",
-      "vf",
-      "vp",
-      ...Object.keys(switches),
-      ...Object.keys(dialogs),
-    ].sort(),
-  );
-});
+testBindingCoverage(import.meta.url, [
+  "fn",
+  "en",
+  "ed",
+  "vi",
+  "vo",
+  "vf",
+  "vp",
+  ...Object.keys(switches),
+  ...Object.keys(dialogs),
+]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Grapher creates a graph, edits its equations, and changes the view",
   async () => {
     const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-    console.log("guest macOS", guestVersion);
     expect(guestVersion).toMatch(/^27\./);
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
@@ -83,12 +73,8 @@ test.skipIf(!macOSUITestsEnabled)(
         );
         const rows = await equationRows();
         const row = rows.find((node) => node.selected);
-        expect(row?.position).toBeDefined();
         if (!row?.position || !row.size) throw new Error("Grapher equation row has no AX bounds");
-        await probe.clickPoint(
-          row.position[0] + row.size[0] / 2,
-          row.position[1] + row.size[1] / 2,
-        );
+        await probe.clickNode(row);
         await waitFor(async () => (await probe.focus(bundle)).role === "AXOutline" || undefined);
         await app.runChecked("ed");
         await waitFor(async () => (await equationRows()).length === initial || undefined).catch(
@@ -166,12 +152,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 .filter(({ role }) =>
                   ["AXWindow", "AXSheet", "AXTextField", "AXButton"].includes(role ?? ""),
                 )
-                .map(({ role, title, description, value }) => ({
-                  role,
-                  title,
-                  description,
-                  value,
-                }));
+                .map(pickAX("role", "title", "description", "value"));
               throw new Error(
                 "Grapher did not expose numeric Frame Limits: " +
                   JSON.stringify(controls.slice(0, 45)),

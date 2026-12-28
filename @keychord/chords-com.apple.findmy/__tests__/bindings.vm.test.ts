@@ -8,6 +8,7 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { collectFailures, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.findmy";
 
@@ -101,25 +102,11 @@ const cases: Record<string, BindingCase> = {
   },
 };
 
-const definition = Bun.TOML.parse(
-  await Bun.file(new URL("../chords/com/apple/findmy/macos.toml", import.meta.url)).text(),
-) as { chords: Record<string, unknown> };
-
-test("every Find My binding has a behavior case", () => {
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Find My chords switch lists and map modes in the app",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundleId);
@@ -139,16 +126,10 @@ test.skipIf(!macOSUITestsEnabled)(
           );
         }, 15_000);
 
-        const failures: string[] = [];
-        for (const [sequence, run] of Object.entries(cases)) {
-          try {
-            await run(app, probe);
-            console.log(`Find My ${sequence} passed`);
-          } catch (error) {
-            failures.push(`Find My ${sequence}: ${error}`);
-          }
-        }
-        if (failures.length) throw new Error(failures.join("\n"));
+        const { check, finish } = collectFailures("Find My");
+        for (const [sequence, run] of Object.entries(cases))
+          await check(sequence, () => run(app, probe));
+        finish();
       }),
     );
   },

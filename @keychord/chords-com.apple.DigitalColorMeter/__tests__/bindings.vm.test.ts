@@ -6,16 +6,9 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.DigitalColorMeter";
-const definition = Bun.TOML.parse(
-  await Bun.file(
-    new URL("../chords/com/apple/DigitalColorMeter/macos.toml", import.meta.url),
-  ).text(),
-) as { chords: Record<string, unknown> };
-const sequences = Object.keys(definition.chords)
-  .filter((key) => !key.startsWith("?"))
-  .sort();
 
 const toggles = {
   vx: "Lock X",
@@ -28,25 +21,17 @@ const toggles = {
 const magnifications = { m1: "1x", m2: "2x", m4: "4x", m8: "8x" };
 const formats = { fd: "as Decimal", fh: "as Hexadecimal", fp: "as Percentage" };
 
-test("every Digital Color Meter binding has a behavior case", () => {
-  expect(sequences).toEqual(
-    [
-      ...Object.keys(toggles),
-      ...Object.keys(magnifications),
-      ...Object.keys(formats),
-      "ct",
-      "ci",
-    ].sort(),
-  );
-});
+testBindingCoverage(import.meta.url, [
+  ...Object.keys(toggles),
+  ...Object.keys(magnifications),
+  ...Object.keys(formats),
+  "ct",
+  "ci",
+]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Digital Color Meter changes the aperture and numeric display and copies the sampled color",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundleId);

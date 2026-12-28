@@ -6,32 +6,17 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { expectMenuToggle, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.GenerativePlaygroundApp";
-const caseKeys = ["ni", "vs"];
 
-test("every Image Playground binding has a behavior case", async () => {
-  const { chords } = Bun.TOML.parse(
-    await Bun.file(
-      new URL("../chords/com/apple/GenerativePlaygroundApp/macos.toml", import.meta.url),
-    ).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(chords)
-      .filter((sequence) => !sequence.startsWith("?"))
-      .sort(),
-  ).toEqual(caseKeys.sort());
-});
+testBindingCoverage(import.meta.url, ["ni", "vs"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Image Playground opens its composer and toggles the sidebar when available",
   () =>
     withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
-        console.log(
-          "guest macOS",
-          Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-        );
         await probe.activate(bundleId);
         const controls = async () => flattenAX(await probe.windows(bundleId, 8));
         const newImage = () => probe.menu(bundleId, "File", "New Image");
@@ -106,13 +91,7 @@ test.skipIf(!macOSUITestsEnabled)(
         if (before.enabled === false) {
           await app.expectFailure("vs", /Menu item .*Sidebar.*is disabled/);
         } else {
-          await app.runChecked("vs");
-          await waitFor(async () => {
-            const after = await sidebar();
-            return after && after.title !== before.title ? true : undefined;
-          });
-          await app.runChecked("vs");
-          await waitFor(async () => ((await sidebar())?.title === before.title ? true : undefined));
+          await expectMenuToggle(app, probe, bundleId, "vs", "View", /^(Show|Hide) Sidebar$/);
         }
       }),
     ),

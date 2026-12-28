@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
   withMacOSProbe,
-  type AXNode,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.games";
 const destinations = {
@@ -15,40 +16,23 @@ const destinations = {
   gh: /^Home$/,
 };
 
-test("every Games binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/games/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...Object.keys(destinations), "g,"].sort());
-});
+testBindingCoverage(import.meta.url, [...Object.keys(destinations), "g,"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Games chords switch destinations and open settings",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundle);
         const elements = async () => flattenAX(await probe.windows(bundle, 9).catch(() => []));
-        const matches = (node: AXNode, pattern: RegExp) =>
-          [node.title, node.description, node.value].some(
-            (label) => typeof label === "string" && pattern.test(label),
-          );
         const selected = async (destination: RegExp) =>
           (await elements()).some((node) => {
             if (node.role === "AXWindow" || node.role === "AXHeading")
-              return matches(node, destination);
+              return hasLabel(node, destination);
             return (
               (node.selected === true ||
                 (node.role === "AXRadioButton" && (node.value === 1 || node.value === true))) &&
-              flattenAX([node]).some((item) => matches(item, destination))
+              flattenAX([node]).some((item) => hasLabel(item, destination))
             );
           })
             ? true
@@ -67,9 +51,7 @@ test.skipIf(!macOSUITestsEnabled)(
               role === "AXButton" && enabled && id === "games.onboarding.primaryButton",
           );
           if (welcome?.position && welcome.size) {
-            const [x, y] = welcome.position;
-            const [width, height] = welcome.size;
-            await probe.clickPoint(x + width / 2, y + height / 2);
+            await probe.clickNode(welcome);
             return;
           }
           return selected(destinations.gh);
@@ -107,7 +89,7 @@ test.skipIf(!macOSUITestsEnabled)(
           (await elements()).some(
             (node) =>
               (node.role === "AXWindow" && node.title === "Games Settings") ||
-              (node.role !== "AXWindow" && matches(node, /^Video Autoplay$/)),
+              (node.role !== "AXWindow" && hasLabel(node, /^Video Autoplay$/)),
           )
             ? true
             : undefined;

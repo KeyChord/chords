@@ -7,6 +7,7 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { expectMenuToggle, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const player = "com.apple.DVDPlayer";
 const discCases = {
@@ -27,24 +28,15 @@ const toggleCases = {
   vc: ["Features", /^Turn (On|Off) Closed Captioning$/],
 } as const;
 
-test("every DVD Player binding has a behavior case", async () => {
-  const { chords } = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/DVDPlayer/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["fo", ...Object.keys(discCases), ...Object.keys(toggleCases)].sort());
-});
+testBindingCoverage(import.meta.url, [
+  "fo",
+  ...Object.keys(discCases),
+  ...Object.keys(toggleCases),
+]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "DVD Player opens the media picker and handles controls without a disc",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(player);
@@ -75,9 +67,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 size,
             ),
           );
-          const [x, y] = cancel.position!;
-          const [width, height] = cancel.size!;
-          await probe.clickPoint(x + width / 2, y + height / 2);
+          await probe.clickNode(cancel);
           await waitFor(async () => !(await picker()) || undefined);
 
           for (const [sequence, path] of Object.entries(discCases)) {
@@ -96,20 +86,7 @@ test.skipIf(!macOSUITestsEnabled)(
               await app.expectFailure(sequence, /Menu item .* is disabled/);
               continue;
             }
-            await app.runChecked(sequence);
-            await waitFor(async () => {
-              const after = await read();
-              return after && (after.title !== before.title || after.mark !== before.mark)
-                ? true
-                : undefined;
-            }, 12_000);
-            await app.runChecked(sequence);
-            await waitFor(async () => {
-              const after = await read();
-              return after?.title === before.title && after?.mark === before.mark
-                ? true
-                : undefined;
-            }, 12_000);
+            await expectMenuToggle(app, probe, player, sequence, menu, pattern);
           }
         } finally {
           await runCommand(["/usr/bin/killall", "DVD Player"]);

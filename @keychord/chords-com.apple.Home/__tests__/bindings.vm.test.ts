@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
   withMacOSProbe,
-  type AXNode,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.Home";
 const destinations = [
@@ -25,34 +26,20 @@ const editors = [
   { sequence: "er", path: ["Edit", "Edit Room…"], label: /^(Room Settings|Remove Room)$/ },
 ];
 
-test("every Home binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/Home/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...destinations, ...editors].map(({ sequence }) => sequence).sort());
-});
+testBindingCoverage(
+  import.meta.url,
+  [...destinations, ...editors].map(({ sequence }) => sequence),
+);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Home chords switch views, open editors, or report disabled menu items",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundle);
         const nodes = async () => flattenAX(await probe.windows(bundle, 10).catch(() => []));
-        const matches = (node: AXNode, label: RegExp) =>
-          [node.title, node.description, node.value].some(
-            (value) => typeof value === "string" && label.test(value),
-          );
         const contains = async (label: RegExp) =>
-          (await nodes()).some((node) => node.role !== "AXMenuItem" && matches(node, label))
+          (await nodes()).some((node) => node.role !== "AXMenuItem" && hasLabel(node, label))
             ? true
             : undefined;
 
@@ -74,8 +61,8 @@ test.skipIf(!macOSUITestsEnabled)(
         };
         const selected = async (label: RegExp) =>
           (await nodes()).some((node) => {
-            if (node.role === "AXHeading") return matches(node, label);
-            return node.selected && flattenAX([node]).some((item) => matches(item, label));
+            if (node.role === "AXHeading") return hasLabel(node, label);
+            return node.selected && flattenAX([node]).some((item) => hasLabel(item, label));
           })
             ? true
             : undefined;

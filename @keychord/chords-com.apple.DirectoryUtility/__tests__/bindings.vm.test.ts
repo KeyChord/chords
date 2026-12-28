@@ -7,6 +7,7 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.DirectoryUtility";
 const unavailable = {
@@ -14,25 +15,11 @@ const unavailable = {
   fs: "Save Changes",
 };
 
-test("every Directory Utility binding has a behavior case", async () => {
-  const file = Bun.file(
-    new URL("../chords/com/apple/DirectoryUtility/macos.toml", import.meta.url),
-  );
-  const definition = Bun.TOML.parse(await file.text()) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["cc", ...Object.keys(unavailable)].sort());
-});
+testBindingCoverage(import.meta.url, ["cc", ...Object.keys(unavailable)]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Directory Utility opens the connection prompt and guards disconnected commands",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundleId);

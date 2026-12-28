@@ -8,29 +8,15 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.FolderActionsSetup";
-const cases = ["fa(.+)"];
 
-test("every Folder Actions Setup binding has a behavior case", async () => {
-  const file = Bun.file(
-    new URL("../chords/com/apple/FolderActionsSetup/macos.toml", import.meta.url),
-  );
-  const definition = Bun.TOML.parse(await file.text()) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...cases].sort());
-});
+testBindingCoverage(import.meta.url, ["fa(.+)"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Folder Actions Setup offers scripts to attach to an existing folder",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     // The Chord CLI parses physical keys, so the fixture path uses lowercase ASCII.
     const folder = `/tmp/chordtest-folder-action-${crypto.randomUUID()}`;
     await mkdir(folder);

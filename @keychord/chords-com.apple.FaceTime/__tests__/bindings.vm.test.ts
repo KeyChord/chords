@@ -6,29 +6,17 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.FaceTime";
 
-test("every FaceTime binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/FaceTime/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["g,", "nc", "vt", "vm"].sort());
-});
+testBindingCoverage(import.meta.url, ["g,", "nc", "vt", "vm"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "FaceTime chords open settings and report unavailable calling controls",
   async () => {
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
-        console.log(
-          "guest macOS",
-          Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-        );
         await probe.activate(bundleId);
         const windows = async () => await probe.windows(bundleId, 7);
         const firstWindows = await waitFor(async () => {

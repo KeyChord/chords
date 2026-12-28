@@ -11,6 +11,7 @@ import {
   withMacOSProbe,
   type AXNode,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.DiskUtility";
 const volume = "Chordtest Utility Volume";
@@ -19,32 +20,20 @@ const toggles = { vs: "Sidebar", vp: "APFS Snapshots" };
 const images = { io: /^Open$/, in: /^Save$/, if: /^(?:Choose|Open)$/ };
 const sheets = { df: "Run", de: "Erase", dr: "Restore", dp: "Apply", da: "Add", dd: "Delete" };
 
-test("every Disk Utility binding has a behavior case", async () => {
-  const { chords } = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/DiskUtility/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(
-    [
-      "di",
-      "du",
-      "dm",
-      ...Object.keys(views),
-      ...Object.keys(toggles),
-      ...Object.keys(images),
-      ...Object.keys(sheets),
-    ].sort(),
-  );
-});
+testBindingCoverage(import.meta.url, [
+  "di",
+  "du",
+  "dm",
+  ...Object.keys(views),
+  ...Object.keys(toggles),
+  ...Object.keys(images),
+  ...Object.keys(sheets),
+]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Disk Utility changes views and manages a disposable APFS image",
   async () => {
     const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-    console.log("guest macOS", guestVersion);
     expect(guestVersion).toMatch(/^27\./);
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
@@ -138,10 +127,7 @@ test.skipIf(!macOSUITestsEnabled)(
             const selected = async () =>
               (await volumeRow())?.selected || detailsHeading(await probe.window(bundle, 8));
             if (focusRow || !(await selected())) {
-              await probe.clickPoint(
-                label.position![0] + label.size![0] / 2,
-                label.position![1] + label.size![1] / 2,
-              );
+              await probe.clickNode(label);
               if (!(await selected())) await probe.selectRow(bundle, volume);
             }
             await waitFor(async () => {
@@ -292,9 +278,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 !dialogs.length &&
                 !(await reached())
               ) {
-                const [x, y] = reference.position;
-                const [width, height] = reference.size;
-                await probe.clickPoint(x + width / 2, y + height / 2);
+                await probe.clickNode(reference);
                 changedByReferenceClick = Boolean(await waitFor(reached, 5_000).catch(() => false));
               }
               const failure = new Error(

@@ -2,10 +2,12 @@ import { expect, test } from "bun:test";
 import {
   flattenAX,
   macOSUITestsEnabled,
+  pickAX,
   waitFor,
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.freeform";
 const browserView = { vl: "as List", vi: "as Icons" };
@@ -28,26 +30,13 @@ const caseKeys = [
   "za",
 ];
 
-test("every Freeform binding has a behavior case", async () => {
-  const { chords } = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/freeform/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(chords)
-      .filter((sequence) => !sequence.startsWith("?"))
-      .sort(),
-  ).toEqual(caseKeys.sort());
-});
+testBindingCoverage(import.meta.url, caseKeys);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Freeform chords change the browser and edit a disposable board",
   () =>
     withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
-        console.log(
-          "guest macOS",
-          Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-        );
         const menu = (...path: string[]) => probe.menu(bundleId, ...path);
         const window = () => probe.window(bundleId, 9);
         const controls = async () => flattenAX([await window()]);
@@ -90,9 +79,7 @@ test.skipIf(!macOSUITestsEnabled)(
               { cause },
             );
           });
-          const [x, y] = item.position!;
-          const [width, height] = item.size!;
-          await probe.clickPoint(x + width / 2, y + height / 2);
+          await probe.clickNode(item);
           await waitFor(async () => (await menu("File", action)).enabled || undefined);
         };
         const zoom = async () => {
@@ -124,9 +111,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 (welcome && title === "Continue")),
           );
           if (onboarding?.position && onboarding.size) {
-            const [x, y] = onboarding.position;
-            const [width, height] = onboarding.size;
-            await probe.clickPoint(x + width / 2, y + height / 2);
+            await probe.clickNode(onboarding);
             return;
           }
           const iCloud = controls.some(
@@ -138,19 +123,13 @@ test.skipIf(!macOSUITestsEnabled)(
               )
             : undefined;
           if (dismiss?.position && dismiss.size) {
-            await probe.clickPoint(
-              dismiss.position[0] + dismiss.size[0] / 2,
-              dismiss.position[1] + dismiss.size[1] / 2,
-            );
+            await probe.clickNode(dismiss);
             return;
           }
           if (await isBrowser()) return true;
           const returnToBrowser = await button("Go Back");
           if (returnToBrowser?.enabled && returnToBrowser.position && returnToBrowser.size) {
-            await probe.clickPoint(
-              returnToBrowser.position[0] + returnToBrowser.size[0] / 2,
-              returnToBrowser.position[1] + returnToBrowser.size[1] / 2,
-            );
+            await probe.clickNode(returnToBrowser);
           }
         }, 20_000).catch(async (cause) => {
           const context = (await controls())
@@ -158,13 +137,7 @@ test.skipIf(!macOSUITestsEnabled)(
               ({ role, title, description, id }) =>
                 role === "AXSheet" || (role === "AXButton" && (title || description || id)),
             )
-            .map(({ role, title, description, id, enabled }) => ({
-              role,
-              title,
-              description,
-              id,
-              enabled,
-            }));
+            .map(pickAX("role", "title", "description", "id", "enabled"));
           throw new Error(
             "Freeform board browser did not become available: " +
               JSON.stringify({ front: await probe.front(), context }),

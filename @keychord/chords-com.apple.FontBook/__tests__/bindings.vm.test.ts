@@ -7,14 +7,9 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.FontBook";
-const definition = Bun.TOML.parse(
-  await Bun.file(new URL("../chords/com/apple/FontBook/macos.toml", import.meta.url)).text(),
-) as { chords: Record<string, unknown> };
-const sequences = Object.keys(definition.chords)
-  .filter((key) => !key.startsWith("?"))
-  .sort();
 
 const previewModes = {
   vg: "View as Grid",
@@ -22,19 +17,22 @@ const previewModes = {
   vs: "View as Samples",
 };
 
-test("every Font Book binding has a behavior case", () => {
-  expect(sequences).toEqual(
-    ["gs", "jf", "fa", "fv", "ns", "nw", "vb", "vi", "vv", ...Object.keys(previewModes)].sort(),
-  );
-});
+testBindingCoverage(import.meta.url, [
+  "gs",
+  "jf",
+  "fa",
+  "fv",
+  "ns",
+  "nw",
+  "vb",
+  "vi",
+  "vv",
+  ...Object.keys(previewModes),
+]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Font Book switches previews, focuses search, and opens font and collection workflows",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundleId);

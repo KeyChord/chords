@@ -2,17 +2,20 @@ import { expect, test } from "bun:test";
 import {
   flattenAX,
   macOSUITestsEnabled,
+  pickAX,
   waitFor,
   withChordPackage,
   withMacOSProbe,
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import {
+  collectFailures,
+  expectMenuToggle,
+  testBindingCoverage,
+} from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.helpviewer";
-const definition = Bun.TOML.parse(
-  await Bun.file(new URL("../chords/com/apple/helpviewer/macos.toml", import.meta.url)).text(),
-) as { chords: Record<string, unknown> };
 
 type Behavior = (app: ChordApp, probe: MacOSProbe, key: string) => Promise<void>;
 
@@ -30,11 +33,7 @@ async function focusGuideContent(probe: MacOSProbe) {
       node.position &&
       node.size,
   );
-  if (heading) {
-    const [x, y] = heading.position!;
-    const [width, height] = heading.size!;
-    await probe.clickPoint(x + width / 2, y + height / 2);
-  }
+  if (heading) await probe.clickNode(heading);
 }
 
 async function focusSearch(app: ChordApp, probe: MacOSProbe, key: string) {
@@ -75,32 +74,6 @@ async function focusSearch(app: ChordApp, probe: MacOSProbe, key: string) {
   }
 }
 
-function toggleView(label: string): Behavior {
-  return async (app, probe, key) => {
-    const menuTitle = async () => {
-      const view = await menu(probe, "View");
-      return (
-        view &&
-        flattenAX([view]).find(
-          (node) =>
-            node.enabled && (node.title === `Show ${label}` || node.title === `Hide ${label}`),
-        )?.title
-      );
-    };
-    const before = await waitFor(menuTitle);
-    const after = before === `Show ${label}` ? `Hide ${label}` : `Show ${label}`;
-    try {
-      await app.runChecked(key);
-      await waitFor(async () => ((await menuTitle()) === after ? true : undefined));
-    } finally {
-      if ((await menuTitle()) === after) {
-        await probe.press(bundle, "View", after);
-        await waitFor(async () => ((await menuTitle()) === before ? true : undefined));
-      }
-    }
-  };
-}
-
 async function pageMatches(probe: MacOSProbe, title: string) {
   const nodes = await controls(probe, 13);
   if (title === "What’s New in macOS") {
@@ -129,13 +102,7 @@ async function waitForPage(probe: MacOSProbe, title: string) {
     async (cause) => {
       const visible = (await controls(probe, 13))
         .filter(({ role }) => ["AXHeading", "AXStaticText", "AXWebArea"].includes(role ?? ""))
-        .map(({ role, title, description, value, url }) => ({
-          role,
-          title,
-          description,
-          value,
-          url,
-        }));
+        .map(pickAX("role", "title", "description", "value", "url"));
       throw new Error(
         "Tips did not open " +
           title +
@@ -229,27 +196,19 @@ async function findOnPage(app: ChordApp, probe: MacOSProbe, key: string) {
 
 const cases: Record<string, Behavior> = {
   js: inGuide(focusSearch),
-  vs: inGuide(toggleView("Sidebar")),
+  vs: inGuide((app, probe, key) =>
+    expectMenuToggle(app, probe, bundle, key, "View", /^(Show|Hide) Sidebar$/),
+  ),
   gg: openGuide("Mac User Guide"),
   gn: openGuide("What’s New in macOS"),
   ff: inGuide(findOnPage, false),
 };
 
-test("every Tips binding has a behavior case", () => {
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Tips chords change real application state",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundle);
@@ -257,18 +216,10 @@ test.skipIf(!macOSUITestsEnabled)(
           const window = await probe.window(bundle);
           return window.role === "AXWindow" ? true : undefined;
         }, 20_000);
-        const failures: string[] = [];
-        for (const [key, behavior] of Object.entries(cases)) {
-          try {
-            await behavior(app, probe, key);
-            console.log(`Tips ${key} passed`);
-          } catch (error) {
-            const failure = `Tips ${key}: ${error}`;
-            console.error(failure);
-            failures.push(failure);
-          }
-        }
-        if (failures.length) throw new Error(failures.join("\n"));
+        const { check, finish } = collectFailures("Tips");
+        for (const [key, behavior] of Object.entries(cases))
+          await check(key, () => behavior(app, probe, key));
+        finish();
       }),
     );
   },

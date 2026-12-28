@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   flattenAX,
   macOSUITestsEnabled,
+  pickAX,
   waitFor,
   withChordPackage,
   withMacOSProbe,
@@ -9,6 +10,7 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { collectFailures, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const label = (node: AXNode) =>
   [node.title, node.description, node.value].filter(Boolean).join(" ");
@@ -48,9 +50,7 @@ function booksScenario(app: ChordApp, probe: MacOSProbe) {
           ),
       );
     }, 18_000);
-    const [x, y] = chapter.position!;
-    const [width, height] = chapter.size!;
-    await probe.clickPoint(x + width / 2, y + height / 2);
+    await probe.clickNode(chapter);
     await waitFor(async () => {
       const window = await probe.window(books);
       return (window.title === bookTitle && (await probe.front()) === books) || undefined;
@@ -106,13 +106,7 @@ function booksScenario(app: ChordApp, probe: MacOSProbe) {
           .filter(({ role }) =>
             ["AXSheet", "AXRow", "AXTextField", "AXButton"].includes(role ?? ""),
           )
-          .map(({ role, title, description, value, id }) => ({
-            role,
-            title,
-            description,
-            value,
-            id,
-          }));
+          .map(pickAX("role", "title", "description", "value", "id"));
         throw new Error(
           "Books did not show a new collection: " +
             JSON.stringify({ focus: await probe.focus(books), controls: controls.slice(0, 35) }),
@@ -124,17 +118,16 @@ function booksScenario(app: ChordApp, probe: MacOSProbe) {
     }
   };
   const chooseMarkedItem = async (key: string, item: string, alternative: string) => {
-    const path = ["View"];
-    const mark = (name: string) => menu(...path, name).then((node) => node.mark);
+    const mark = (name: string) => menu("View", name).then((node) => node.mark);
     const wasMarked = await mark(item);
     if (wasMarked) {
-      await probe.press(books, ...path, alternative);
+      await probe.press(books, "View", alternative);
       await waitFor(async () => ((await mark(alternative)) ? true : undefined));
     }
-    await waitFor(async () => (await menu(...path, item)).enabled || undefined);
+    await waitFor(async () => (await menu("View", item)).enabled || undefined);
     await app.runChecked(key);
     await waitFor(async () => ((await mark(item)) ? true : undefined));
-    if (!wasMarked) await probe.press(books, ...path, alternative);
+    if (!wasMarked) await probe.press(books, "View", alternative);
   };
   const chooseLibrarySort = async (key: string, title: string) => {
     const item = async (name: string) =>
@@ -147,13 +140,7 @@ function booksScenario(app: ChordApp, probe: MacOSProbe) {
       );
     const button = async () =>
       waitFor(() => probe.windowElement(books, "Library Actions", "AXMenuButton"));
-    const clickButton = async () => {
-      const control = await button();
-      expect(control.position && control.size).toBeDefined();
-      const [x, y] = control.position!;
-      const [width, height] = control.size!;
-      await probe.clickPoint(x + width / 2, y + height / 2);
-    };
+    const clickButton = async () => probe.clickNode(await button());
     const open = async () => {
       if (await item(title)) return;
       await probe.pressControl(books, "AXMenuButton", "Library Actions");
@@ -286,9 +273,7 @@ function booksScenario(app: ChordApp, probe: MacOSProbe) {
       if (item?.role && item.position && item.size && item.enabled !== false) {
         pressedLibraryItem = true;
         await probe.pressControl(books, item.role, bookTitle).catch(async () => {
-          const [x, y] = item.position!;
-          const [width, height] = item.size!;
-          await probe.clickPoint(x + width / 2, y + height / 2);
+          await probe.clickNode(item);
           await probe.key(36);
         });
       } else if (!openedLibrary) {
@@ -303,9 +288,7 @@ function booksScenario(app: ChordApp, probe: MacOSProbe) {
         );
         if (collection?.position && collection.size) {
           openedLibrary = true;
-          const [x, y] = collection.position;
-          const [width, height] = collection.size;
-          await probe.clickPoint(x + width / 2, y + height / 2);
+          await probe.clickNode(collection);
         }
       }
     }, 16_000).catch(async (cause) => {
@@ -404,16 +387,7 @@ const sortCases: Record<string, (scenario: Scenario) => Promise<void>> = {
 };
 const cases = { ...libraryCases, ...readerCases, ...sortCases };
 
-test("every Books binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/iBooksX/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Books chords change the native app",
@@ -421,7 +395,6 @@ test.skipIf(!macOSUITestsEnabled)(
     withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-        console.log("guest macOS", guestVersion);
         expect(guestVersion).toMatch(/^27\./);
 
         await probe.activate(books);
@@ -446,9 +419,7 @@ test.skipIf(!macOSUITestsEnabled)(
               if (count < 2) {
                 attempts.set(name, count + 1);
                 if (count === 0) {
-                  const [x, y] = button.position;
-                  const [width, height] = button.size;
-                  await probe.clickPoint(x + width / 2, y + height / 2);
+                  await probe.clickNode(button);
                 } else if (button.enabled) {
                   await probe.pressControl(books, "AXButton", name).catch(() => {});
                 }
@@ -464,13 +435,7 @@ test.skipIf(!macOSUITestsEnabled)(
               .filter(({ role }) =>
                 ["AXWindow", "AXSheet", "AXButton", "AXHeading"].includes(role ?? ""),
               )
-              .map(({ role, title, description, id, enabled }) => ({
-                role,
-                title,
-                description,
-                id,
-                enabled,
-              }));
+              .map(pickAX("role", "title", "description", "id", "enabled"));
             throw new Error(
               "Books did not open its library window: " + JSON.stringify(views.slice(0, 32)),
               { cause },
@@ -514,27 +479,18 @@ test.skipIf(!macOSUITestsEnabled)(
             );
           }, 12_000).catch(async (cause) => {
             const labels = (await library())
-              .map(({ role, title, description, value, id }) => ({
-                role,
-                title,
-                description,
-                value,
-                id,
-              }))
+              .map(pickAX("role", "title", "description", "value", "id"))
               .filter(({ title, description, value, id }) => title || description || value || id);
-            const view = flattenAX([await probe.menu(books, "View")]).map(({ title, enabled }) => ({
-              title,
-              enabled,
-            }));
+            const view = flattenAX([await probe.menu(books, "View")]).map(
+              pickAX("title", "enabled"),
+            );
             throw new Error(
               "Books library collection is missing: " +
                 JSON.stringify({ labels: labels.slice(0, 55), view }),
               { cause },
             );
           });
-          const [x, y] = collection.position!;
-          const [width, height] = collection.size!;
-          await probe.clickPoint(x + width / 2, y + height / 2);
+          await probe.clickNode(collection);
           await waitFor(async () => (await viewMenuReady()) || undefined).catch(async (cause) => {
             const view = flattenAX([await probe.menu(books, "View")]).map(
               ({ title, enabled, mark, id }) => ({ title, enabled, mark, id }),
@@ -550,20 +506,10 @@ test.skipIf(!macOSUITestsEnabled)(
           });
         };
         if (!(await viewMenuReady())) await selectLibrary();
-        const failures: Error[] = [];
+        const { check, finish } = collectFailures("Books");
         const run = async (group: typeof cases) => {
-          for (const [key, verify] of Object.entries(group)) {
-            try {
-              await verify(scenario);
-              console.log("Books " + key + " passed");
-            } catch (cause) {
-              const failure = new Error("Books " + key + " did not reach its expected state", {
-                cause,
-              });
-              failures.push(failure);
-              console.error(failure);
-            }
-          }
+          for (const [key, verify] of Object.entries(group))
+            await check(key, () => verify(scenario));
         };
         try {
           await run(libraryCases);
@@ -575,7 +521,7 @@ test.skipIf(!macOSUITestsEnabled)(
           await raiseLibrary();
           await selectLibrary();
           await run(sortCases);
-          if (failures.length) throw new AggregateError(failures, "Books behavior failures");
+          finish();
         } finally {
           await probe.key(53);
         }

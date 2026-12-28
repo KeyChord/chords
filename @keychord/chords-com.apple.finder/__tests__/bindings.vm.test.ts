@@ -11,6 +11,7 @@ import {
   withMacOSProbe,
   type AXNode,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const finder = "com.apple.finder";
 const locations = {
@@ -41,14 +42,7 @@ const sorting = {
   ss: "Size",
   st: "Tags",
 };
-const cleanup = {
-  cn: "Name",
-  ck: "Kind",
-  cm: "Date Modified",
-  cc: "Date Created",
-  cs: "Size",
-  ct: "Tags",
-};
+const cleanup = ["cn", "ck", "cm", "cc", "cs", "ct"];
 const toggles: Record<string, RegExp> = {
   tg: /^(Use Groups|(?:Show|Hide) Groups)$/,
   tt: /Tab Bar/,
@@ -62,7 +56,7 @@ const cases = [
   ...Object.keys(locations),
   ...Object.keys(views),
   ...Object.keys(sorting),
-  ...Object.keys(cleanup),
+  ...cleanup,
   ...Object.keys(toggles),
   "gf",
   "du",
@@ -81,16 +75,7 @@ const cases = [
   "tef",
 ];
 
-test("every Finder binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/finder/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...cases].sort());
-});
+testBindingCoverage(import.meta.url, cases);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Finder chords change Finder's actual UI and files",
@@ -308,10 +293,7 @@ test.skipIf(!macOSUITestsEnabled)(
                       ?.children?.find((node) => node.id === "close panel button");
                     if (!close?.position || !close.size)
                       throw new Error("Quick Look has no close button");
-                    await probe.clickPoint(
-                      close.position[0] + close.size[0] / 2,
-                      close.position[1] + close.size[1] / 2,
-                    );
+                    await probe.clickNode(close);
                   });
                 await waitFor(async () => ((await panelOpen()) ? undefined : true));
               }
@@ -466,7 +448,7 @@ test.skipIf(!macOSUITestsEnabled)(
             await invoke("th", async () => ((await visible()) !== initial ? true : undefined));
             await invoke("th", async () => ((await visible()) === initial ? true : undefined));
           });
-          for (const [sequence] of Object.entries(cleanup)) {
+          for (const sequence of cleanup) {
             await check(sequence, async () => {
               await selectedFile();
               await probe.press(finder, "View", "as Icons");
