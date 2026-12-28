@@ -1,8 +1,5 @@
 # https://forum.cursor.com/t/cursor-bundle-identifier/779
 name = 'Cursor'
 
-[on.command]
-file = 'vscode-command.js'
-
 [[import]]
 file = 'com/microsoft/VSCode/macos.toml'
