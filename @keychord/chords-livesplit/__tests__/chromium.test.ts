@@ -75,7 +75,7 @@ test("the Linux chord requires the app window and guards the timer's origin and 
     const timer = { focusedAppId: "org.livesplit.one" };
     expect(await handler.call(timer, action)).toBe(true);
     expect(expressions).toHaveLength(1);
-    expect(expressions[0]).toContain("TOGGLE_MILLISECONDS");
+    expect(expressions[0]).toContain("keychord.livesplit.accuracies");
 
     focused = false;
     await expect(handler.call(timer, action)).rejects.toThrow("Focus");

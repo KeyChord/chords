@@ -54,7 +54,7 @@ test("the Windows chord evaluates the layout toggle only on a matching loopback 
         id: 1,
         method: "Runtime.evaluate",
         params: {
-          expression: expect.stringContaining("TOGGLE_MILLISECONDS"),
+          expression: expect.stringContaining("keychord.livesplit.accuracies"),
           awaitPromise: true,
           returnByValue: true,
         },

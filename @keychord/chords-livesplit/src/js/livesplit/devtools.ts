@@ -1,3 +1,5 @@
+import { evaluateInPage } from "@chord/dev.improve.chords.devtools/evaluate";
+
 const WEB_ORIGIN = "https://one.livesplit.org";
 
 export type LiveSplitTarget = "webview2" | "chromium";
@@ -11,15 +13,6 @@ type Target = {
   title?: unknown;
   url?: unknown;
   webSocketDebuggerUrl?: unknown;
-};
-
-type Evaluation = {
-  id?: number;
-  error?: { message: string };
-  result?: {
-    result?: { value?: unknown };
-    exceptionDetails?: { text: string; exception?: { description?: string } };
-  };
 };
 
 function getSocketURL(target: Target, endpoint: URL, mode: LiveSplitTarget): URL | undefined {
@@ -58,59 +51,17 @@ function getSocketURL(target: Target, endpoint: URL, mode: LiveSplitTarget): URL
 }
 
 function evaluate(url: URL, body: string, mode: LiveSplitTarget): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const socket = new WebSocket(url);
-    const finish = (error?: Error, value?: unknown) => {
-      clearTimeout(timeout);
-      socket.onopen = socket.onerror = socket.onmessage = socket.onclose = null;
-      socket.close();
-      if (error) reject(error);
-      else resolve(value);
-    };
-    const connection = connectionName(mode);
-    const timeout = setTimeout(
-      () => finish(new Error(`LiveSplit One did not respond to the ${connection} command.`)),
-      5_000,
-    );
-    const guard =
-      mode === "chromium"
-        ? `if (location.origin !== ${JSON.stringify(WEB_ORIGIN)} || !document.hasFocus()) {
+  const connection = connectionName(mode);
+  const guard =
+    mode === "chromium"
+      ? `if (location.origin !== ${JSON.stringify(WEB_ORIGIN)} || !document.hasFocus()) {
           throw new Error("Focus the LiveSplit One timer window before using this chord.");
         }`
-        : "";
-    socket.onopen = () => {
-      socket.send(
-        JSON.stringify({
-          id: 1,
-          method: "Runtime.evaluate",
-          params: {
-            expression: `(async () => { ${guard} ${body}\n })()`,
-            awaitPromise: true,
-            returnByValue: true,
-          },
-        }),
-      );
-    };
-    socket.onerror = () => finish(new Error(`Could not connect to LiveSplit One's ${connection}.`));
-    socket.onclose = () => finish(new Error("LiveSplit One closed before the command completed."));
-    socket.onmessage = (event) => {
-      try {
-        const message = JSON.parse(String(event.data)) as Evaluation;
-        if (message.id !== 1) return;
-        const exception = message.result?.exceptionDetails;
-        if (message.error || exception) {
-          finish(
-            new Error(
-              message.error?.message ?? exception?.exception?.description ?? exception?.text,
-            ),
-          );
-        } else {
-          finish(undefined, message.result?.result?.value);
-        }
-      } catch (error) {
-        finish(error as Error);
-      }
-    };
+      : "";
+  return evaluateInPage(url, `(async () => { ${guard} ${body}\n })()`, {
+    unresponsive: `LiveSplit One did not respond to the ${connection} command.`,
+    unreachable: `Could not connect to LiveSplit One's ${connection}.`,
+    closed: "LiveSplit One closed before the command completed.",
   });
 }
 

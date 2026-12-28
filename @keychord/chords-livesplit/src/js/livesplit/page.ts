@@ -3,11 +3,8 @@ export type LiveSplitAction = "TOGGLE_MILLISECONDS";
 const ACTIONS: readonly string[] = ["TOGGLE_MILLISECONDS"] satisfies LiveSplitAction[];
 
 // Serialized into LiveSplit One's web view; keep every dependency inside this function.
-async function runInPage(action: LiveSplitAction): Promise<string> {
+async function runInPage(): Promise<string> {
   try {
-    if (action !== "TOGGLE_MILLISECONDS") {
-      throw new Error(`Unknown LiveSplit One action: ${String(action)}`);
-    }
     const accuracies = ["Seconds", "Tenths", "Hundredths", "Milliseconds"];
     // Remembers the accuracies that milliseconds replaced, so toggling off restores them.
     const storageKey = "keychord.livesplit.accuracies";
@@ -159,5 +156,5 @@ async function runInPage(action: LiveSplitAction): Promise<string> {
 /** Returns the body of an async function, as WKWebView's callAsyncJavaScript expects. */
 export function buildLiveSplitJavaScript(action: LiveSplitAction): string {
   if (!ACTIONS.includes(action)) throw new Error(`Unknown LiveSplit One action: ${action}`);
-  return `return await (${runInPage.toString()})(${JSON.stringify(action)});`;
+  return `return await (${runInPage.toString()})();`;
 }

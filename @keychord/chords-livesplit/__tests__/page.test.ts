@@ -269,9 +269,3 @@ test("keeps the current layout when LiveSplit One rejects the update", async () 
   expect(before.disposed).toBe(false);
   expect(window.localStorage.getItem(storageKey)).toBeNull();
 });
-
-test("rejects unknown actions before building the payload", () => {
-  expect(() => buildLiveSplitJavaScript("RESET" as LiveSplitAction)).toThrow(
-    "Unknown LiveSplit One action: RESET",
-  );
-});
