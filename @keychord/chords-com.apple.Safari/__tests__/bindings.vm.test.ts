@@ -54,10 +54,7 @@ test.skipIf(!macOSUITestsEnabled)(
         const files = await mkdtemp(join(tmpdir(), "chordtest-safari-"));
         const openPage = async (number: number, body = "<p>Test page</p>") => {
           const file = join(files, `tab-${number}.html`);
-          await Bun.write(
-            file,
-            `<!doctype html><title>Chordtest Tab ${number}</title>${body}`,
-          );
+          await Bun.write(file, `<!doctype html><title>Chordtest Tab ${number}</title>${body}`);
           await probe.activate(safari, file);
           await waitFor(async () => {
             const window = await probe.window(safari).catch(() => undefined);
