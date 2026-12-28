@@ -39,13 +39,7 @@ export async function selectWorkspace(
   ) {
     throw new TypeError("Expected a workspace number from 1 to 9, PREVIOUS, or NEXT");
   }
-  if (
-    action === MOVE &&
-    (focusedWindowId === null ||
-      !Number.isInteger(focusedWindowId) ||
-      focusedWindowId < 1 ||
-      focusedWindowId > 0xffffffff)
-  ) {
+  if (action === MOVE && focusedWindowId == null) {
     throw new Error("No window was focused when the chord started");
   }
 

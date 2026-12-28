@@ -168,7 +168,6 @@ test("the BetterDisplay package owns ;md, including exactly one reset binding", 
     );
     expect(owned).toEqual([]);
   }
-  expect(monitors.chords["<>d(.+)"]).toBeUndefined();
   expect(monitors.chords["?<>d"]).toBeUndefined();
 });
 

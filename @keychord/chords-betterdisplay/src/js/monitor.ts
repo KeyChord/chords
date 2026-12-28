@@ -79,8 +79,7 @@ async function managedScreens(command: Command): Promise<VirtualScreen[]> {
   const output = await optional(command, ["get", "--type=VirtualScreen", "--identifiers"]);
   if (!output) return [];
   // The CLI emits comma-separated JSON objects, without an enclosing array.
-  const entries: unknown = JSON.parse(output.startsWith("[") ? output : `[${output}]`);
-  if (!Array.isArray(entries)) throw new Error("Invalid BetterDisplay virtual-screen list");
+  const entries: any[] = JSON.parse(output.startsWith("[") ? output : `[${output}]`);
   return entries.flatMap((entry) => {
     const target = typeof entry?.name === "string" && managedTarget(entry.name);
     return target && entry.deviceType === "VirtualScreen" && /^[1-9]\d*$/.test(entry.tagID)
