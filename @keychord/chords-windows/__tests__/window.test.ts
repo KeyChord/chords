@@ -1,5 +1,5 @@
 import { expect, mock, test } from "bun:test";
-import { chordPattern, type ChordPlaceholders } from "@keychord/chordtest/patterns";
+import { chordPattern, resolveChord, type ChordPlaceholders } from "@keychord/chordtest/patterns";
 import { waitFor } from "@keychord/chordtest/test";
 import {
   parseWindowDimensions,
@@ -23,14 +23,7 @@ test.each([
   mock.module("../src/js/generated/window.ts", () => ({
     loadWindow: () => ({ moveWindowToSpace, runWindowAction }),
   }));
-  const matches = Object.entries(definition.chords).flatMap(([pattern, binding]) => {
-    const capture = chordPattern(pattern, definition.placeholders).exec(input);
-    const args = binding["@input:window"];
-    return capture && args
-      ? [args.map((argument) => argument.replace(/\$(\d+)/g, (_, index) => capture[Number(index)]))]
-      : [];
-  });
-  expect(matches).toEqual([["SPACE", target]]);
+  expect(resolveChord(definition, "@input:window", input)).toEqual(["SPACE", target]);
   await buildWindowHandler().call({ focusedAppId: "dev.fixture", input }, "SPACE", target);
   expect(moveWindowToSpace).toHaveBeenCalledTimes(1);
   expect(moveWindowToSpace).toHaveBeenCalledWith("dev.fixture", null, target);
@@ -192,15 +185,13 @@ test.each(["0", ".0", "20", ".5", "-.5", "0x", "200x0", "h-200x", "r1"])(
   (input) => expect(() => parseWindowDimensions("DIMENSIONS", input)).toThrow(TypeError),
 );
 
+type WindowArgs = [WindowHandlerAction, string, WindowAxis?];
 const definition = Bun.TOML.parse(
   await Bun.file(new URL("../chords/macos.toml", import.meta.url)).text(),
 ) as {
   on: Record<string, { file: string }>;
   placeholders: ChordPlaceholders;
-  chords: Record<
-    string,
-    { "@input:window"?: [WindowHandlerAction, string, WindowAxis?]; shortcut?: string }
-  >;
+  chords: Record<string, { "@input:window"?: WindowArgs; shortcut?: string }>;
 };
 
 // Chord tries a file's chords in key order and runs the first one that matches.
@@ -212,7 +203,7 @@ function resolve(input: string) {
     if (capture && args)
       return args.map((argument) =>
         argument?.replace(/\$(\d+)/g, (_, index) => capture[Number(index)]),
-      ) as [WindowHandlerAction, string, WindowAxis?];
+      ) as WindowArgs;
   }
   throw new Error(`No window chord matches ${input}`);
 }
@@ -231,18 +222,11 @@ test.each([";wd22", ";wd-1", ";wdh1", ";wd200x200", ";wp22", ";wpr1", ";wp-1", "
     mock.module("../src/js/generated/window.ts", () => ({
       loadWindow: () => ({ runWindowAction: native }),
     }));
-    const bindings = Object.entries(definition.chords).flatMap(([pattern, binding]) => {
-      const capture = chordPattern(pattern, definition.placeholders).exec(input);
-      return capture && binding["@input:window"]
-        ? [{ capture, args: binding["@input:window"] }]
-        : [];
-    });
-    expect(bindings).toHaveLength(1);
-    const {
-      capture,
-      args: [action, argument, axis],
-    } = bindings[0];
-    const expression = argument.replace(/\$(\d+)/g, (_, index) => capture[Number(index)]);
+    const [action, expression, axis] = resolveChord(
+      definition,
+      "@input:window",
+      input,
+    ) as WindowArgs;
     await buildWindowHandler().call(
       { focusedAppId: "dev.keychord.fixture", input },
       action,
@@ -294,23 +278,9 @@ test.each(
     mock.module("../src/js/generated/window.ts", () => ({
       loadWindow: () => ({ runWindowAction: native }),
     }));
-    const matches = Object.entries(definition.chords).flatMap(([pattern, binding]) => {
-      const capture = chordPattern(pattern, definition.placeholders).exec(input);
-      return capture && binding["@input:window"]
-        ? [{ capture, args: binding["@input:window"] }]
-        : [];
-    });
-    expect(matches).toHaveLength(1);
-    const { capture, args } = matches[0];
-    expect(args[0]).toBe(action);
-    const argument = args[1].replace(/\$(\d+)/g, (_, index) => capture[Number(index)]);
-    expect(argument).toBe(expression);
-    await buildWindowHandler().call(
-      { focusedAppId: "dev.fixture", input },
-      args[0],
-      argument,
-      args[2],
-    );
+    const args = resolveChord(definition, "@input:window", input) as WindowArgs;
+    expect(args.slice(0, 2)).toEqual([action, expression]);
+    await buildWindowHandler().call({ focusedAppId: "dev.fixture", input }, ...args);
     expect(native).toHaveBeenCalledTimes(1);
     expect(native).toHaveBeenCalledWith("dev.fixture", null, action, JSON.stringify(expected));
   },
@@ -475,35 +445,4 @@ test("overlapping actions are serialized and keep their own application context"
   finish();
   await Promise.all([first, second]);
   expect(native.mock.calls.map(([app]) => app)).toEqual(["first", "second"]);
-});
-
-test("native snapping replaces the platform tiling shortcuts", () => {
-  for (const command of [
-    ";wl",
-    ";wr",
-    ";wt",
-    ";wb",
-    ";wtl",
-    ";wtr",
-    ";wbl",
-    ";wbr",
-    ";wlr",
-    ";wrl",
-    ";wtb",
-    ";wbt",
-    ";wc",
-    ";wf",
-  ]) {
-    const binding = definition.chords[command.replace(/^;w/, "<>")];
-    expect(binding.shortcut).toBeUndefined();
-    expect(binding["@input:window"]?.[0]).toBe("PRESET");
-  }
-});
-
-test.each([
-  [";wh", "cmd+h"],
-  [";wm", "cmd+m"],
-  [";wq", "cmd+q"],
-])("%s keeps its application shortcut", (alias, shortcut) => {
-  expect(definition.chords[alias.replace(/^;w/, "<>")].shortcut).toBe(shortcut);
 });

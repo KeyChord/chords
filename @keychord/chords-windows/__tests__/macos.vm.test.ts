@@ -51,7 +51,7 @@ test.skipIf(!macOSUITestsEnabled)(
   "standard AppKit windows support native frame, snapping and overflow",
   async () => {
     const fixture = await launchMacOSFixture(
-      new URL("./StandardWindowFixture.swift", import.meta.url),
+      new URL("../../chords-monitors/__tests__/MonitorFixture.swift", import.meta.url),
       "dev.keychord.standard-window-fixture",
     );
     try {

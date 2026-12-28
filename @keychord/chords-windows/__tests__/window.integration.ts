@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { requireMacOSVM } from "@keychord/chordtest/runtime";
 import { waitFor } from "@keychord/chordtest/macos";
-import { chordPattern } from "@keychord/chordtest/patterns";
+import { resolveChord } from "@keychord/chordtest/patterns";
 import buildWindowHandler from "../js/window.js";
 
 requireMacOSVM();
@@ -19,14 +19,7 @@ const definition = Bun.TOML.parse(
   await Bun.file(new URL("../chords/macos.toml", import.meta.url)).text(),
 ) as any;
 async function invoke(input: string, expected: Partial<Bounds>) {
-  const matches = Object.entries(definition.chords).flatMap(([pattern, binding]) => {
-    const capture = chordPattern(pattern, definition.placeholders).exec(input);
-    const args = (binding as any)["@input:window"];
-    return capture && args ? [{ capture, args }] : [];
-  });
-  assert.ok(matches.length > 0);
-  const { capture, args } = matches[0];
-  await handler.call({ ...context, input }, args[0], capture[Number(args[1].slice(1))], args[2]);
+  await handler.call({ ...context, input }, ...resolveChord(definition, "@input:window", input));
   try {
     await waitFor(async () => {
       const current = await state();

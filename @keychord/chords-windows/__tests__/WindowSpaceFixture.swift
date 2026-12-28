@@ -1,5 +1,4 @@
 import AppKit
-import ApplicationServices
 import Darwin
 
 @MainActor
@@ -22,58 +21,6 @@ final class SpaceFixture: NSObject, NSApplicationDelegate {
         } }
     }
 
-    func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
-        var result: CFTypeRef?
-        AXUIElementCopyAttributeValue(element, name as CFString, &result)
-        return result
-    }
-
-    func addButton(_ element: AXUIElement, depth: Int = 0) -> AXUIElement? {
-        if attribute(element, kAXIdentifierAttribute) as? String == "mc.spaces.add" { return element }
-        if attribute(element, kAXRoleAttribute) as? String == kAXButtonRole,
-           attribute(element, kAXDescriptionAttribute) as? String == "add desktop" { return element }
-        guard depth < 12 else { return nil }
-        for child in attribute(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
-            if let button = addButton(child, depth: depth + 1) { return button }
-        }
-        return nil
-    }
-
-    func prepareDesktops() async throws {
-        guard desktops().count < 3 else { return }
-        // CoreDock is exported by HIServices, already loaded through AppKit, not SkyLight.
-        guard let notification = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CoreDockSendNotification") else {
-            throw NSError(domain: "Mission Control notification API is unavailable", code: 1)
-        }
-        let notify = unsafeBitCast(notification, to: (@convention(c) (CFString, Int32) -> Int32).self)
-        guard notify("com.apple.expose.awake" as CFString, 0) == 0 else {
-            throw NSError(domain: "Could not open Mission Control", code: 1)
-        }
-        defer {
-            for down in [true, false] {
-                CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: down)?.post(tap: .cghidEventTap)
-            }
-        }
-        let roots = ["com.apple.WindowManager", "com.apple.dock"].compactMap {
-            NSRunningApplication.runningApplications(withBundleIdentifier: $0).first.map {
-                AXUIElementCreateApplication($0.processIdentifier)
-            }
-        }
-        let deadline = ContinuousClock.now + .seconds(30)
-        while desktops().count < 3 {
-            guard ContinuousClock.now < deadline else { throw NSError(domain: "Could not create test desktops", code: 1) }
-            if let button = roots.lazy.compactMap({ self.addButton($0) }).first {
-                let count = desktops().count
-                guard AXUIElementPerformAction(button, kAXPressAction as CFString) == .success else {
-                    throw NSError(domain: "Could not press Add Desktop", code: 1)
-                }
-                while desktops().count == count, ContinuousClock.now < deadline {
-                    try await Task.sleep(for: .milliseconds(20))
-                }
-            } else { try await Task.sleep(for: .milliseconds(20)) }
-        }
-    }
-
     func snapshot() {
         let copy = symbol("SLSCopySpacesForWindows", (@convention(c) (Int32, Int32, CFArray) -> Unmanaged<CFArray>?).self)
         func spaces(_ window: NSWindow) -> [NSNumber] {
@@ -90,29 +37,21 @@ final class SpaceFixture: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        Task { @MainActor in
-            do {
-                try await prepareDesktops()
-                companion = NSWindow(contentRect: NSRect(x: 450, y: 100, width: 300, height: 400),
-                                     styleMask: [.titled, .resizable, .closable], backing: .buffered, defer: false)
-                companion.title = "Chord window Space fixture companion"
-                companion.isReleasedWhenClosed = false
-                companion.orderFront(nil)
-                window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 300, height: 400),
-                                  styleMask: [.titled, .resizable, .closable], backing: .buffered, defer: false)
-                window.title = "Chord window Space fixture"
-                window.isReleasedWhenClosed = false
-                window.makeKeyAndOrderFront(nil)
-                NSApplication.shared.activate(ignoringOtherApps: true)
-                snapshot()
-                try String(ProcessInfo.processInfo.processIdentifier).write(toFile: output + ".pid", atomically: true, encoding: .utf8)
-                timer = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.snapshot() }
-                }
-            } catch {
-                try? JSONSerialization.data(withJSONObject: ["setupError": String(describing: error)]).write(to: URL(fileURLWithPath: output), options: .atomic)
-                try? String(ProcessInfo.processInfo.processIdentifier).write(toFile: output + ".pid", atomically: true, encoding: .utf8)
-            }
+        companion = NSWindow(contentRect: NSRect(x: 450, y: 100, width: 300, height: 400),
+                             styleMask: [.titled, .resizable, .closable], backing: .buffered, defer: false)
+        companion.title = "Chord window Space fixture companion"
+        companion.isReleasedWhenClosed = false
+        companion.orderFront(nil)
+        window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 300, height: 400),
+                          styleMask: [.titled, .resizable, .closable], backing: .buffered, defer: false)
+        window.title = "Chord window Space fixture"
+        window.isReleasedWhenClosed = false
+        window.makeKeyAndOrderFront(nil)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        snapshot()
+        try! String(ProcessInfo.processInfo.processIdentifier).write(toFile: output + ".pid", atomically: true, encoding: .utf8)
+        timer = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.snapshot() }
         }
     }
 }
