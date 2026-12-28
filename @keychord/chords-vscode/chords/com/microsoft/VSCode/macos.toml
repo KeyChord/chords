@@ -51,7 +51,7 @@ file = 'vscode-command.js'
 'fnu' = { name = 'File: New Untitled File', '@input:command' = [
   'workbench.action.files.newUntitledFile',
 ], shortcut = 'cmd+n' }
-'ft' = { name = 'File: Trash', '@input:command' = ['deleteFile'], shortcut = 'alt+cmd+backspace' }
+'ft' = { name = 'File: Move to Trash', '@input:command' = ['moveFileToTrash'] }
 'fm' = { name = 'File: Format', '@input:command' = [
   'editor.action.formatDocument',
 ], shortcut = 'shift+alt+f' }
