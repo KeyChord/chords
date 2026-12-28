@@ -1,12 +1,14 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
   withMacOSProbe,
   type AXNode,
 } from "@keychord/chordtest";
+import { collectFailures, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const messages = "com.apple.MobileSMS";
 const closeWindow = 13;
@@ -20,29 +22,13 @@ const filters = {
   gd: "Recently Deleted",
 } as const;
 
-const hasLabel = (node: AXNode, label: string) =>
-  [node.title, node.description, node.value].includes(label);
-
-test("every Messages binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/MobileSMS/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["g,", "j/", "nm", "cd", "cv", ...Object.keys(filters)].sort());
-});
+testBindingCoverage(import.meta.url, ["g,", "j/", "nm", "cd", "cv", ...Object.keys(filters)]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Messages chords focus search, show composer and settings, and switch filters",
   async () => {
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
-        console.log(
-          "guest macOS",
-          Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-        );
         await probe.activate(messages);
         const nodes = async () => flattenAX(await probe.windows(messages, 8));
         const dialogs = (await nodes()).filter(
@@ -52,9 +38,7 @@ test.skipIf(!macOSUITestsEnabled)(
           (node) => node.role === "AXButton" && node.enabled && hasLabel(node, "Not Now"),
         );
         if (dismiss?.position && dismiss.size) {
-          const [x, y] = dismiss.position;
-          const [width, height] = dismiss.size;
-          await probe.clickPoint(x + width / 2, y + height / 2);
+          await probe.clickNode(dismiss);
           await waitFor(async () => (await probe.front()) === messages || undefined);
         }
 
@@ -88,9 +72,7 @@ test.skipIf(!macOSUITestsEnabled)(
             const enabled = (node: AXNode) => node.value === true || node.value === 1;
             const control = await screening();
             if (!enabled(control)) {
-              const [x, y] = control.position!;
-              const [width, height] = control.size!;
-              await probe.clickPoint(x + width / 2, y + height / 2);
+              await probe.clickNode(control);
               await waitFor(async () => enabled(await screening()) || undefined);
             }
           } finally {
@@ -119,16 +101,7 @@ test.skipIf(!macOSUITestsEnabled)(
           await waitFor(scene, 12_000);
         };
 
-        const failures: unknown[] = [];
-        const check = async (name: string, verify: () => Promise<void>) => {
-          try {
-            await verify();
-            console.log("Messages " + name + " passed");
-          } catch (cause) {
-            failures.push(new Error("Messages " + name + " failed", { cause }));
-            console.error(failures.at(-1));
-          }
-        };
+        const { check, finish } = collectFailures("Messages");
         const composeState = async () => {
           const window = await probe.window(messages, 9).catch(() => ({}));
           const controls = [...flattenAX([window]), ...(await nodes())];
@@ -166,9 +139,7 @@ test.skipIf(!macOSUITestsEnabled)(
             if (await composeFocused()) {
               const search = await probe.windowElement(messages, "Search", "AXTextField");
               if (search?.position && search.size) {
-                const [x, y] = search.position;
-                const [width, height] = search.size;
-                await probe.clickPoint(x + width / 2, y + height / 2);
+                await probe.clickNode(search);
               }
             }
             await waitFor(async () => !(await composeFocused()) || undefined);
@@ -336,7 +307,7 @@ test.skipIf(!macOSUITestsEnabled)(
             expect((await menu("Conversation", "Hide Alerts")).enabled).toBe(false);
             await app.expectFailure("cv", /Menu item "Hide Alerts".*is disabled/);
           });
-          if (failures.length) throw new AggregateError(failures, "Messages behavior failures");
+          finish();
         } finally {
           if ((await composeState()) === "composer") {
             const main = (await probe.windows(messages)).find(

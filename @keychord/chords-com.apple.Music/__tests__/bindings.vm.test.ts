@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
+  pickAX,
   waitFor,
   withChordPackage,
   withMacOSProbe,
@@ -9,6 +11,7 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { expectMenuToggle, expectWindow, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const music = "com.apple.Music";
 const first = "Chordtest Music 1";
@@ -48,17 +51,13 @@ function cases(app: ChordApp, probe: MacOSProbe) {
   const control = (match: RegExp) =>
     waitFor(async () => (await nodes()).find((node) => match.test(label(node))), 12_000);
   const menu = (...path: string[]) => probe.menu(music, ...path);
-  const windows = () => probe.windows(music);
   const escape = () => probe.key(53);
   const cancel = async () =>
     (await nodes()).find((node) => node.role === "AXButton" && /^Cancel(?: |$)/.test(label(node)));
   const closeDialog = async () => {
     const button = await cancel();
     if (button?.position && button.size) {
-      await probe.clickPoint(
-        button.position[0] + button.size[0] / 2,
-        button.position[1] + button.size[1] / 2,
-      );
+      await probe.clickNode(button);
     }
     await waitFor(async () => ((await cancel()) ? undefined : true));
   };
@@ -66,9 +65,7 @@ function cases(app: ChordApp, probe: MacOSProbe) {
     (await nodes()).find(
       (node) =>
         (node.selected || node.value === 1) &&
-        flattenAX([node]).some((child) =>
-          [child.title, child.description, child.value].includes(section),
-        ),
+        flattenAX([node]).some((child) => hasLabel(child, section)),
     );
   const goTo = async (key: string, expected: string) => {
     if (await selection(expected)) {
@@ -86,34 +83,6 @@ function cases(app: ChordApp, probe: MacOSProbe) {
       await control(/^Cancel(?: |$)/);
     } finally {
       await closeDialog();
-    }
-  };
-  const newWindow = async (key: string, title: RegExp) => {
-    const find = async () => (await windows()).find((window) => title.test(window.title ?? ""));
-    expect(await find()).toBeUndefined();
-    await app.runChecked(key);
-    try {
-      await waitFor(find);
-    } finally {
-      const window = await find();
-      if (window?.subrole === "AXDialog") await probe.pressControl(music, "AXButton", "Cancel");
-      else if (window?.title) await probe.closeWindow(music, window.title);
-      await waitFor(async () => ((await find()) ? undefined : true));
-    }
-  };
-  const toggle = async (key: string, title: RegExp) => {
-    const read = async () =>
-      flattenAX([await menu("View")]).find((node) => title.test(node.title ?? ""))?.title;
-    const before = await waitFor(read);
-    await app.runChecked(key);
-    try {
-      await waitFor(async () => {
-        const after = await read();
-        return after && after !== before ? after : undefined;
-      });
-    } finally {
-      await app.runChecked(key);
-      await waitFor(async () => ((await read()) === before ? true : undefined));
     }
   };
   const renamed = async (key: string, title: RegExp) => {
@@ -141,17 +110,11 @@ function cases(app: ChordApp, probe: MacOSProbe) {
     );
   const playingTitle = (title: string) =>
     waitFor(async () =>
-      flattenAX(await player()).find(({ title: name, description, value }) =>
-        [name, description, value].some((text) => typeof text === "string" && text.includes(title)),
-      ),
+      flattenAX(await player()).find((node) => hasLabel(node, new RegExp(title))),
     ).catch(async (cause) => {
-      const controls = flattenAX(await player()).map(({ role, title, description, value, id }) => ({
-        role,
-        title,
-        description,
-        value,
-        id,
-      }));
+      const controls = flattenAX(await player()).map(
+        pickAX("role", "title", "description", "value", "id"),
+      );
       throw new Error(
         "Playback did not reach " + title + ": " + JSON.stringify(controls.slice(0, 40)),
         { cause },
@@ -173,7 +136,7 @@ function cases(app: ChordApp, probe: MacOSProbe) {
   };
 
   return {
-    "a,": () => newWindow("a,", /^(General|Music Settings|Settings)$/),
+    "a,": () => expectWindow(app, probe, music, "a,", /^(General|Music Settings|Settings)$/),
     gr: () => goTo("gr", "Recently Added"),
     ga: () => goTo("ga", "Artists"),
     gb: () => goTo("gb", "Albums"),
@@ -207,7 +170,7 @@ function cases(app: ChordApp, probe: MacOSProbe) {
     fi: () => openPanel("fi", "Open"),
     fu: () => openPanel("fu", "Open"),
     fe: () => openPanel("fe", "Save"),
-    vn: () => toggle("vn", /^(Show|Hide) Playing Next$/),
+    vn: () => expectMenuToggle(app, probe, music, "vn", "View", /^(Show|Hide) Playing Next$/),
     vb: async () => {
       await goTo("gs", "Songs");
       const statusTitle = /^(Show|Hide) Status Bar$/;
@@ -216,9 +179,9 @@ function cases(app: ChordApp, probe: MacOSProbe) {
       );
       if (item.enabled === false)
         await app.expectFailure("vb", /Menu item .*Status Bar.* is disabled/);
-      else await toggle("vb", statusTitle);
+      else await expectMenuToggle(app, probe, music, "vb", "View", statusTitle);
     },
-    ve: () => newWindow("ve", /^Equalizer$/),
+    ve: () => expectWindow(app, probe, music, "ve", /^Equalizer$/),
     pp: async () => {
       await playback("Play");
       await app.runChecked("pp");
@@ -244,16 +207,7 @@ function cases(app: ChordApp, probe: MacOSProbe) {
   } satisfies Record<(typeof keys)[number], () => Promise<unknown>>;
 }
 
-test("every Music binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/Music/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...keys].sort());
-});
+testBindingCoverage(import.meta.url, [...keys]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Music chords change the native app",
@@ -261,7 +215,6 @@ test.skipIf(!macOSUITestsEnabled)(
     withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         const guestVersion = Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim();
-        console.log("guest macOS", guestVersion);
         expect(guestVersion).toMatch(/^27\./);
 
         const behavior = cases(app, probe);
@@ -286,9 +239,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 ),
             );
             if (dialog?.position && dialog.size) {
-              const [x, y] = dialog.position;
-              const [width, height] = dialog.size;
-              await probe.clickPoint(x + width / 2, y + height / 2);
+              await probe.clickNode(dialog);
             }
           }, 35_000).catch(async (cause) => {
             const visible = flattenAX(await probe.windows(music, 10))
@@ -306,7 +257,7 @@ test.skipIf(!macOSUITestsEnabled)(
           });
         await ready();
 
-        const playbackKeys = ["pp", "p]", "p[", "ph", "pro", "pra", "pr1"];
+        const playbackKeys = ["pp", "p]", "p[", "ph", "pro", "pra", "pr1"] as const;
         const runCase = async (key: keyof typeof behavior) => {
           try {
             await behavior[key]();
@@ -315,7 +266,7 @@ test.skipIf(!macOSUITestsEnabled)(
           }
         };
         for (const key of Object.keys(behavior) as (keyof typeof behavior)[]) {
-          if (!playbackKeys.includes(key)) {
+          if (!(playbackKeys as readonly string[]).includes(key)) {
             await runCase(key);
             if (key === "a,") await ready();
           }
@@ -333,18 +284,11 @@ test.skipIf(!macOSUITestsEnabled)(
         const titles = await waitFor(async () => {
           const nodes = flattenAX(await probe.visibleRows(music, 6));
           const cells = [first, second].map((title) =>
-            nodes.find(
-              (node) =>
-                node.position &&
-                node.size &&
-                [node.title, node.description, node.value].includes(title),
-            ),
+            nodes.find((node) => node.position && node.size && hasLabel(node, title)),
           );
           return cells.every((cell) => cell !== undefined) ? cells : undefined;
         }, 12_000);
-        const [x, y] = titles[0]!.position!;
-        const [width, height] = titles[0]!.size!;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(titles[0]!);
         await probe.key(36); // Return starts playback from the focused song row.
         await waitFor(
           async () => (await probe.menu(music, "Controls", "Next Track")).enabled || undefined,
@@ -357,24 +301,13 @@ test.skipIf(!macOSUITestsEnabled)(
             "The songs did not form a playback queue: " +
               JSON.stringify({
                 focus,
-                toolbar: toolbar.map(({ title, description, value, enabled }) => ({
-                  title,
-                  description,
-                  value,
-                  enabled,
-                })),
+                toolbar: toolbar.map(pickAX("title", "description", "value", "enabled")),
               }),
             { cause },
           );
         });
         await probe.press(music, "Controls", "Pause");
-        await runCase("pp");
-        await runCase("p]");
-        await runCase("p[");
-        await runCase("ph");
-        await runCase("pro");
-        await runCase("pra");
-        await runCase("pr1");
+        for (const key of playbackKeys) await runCase(key);
       }),
     ),
   300_000,

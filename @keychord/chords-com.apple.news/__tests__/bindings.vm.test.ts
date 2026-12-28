@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
+  pickAX,
   runCommand,
   waitFor,
   withChordPackage,
@@ -9,11 +11,9 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { expectMenuToggle, expectWindow, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.news";
-const definition = Bun.TOML.parse(
-  await Bun.file(new URL("../chords/com/apple/news/macos.toml", import.meta.url)).text(),
-) as { chords: Record<string, unknown> };
 
 type Behavior = (app: ChordApp, probe: MacOSProbe, key: string) => Promise<void>;
 
@@ -51,9 +51,7 @@ async function dismiss(probe: MacOSProbe, labels: string[], triedDisabled?: Set<
     if (!triedDisabled || triedDisabled.has(label)) return false;
     triedDisabled.add(label);
   }
-  const [x, y] = button.position;
-  const [width, height] = button.size!;
-  await probe.clickPoint(x + width / 2, y + height / 2);
+  await probe.clickNode(button);
   return true;
 }
 
@@ -122,9 +120,7 @@ async function discoverChannels(app: ChordApp, probe: MacOSProbe, key: string) {
     (await controls(probe, 9)).find(
       (node) =>
         ["AXSheet", "AXWindow", "AXHeading", "AXPopover", "AXDialog"].includes(node.role ?? "") &&
-        [node.title, node.description, node.value].some(
-          (text) => typeof text === "string" && /Discover Channels|Channels & Topics/.test(text),
-        ),
+        hasLabel(node, /Discover Channels|Channels & Topics/),
     );
   const controlsForPicker = async () =>
     (await controls(probe, 11)).filter(
@@ -136,12 +132,9 @@ async function discoverChannels(app: ChordApp, probe: MacOSProbe, key: string) {
   try {
     await app.runChecked(key);
     await waitFor(picker, 15_000).catch(async (cause) => {
-      const controls = (await controlsForPicker()).map(({ role, title, description, id }) => ({
-        role,
-        title,
-        description,
-        id,
-      }));
+      const controls = (await controlsForPicker()).map(
+        pickAX("role", "title", "description", "id"),
+      );
       throw new Error(
         "News did not open Discover Channels: " + JSON.stringify(controls.slice(0, 35)),
         { cause },
@@ -187,47 +180,10 @@ async function tabOverview(app: ChordApp, probe: MacOSProbe, key: string) {
   }
 }
 
-function toggleView(label: string): Behavior {
-  return async (app, probe, key) => {
-    const menuTitle = async () => {
-      const view = await menu(probe, "View");
-      return (
-        view &&
-        flattenAX([view]).find(
-          (node) =>
-            node.enabled && (node.title === `Show ${label}` || node.title === `Hide ${label}`),
-        )?.title
-      );
-    };
-    const before = await waitFor(menuTitle);
-    const after = before === `Show ${label}` ? `Hide ${label}` : `Show ${label}`;
-    try {
-      await app.runChecked(key);
-      await waitFor(async () => ((await menuTitle()) === after ? true : undefined));
-    } finally {
-      if ((await menuTitle()) === after) {
-        await app.runChecked(key);
-        await waitFor(async () => ((await menuTitle()) === before ? true : undefined));
-      }
-    }
-  };
-}
-
-async function openSettings(app: ChordApp, probe: MacOSProbe, key: string) {
-  const settings = async () =>
-    (await probe.windows(bundle)).find((node) => node.title === "News Settings");
-  expect(await settings()).toBeUndefined();
-  try {
-    await app.runChecked(key);
-    await waitFor(settings, 10_000);
-  } finally {
-    const opened = await settings();
-    if (opened?.title) {
-      await probe.closeWindow(bundle, opened.title);
-      await waitFor(async () => !(await settings()) || undefined);
-    }
-  }
-}
+const toggleView =
+  (label: string): Behavior =>
+  (app, probe, key) =>
+    expectMenuToggle(app, probe, bundle, key, "View", new RegExp(`^(Show|Hide) ${label}$`));
 
 const tabKeys = ["t[", "t]"] as const;
 
@@ -247,9 +203,7 @@ async function switchTabs(app: ChordApp, probe: MacOSProbe) {
     if ((await selected()) === index) return;
     const tab = (await tabs(probe))[index];
     expect(tab?.position && tab.size).toBeDefined();
-    const [x, y] = tab.position!;
-    const [width, height] = tab.size!;
-    await probe.clickPoint(x + width / 2, y + height / 2);
+    await probe.clickNode(tab!);
     await waitFor(async () => (await selected()) === index || undefined);
   };
   try {
@@ -270,11 +224,7 @@ async function switchTabs(app: ChordApp, probe: MacOSProbe) {
       await app.runChecked(key);
       await waitFor(async () => (await selected()) === index || undefined, 12_000).catch(
         async (cause) => {
-          const states = (await tabs(probe)).map(({ title, value, selected }) => ({
-            title,
-            value,
-            selected,
-          }));
+          const states = (await tabs(probe)).map(pickAX("title", "value", "selected"));
           throw new Error(
             "News did not select the tab after " + key + ": " + JSON.stringify(states),
             { cause },
@@ -295,26 +245,16 @@ const cases: Record<string, Behavior> = {
   tn: newTab,
   ta: tabOverview,
   vt: toggleView("Tab Bar"),
-  sa: openSettings,
+  sa: (app, probe, key) => expectWindow(app, probe, bundle, key, /^News Settings$/),
   gd: discoverChannels,
   wn: newWindow,
 };
 
-test("every News binding has a behavior case", () => {
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual([...Object.keys(cases), ...tabKeys].sort());
-});
+testBindingCoverage(import.meta.url, [...Object.keys(cases), ...tabKeys]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "News chords change real application state",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         const triedDisabled = new Set<string>();
@@ -338,13 +278,7 @@ test.skipIf(!macOSUITestsEnabled)(
           }, 30_000).catch(async (cause) => {
             const views = (await controls(probe, 9))
               .filter(({ role }) => ["AXButton", "AXHeading", "AXSheet"].includes(role ?? ""))
-              .map(({ role, title, description, id, enabled }) => ({
-                role,
-                title,
-                description,
-                id,
-                enabled,
-              }));
+              .map(pickAX("role", "title", "description", "id", "enabled"));
             throw new Error(
               "News did not reach its browser window: " +
                 JSON.stringify({

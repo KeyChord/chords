@@ -1,26 +1,14 @@
-import { expect, test } from "bun:test";
+import { expect } from "bun:test";
+import { flattenAX, pickAX, until, waitFor, type MacOSProbe } from "@keychord/chordtest";
 import {
-  flattenAX,
-  macOSUITestsEnabled,
-  waitFor,
-  withChordPackage,
-  withMacOSProbe,
-  type ChordApp,
-  type MacOSProbe,
-} from "@keychord/chordtest";
+  expectMenuChoices,
+  expectMenuToggle,
+  expectPanel,
+  testScenarios,
+  type Scenario,
+} from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.Notes";
-
-type Scenario = {
-  keys: string[];
-  run: (app: ChordApp, probe: MacOSProbe) => Promise<void>;
-};
-
-async function until(check: () => Promise<boolean>, state: string) {
-  await waitFor(async () => ((await check()) ? true : undefined), 10_000).catch((cause) => {
-    throw new Error("Expected " + state, { cause });
-  });
-}
 
 async function nodes(probe: MacOSProbe) {
   return flattenAX(await probe.windows(bundleId, 8));
@@ -53,9 +41,7 @@ async function prepare(probe: MacOSProbe) {
           size,
       );
       if (button?.position && button.size) {
-        const [x, y] = button.position;
-        const [width, height] = button.size;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(button);
         return true;
       }
     }
@@ -99,53 +85,11 @@ const views = { vl: "as List", vg: "as Gallery" };
 const sorts = { sd: "Date Edited", sc: "Date Created", st: "Title" };
 const toggles = { vs: "Sidebar", va: "Attachments Browser" };
 
-async function setMarked(
-  app: ChordApp,
-  probe: MacOSProbe,
-  choices: Record<string, string>,
-  path: string[],
-) {
-  const labels = Object.values(choices);
-  const marked = async (label: string) => Boolean((await menu(probe, ...path, label)).mark);
-  const original = flattenAX([await menu(probe, ...path)]).find(
-    (node) =>
-      node.role === "AXMenuItem" &&
-      node.mark &&
-      (labels.includes(node.title ?? "") || /^Default(?: \(.+\))?$/.test(node.title ?? "")),
-  )?.title;
-  expect(original).toBeDefined();
-  try {
-    for (const [sequence, label] of Object.entries(choices)) {
-      if (await marked(label)) {
-        const other = labels.find((candidate) => candidate !== label)!;
-        await press(probe, ...path, other);
-        await until(async () => !(await marked(label)), other + " to be selected");
-      }
-      await app.runChecked(sequence);
-      await until(() => marked(label), label + " to be marked");
-    }
-  } finally {
-    if (original) {
-      await press(probe, ...path, original);
-      await until(() => marked(original), original + " to be restored");
-    }
-  }
-}
-
 const scenarios: Record<string, Scenario> = {
   "opens the new-folder dialog and focuses note search": {
     keys: ["nf", "jn"],
     async run(app, probe) {
-      const sheet = async () =>
-        (await nodes(probe)).some((node) => node.role === "AXButton" && node.title === "Cancel");
-      expect(await sheet()).toBe(false);
-      await app.runChecked("nf");
-      try {
-        await until(sheet, "the new-folder dialog");
-      } finally {
-        if (await sheet()) await probe.pressControl(bundleId, "AXButton", "Cancel");
-      }
-      await until(async () => !(await sheet()), "the folder dialog to close");
+      await expectPanel(app, probe, bundleId, "nf");
 
       const focused = async () => (await probe.focus(bundleId)).subrole === "AXSearchField";
       expect(await focused()).toBe(false);
@@ -160,27 +104,16 @@ const scenarios: Record<string, Scenario> = {
   "switches gallery, list and sort order": {
     keys: [...Object.keys(views), ...Object.keys(sorts)],
     async run(app, probe) {
-      await setMarked(app, probe, views, ["View"]);
-      await setMarked(app, probe, sorts, ["View", "Sort By"]);
+      await expectMenuChoices(app, probe, bundleId, ["View"], views);
+      await expectMenuChoices(app, probe, bundleId, ["View", "Sort By"], sorts);
     },
   },
   "toggles sidebar and attachments browser": {
     keys: Object.keys(toggles),
     async run(app, probe) {
-      for (const [sequence, label] of Object.entries(toggles)) {
-        const title = async () =>
-          flattenAX([await menu(probe, "View")]).find((node) =>
-            ["Show " + label, "Hide " + label].includes(node.title ?? ""),
-          )?.title;
-        const before = await waitFor(title, 10_000);
-        const after = before.startsWith("Show ") ? "Hide " + label : "Show " + label;
-        await app.runChecked(sequence);
-        try {
-          await until(async () => (await title()) === after, after);
-        } finally {
-          if ((await title()) === after) await app.runChecked(sequence);
-        }
-        await until(async () => (await title()) === before, before);
+      for (const [key, label] of Object.entries(toggles)) {
+        const title = new RegExp(`^(Show|Hide) ${label}$`);
+        await expectMenuToggle(app, probe, bundleId, key, "View", title);
       }
     },
   },
@@ -235,10 +168,7 @@ const scenarios: Record<string, Scenario> = {
         const row = await waitFor(async () =>
           (await rows()).find(({ position, size }) => position && size && size[0] > 0),
         );
-        await probe.clickPoint(
-          row.position![0] + row.size![0] / 2,
-          row.position![1] + row.size![1] / 2,
-        );
+        await probe.clickNode(row);
         await until(deleteEnabled, "Delete Note for the selected fixture");
       };
       const initialBody = (await nodes(probe)).find(
@@ -271,8 +201,7 @@ const scenarios: Record<string, Scenario> = {
           () => false,
         );
         if (!typed && !(await draftBody())) {
-          const copy = Bun.spawn(["/usr/bin/pbcopy"], { stdin: new Blob([note]) });
-          expect(await copy.exited).toBe(0);
+          await probe.copyText(note);
           if ((await probe.focus(bundleId)).id !== draftId) {
             throw new Error("The new note editor lost focus before Paste");
           }
@@ -283,13 +212,7 @@ const scenarios: Record<string, Scenario> = {
           async (cause) => {
             const labels = (await nodes(probe))
               .filter(({ role }) => role === "AXRow")
-              .map((row) =>
-                flattenAX([row]).map(({ title, value, description }) => ({
-                  title,
-                  value,
-                  description,
-                })),
-              );
+              .map((row) => flattenAX([row]).map(pickAX("title", "value", "description")));
             throw new Error(
               `The new note did not appear in the note list: ${JSON.stringify(labels).slice(0, 1600)}`,
               { cause },
@@ -343,46 +266,4 @@ const scenarios: Record<string, Scenario> = {
   },
 };
 
-test("every Notes binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/Notes/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(
-    Object.values(scenarios)
-      .flatMap(({ keys }) => keys)
-      .sort(),
-  );
-});
-
-for (const [name, { run }] of Object.entries(scenarios)) {
-  test.skipIf(!macOSUITestsEnabled)(
-    "Notes " + name,
-    async () => {
-      console.log(
-        "guest macOS",
-        Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-      );
-      await withChordPackage(import.meta.url, (app) =>
-        withMacOSProbe(async (probe) => {
-          await probe.activate(bundleId);
-          await until(async () => (await probe.windows(bundleId)).length > 0, "the main window");
-          try {
-            await prepare(probe);
-            await run(app, probe);
-          } catch (cause) {
-            console.error(
-              "Notes windows",
-              JSON.stringify(await probe.windows(bundleId, 5).catch(() => [])).slice(0, 6_000),
-            );
-            throw cause;
-          }
-        }),
-      );
-    },
-    180_000,
-  );
-}
+testScenarios(import.meta.url, bundleId, prepare, scenarios);

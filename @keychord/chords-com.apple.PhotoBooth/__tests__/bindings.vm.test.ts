@@ -6,6 +6,7 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.PhotoBooth";
 const unavailableWithoutMedia = {
@@ -24,28 +25,17 @@ const effects = {
   "v[": ["Previous Page of Effects", "previous"],
 } as const;
 
-const caseKeys = ["ea", ...Object.keys(unavailableWithoutMedia), ...Object.keys(effects)];
-
-test("every Photo Booth binding has a behavior case", async () => {
-  const { chords } = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/PhotoBooth/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(chords)
-      .filter((sequence) => !sequence.startsWith("?"))
-      .sort(),
-  ).toEqual(caseKeys.sort());
-});
+testBindingCoverage(import.meta.url, [
+  "ea",
+  ...Object.keys(unavailableWithoutMedia),
+  ...Object.keys(effects),
+]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Photo Booth changes auto-flip and resolves capture, effects and media commands",
   () =>
     withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
-        console.log(
-          "guest macOS",
-          Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-        );
         await probe.activate(bundleId);
         const controls = async () => flattenAX(await probe.windows(bundleId, 8));
         const capture = await waitFor(

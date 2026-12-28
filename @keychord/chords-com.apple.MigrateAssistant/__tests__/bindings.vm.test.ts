@@ -1,35 +1,22 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.MigrateAssistant";
 const helpApps = ["com.apple.helpviewer", "com.apple.tips", "com.apple.Safari"];
 
-test("every Migration Assistant binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(
-      new URL("../chords/com/apple/MigrateAssistant/macos.toml", import.meta.url),
-    ).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["ga", "gh"]);
-});
+testBindingCoverage(import.meta.url, ["ga", "gh"]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Migration Assistant chords show version information and open its help",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundle);
@@ -42,11 +29,7 @@ test.skipIf(!macOSUITestsEnabled)(
 
         const about = async () =>
           (await probe.windows(bundle, 5)).find((window) =>
-            flattenAX([window]).some((node) =>
-              [node.title, node.value, node.description].some(
-                (text) => typeof text === "string" && /^Version\s+\d/i.test(text),
-              ),
-            ),
+            flattenAX([window]).some((node) => hasLabel(node, /^Version\s+\d/i)),
           );
         expect(await about()).toBeUndefined();
         try {

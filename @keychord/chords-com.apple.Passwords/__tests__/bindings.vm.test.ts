@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
+  pickAX,
   runCommand,
   waitFor,
   withChordPackage,
@@ -9,6 +11,7 @@ import {
   type AXNode,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { collectFailures, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const passwords = "com.apple.Passwords";
 const command = 1 << 20;
@@ -21,8 +24,6 @@ const sections = {
   gs: "Security",
   gd: "Deleted",
 } as const;
-const hasLabel = (node: AXNode, label: string) =>
-  [node.title, node.description, node.value].includes(label);
 const allNodes = async (probe: MacOSProbe) =>
   flattenAX(await probe.windows(passwords, 8).catch(() => []));
 const onboarding = (nodes: AXNode[]) =>
@@ -30,16 +31,15 @@ const onboarding = (nodes: AXNode[]) =>
     nodes.some((node) => node.role === "AXHeading" && hasLabel(node, label)),
   );
 
-test("every Passwords binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/Passwords/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["g,", "j/", "np", "ng", "fi", "fe", ...Object.keys(sections)].sort());
-});
+testBindingCoverage(import.meta.url, [
+  "g,",
+  "j/",
+  "np",
+  "ng",
+  "fi",
+  "fe",
+  ...Object.keys(sections),
+]);
 
 async function unlockPasswords(probe: MacOSProbe) {
   await runCommand(["/usr/bin/open", "-b", passwords]);
@@ -68,9 +68,7 @@ async function unlockPasswords(probe: MacOSProbe) {
         if (clicked.has(label)) continue;
         const control = await probe.windowElement(passwords, label, role).catch(() => undefined);
         if (!control?.position || !control.size || control.enabled === false) continue;
-        const [x, y] = control.position;
-        const [width, height] = control.size;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(control);
         clicked.add(label);
         return;
       }
@@ -100,9 +98,7 @@ async function unlockPasswords(probe: MacOSProbe) {
       if (!agent) break;
       const field = await probe.focus(agent);
       if (field.position && field.size) {
-        const [x, y] = field.position;
-        const [width, height] = field.size;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(field);
         await Bun.sleep(180);
         expect(await authField()).toBe(agent);
       }
@@ -119,9 +115,7 @@ async function unlockPasswords(probe: MacOSProbe) {
       if (count !== undefined && count !== fixturePassword.length) continue;
       const unlock = await probe.windowElement(agent, "Unlock", "AXButton").catch(() => undefined);
       if (attempt === 2 && unlock?.enabled && unlock.position && unlock.size) {
-        const [x, y] = unlock.position;
-        const [width, height] = unlock.size;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(unlock);
       } else {
         await probe.key(36);
       }
@@ -159,10 +153,6 @@ test.skipIf(!macOSUITestsEnabled)(
   async () => {
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
-        console.log(
-          "guest macOS",
-          Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-        );
         await unlockPasswords(probe);
         const dismissed = new Set<string>();
         await waitFor(async () => {
@@ -184,9 +174,7 @@ test.skipIf(!macOSUITestsEnabled)(
               node.size,
           );
           if (next?.position && next.size) {
-            const [x, y] = next.position;
-            const [width, height] = next.size;
-            await probe.clickPoint(x + width / 2, y + height / 2);
+            await probe.clickNode(next);
             dismissed.add(intro);
           }
         }, 15_000);
@@ -208,23 +196,11 @@ test.skipIf(!macOSUITestsEnabled)(
           (child) => child.role === "AXButton" && hasLabel(child, "Dismiss"),
         );
         if (dismissBanner?.position && dismissBanner.size) {
-          const [x, y] = dismissBanner.position;
-          const [width, height] = dismissBanner.size;
-          await probe.clickPoint(x + width / 2, y + height / 2);
+          await probe.clickNode(dismissBanner);
           await waitFor(async () => !(await visible("Import Passwords")) || undefined);
         }
 
-        const failures: Error[] = [];
-        const check = async (sequence: string, verify: () => Promise<void>) => {
-          try {
-            await verify();
-            console.log("Passwords " + sequence + " passed");
-          } catch (cause) {
-            const failure = new Error("Passwords " + sequence + " failed", { cause });
-            failures.push(failure);
-            console.error(failure);
-          }
-        };
+        const { check, finish } = collectFailures("Passwords");
 
         await check("j/", async () => {
           const searchFocused = async () => {
@@ -329,9 +305,7 @@ test.skipIf(!macOSUITestsEnabled)(
                     node.size,
                 );
                 if (cancel?.position && cancel.size) {
-                  const [x, y] = cancel.position;
-                  const [width, height] = cancel.size;
-                  await probe.clickPoint(x + width / 2, y + height / 2);
+                  await probe.clickNode(cancel);
                 } else {
                   await probe.key(escape);
                 }
@@ -416,14 +390,7 @@ test.skipIf(!macOSUITestsEnabled)(
                     "AXStaticText",
                   ].includes(role ?? ""),
                 )
-                .map(({ role, title, description, id, selected, value }) => ({
-                  role,
-                  title,
-                  description,
-                  id,
-                  selected,
-                  value,
-                }));
+                .map(pickAX("role", "title", "description", "id", "selected", "value"));
               throw new Error(
                 "Passwords did not show an active All section: " +
                   JSON.stringify(controls.slice(0, 45)),
@@ -461,7 +428,7 @@ test.skipIf(!macOSUITestsEnabled)(
             if (initial) await probe.press(passwords, "View", initial);
           }
         });
-        if (failures.length) throw new AggregateError(failures, "Passwords behavior failures");
+        finish();
       }),
     );
   },
