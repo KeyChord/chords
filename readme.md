@@ -5,7 +5,7 @@
 `'` Reserved for entering "insert mode"\
 `\` Reserved for escape characters\
 `0` Reserved for Chord\
-`` ` `` Conventionally used for for "config" (e.g. ``3`d2,i1`/w]`` waits 200 ms, then runs `/w]` (next window) three times, 100 ms apart)
+`` ` `` Conventionally used for for "config" (e.g. ``03`d2,i1`;w]`` waits 200 ms, then runs `;w]` (next window) three times, 100 ms apart)
 `/` Recommended for launcher apps\
 `;` Default prefix for all other global actions (can be overriden)
 
@@ -348,7 +348,7 @@ Mirror tooling lives in two private workspace packages under
   local snapshots without contacting GitHub or changing package directories:
 
   ```sh
-  env -u CI BUILD_BASE="$PWD/@keychord" SYNC_BRANCH=main GITHUB_SHA=HEAD vp run mirrors:sync
+  env -u CI BUILD_BASE="$PWD/@keychord" SYNC_BRANCH=trunk GITHUB_SHA=HEAD vp run mirrors:sync
   ```
 
 The workflow is authored in
