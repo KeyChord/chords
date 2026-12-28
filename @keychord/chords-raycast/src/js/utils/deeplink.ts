@@ -1,13 +1,12 @@
 export function commandDeeplink(value: string): string {
-  const url = URL.parse(value);
+  const url = new URL(value);
   if (
-    url?.protocol !== "raycast:" ||
+    url.protocol !== "raycast:" ||
     url.hostname !== "extensions" ||
-    url.port ||
+    url.pathname.split("/").filter(Boolean).length !== 3 ||
     url.username ||
     url.password ||
-    url.hash ||
-    !/^\/[^/]+\/[^/]+\/[^/]+$/.test(url.pathname)
+    url.hash
   )
     throw new TypeError(
       "Expected a Raycast command deeplink: raycast://extensions/owner/extension/command",
