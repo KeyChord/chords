@@ -52,10 +52,12 @@ private func titles(of items: [AXUIElement]) -> [String?] {
 }
 
 /// Whether `after[index]` can be the tab titled `title` in `before`. A page can rename its tab
-/// mid-drag, and then one tab fewer has the old title; if another tab was selected, none is missing.
+/// mid-drag, and then one tab fewer has the old title and one more has the new title.
 private func isSameTab(_ index: Int, in after: [String?], as title: String?, in before: [String?]) -> Bool {
-    after[index] == title ||
-        after.filter { $0 == title }.count < before.filter { $0 == title }.count
+    func added(_ title: String?) -> Int {
+        after.filter { $0 == title }.count - before.filter { $0 == title }.count
+    }
+    return after[index] == title || (added(title) < 0 && added(after[index]) > 0)
 }
 
 private func descendant(
