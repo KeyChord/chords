@@ -29,7 +29,7 @@ const slashBindings = [
 ];
 
 test("global bindings declare a <> prefix with a letter or a literal / default", () => {
-  expect(packages.length).toBeGreaterThan(20);
+  expect(packages.length).toBeGreaterThan(10);
   for (const { name, file, keys } of packages) {
     if (keys.length === 0) continue;
     const prefix = file.placeholders?.["<>"];

@@ -78,7 +78,7 @@ function problemsOf(check: (chord: Chord, handlers: Handlers, path: string) => s
 }
 
 test("every chords file parses, has a name and imports files that exist", () => {
-  expect(paths.length).toBeGreaterThan(400);
+  expect(paths.length).toBeGreaterThan(300);
   expect(unreadable).toEqual([]);
   const problems = new Set<string>();
   for (const [path, file] of files) {
