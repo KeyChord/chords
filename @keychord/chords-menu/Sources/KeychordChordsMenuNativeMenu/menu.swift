@@ -50,6 +50,7 @@ public final class MenuModule: MenuSpec {
 
 public enum MenuError: Error, CustomStringConvertible {
     case invalidAction(String)
+    case invalidMediaKey(String)
     case applicationNotFound(String)
     case noFrontmostApplication
     case accessibility(String)
@@ -78,6 +79,8 @@ public enum MenuError: Error, CustomStringConvertible {
             return "Menu search \"\(query)\" is ambiguous: \(paths.joined(separator: ", ")). Include a menu path such as Window > Center."
         case .invalidAction(let action):
             return "unknown menu action \"\(action)\" (expected \"BY_INDEX\", \"BY_LETTERS\", \"BY_PATH\", \"BY_POPUP\", \"BY_FIRST_PATH\", \"BY_PATH_WITH_AUDIO_INPUT\", \"BY_KEY\", \"SEARCH\", \"FOCUS\", \"CLICK_TOOLBAR_BUTTON\", \"CLICK_RADIO_BUTTON\", \"SELECT_ROW\", \"REQUIRE_CONTROL_ABSENT\", or \"FOLDER_ACTIONS\")"
+        case .invalidMediaKey(let key):
+            return "unknown media key \"\(key)\" (expected \"BRIGHTNESS_UP\", \"BRIGHTNESS_DOWN\", \"VOLUME_UP\", \"VOLUME_DOWN\", or \"VOLUME_MUTE\")"
         case .applicationNotFound(let name):
             return "application \"\(name)\" is not running and could not be launched"
         case .noFrontmostApplication:

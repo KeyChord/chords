@@ -47,11 +47,12 @@ describe.skipIf(process.platform !== "darwin")("Swift tray addon in Bun", () => 
   const invalidActions: [string, string, string, string][] = [
     ["UNKNOWN", "", "", "unknown tray action"],
     ["", "", "", "unknown tray action"],
+    ["NOTCHH", "", "", '"NOTCH"'],
     ["ITEM", "nope", "LEFT", "invalid tray index"],
     ["ITEM", "0.5", "LEFT", "invalid tray index"],
     ["ITEM", "9223372036854775808", "LEFT", "invalid tray index"],
     ["ITEM", "-9223372036854775808", "LEFT", "invalid tray index"],
-    ["ITEM", "0", "middle", "invalid tray click type"],
+    ["ITEM", "0", "middle", 'invalid tray click type "middle" (expected "LEFT" or "RIGHT")'],
     ["HOVER", "nope", "", "invalid tray index"],
     ["HOVER", "0.5", "", "invalid tray index"],
     ["HOVER", "-9223372036854775808", "", "invalid tray index"],
@@ -78,6 +79,12 @@ describe.skipIf(process.platform !== "darwin")("Swift tray addon in Bun", () => 
       await expect(addon.runTrayAction(type, value, action)).rejects.toThrow(error);
     });
   }
+
+  test("rejects an unknown media key with the keys it accepts", async () => {
+    await expect(addon.pressMediaKey("VOLUME_MUTED")).rejects.toThrow(
+      /unknown media key "VOLUME_MUTED" .*"VOLUME_MUTE"/,
+    );
+  });
 
   for (const [scope, index, steps, click] of [
     ["unknown", "0", "", ""],

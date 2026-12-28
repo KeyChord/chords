@@ -11,7 +11,7 @@ func postMediaKey(_ action: String) throws {
     case "VOLUME_UP": key = NX_KEYTYPE_SOUND_UP
     case "VOLUME_DOWN": key = NX_KEYTYPE_SOUND_DOWN
     case "VOLUME_MUTE": key = NX_KEYTYPE_MUTE
-    default: throw MenuError.invalidAction(action)
+    default: throw MenuError.invalidMediaKey(action)
     }
     guard AXIsProcessTrusted() else { throw MenuError.accessibility("sending a media key") }
     // The system consumes auxiliary key events rather than ordinary virtual key codes.

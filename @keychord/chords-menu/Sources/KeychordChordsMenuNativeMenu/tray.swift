@@ -44,7 +44,7 @@ enum TrayError: Error, CustomStringConvertible {
     var description: String {
         switch self {
         case .invalidAction(let value):
-            return "unknown tray action \"\(value)\" (expected \"ITEM\", \"HOVER\", \"BATTERY\", \"DATE_TIME\", \"WIFI\", or \"CONTROL_CENTER\")"
+            return "unknown tray action \"\(value)\" (expected \"ITEM\", \"HOVER\", \"BATTERY\", \"DATE_TIME\", \"WIFI\", \"NOTCH\", or \"CONTROL_CENTER\")"
         case .invalidSystemItemAction(let type, let value, let action):
             return "invalid \(type) tray action \"\(value) > \(action)\""
         case .invalidIndex(let value):
@@ -52,7 +52,7 @@ enum TrayError: Error, CustomStringConvertible {
         case .invalidControlCenterAction(let section, let action):
             return "invalid Control Center action \"\(section) > \(action)\""
         case .invalidClickType(let value):
-            return "invalid tray click type \"\(value)\" (expected \"left\" or \"right\")"
+            return "invalid tray click type \"\(value)\" (expected \"LEFT\" or \"RIGHT\")"
         case .accessibilityPermissionRequired:
             return "Accessibility permission is required to interact with menu bar items"
         case .couldNotCreateMouseEvent(let event):
@@ -64,7 +64,7 @@ enum TrayError: Error, CustomStringConvertible {
         case .invalidSliderValue:
             return "Control Center slider does not expose a valid numeric range"
         case .invalidMenuBarSelection:
-            return "invalid menu bar selection (expected menu/tray, an integer index, bracket steps, and an optional left/right click)"
+            return "invalid menu bar selection (expected MENU/TRAY, an integer index, bracket steps, and an optional LEFT/RIGHT click)"
         }
     }
 }
