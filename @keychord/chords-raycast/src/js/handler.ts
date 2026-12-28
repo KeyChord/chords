@@ -17,8 +17,8 @@ export default function buildRaycastHandler(
   );
   let pending: { query: string; action: Promise<void> } | undefined;
 
-  async function open(args: string[]): Promise<void> {
-    const child = Bun.spawn(["/usr/bin/open", ...args], {
+  async function open(url: string): Promise<void> {
+    const child = Bun.spawn(["/usr/bin/open", url], {
       stdout: "ignore",
       stderr: "pipe",
       timeout: timeoutMs,
@@ -34,8 +34,7 @@ export default function buildRaycastHandler(
     if (direct) {
       // URL delivery is the supported external interface. Raycast controls command
       // execution and any first-use confirmation; never fall back after delivery.
-      await open([direct]);
-      return;
+      return open(direct);
     }
     await searchRaycast(query, timeoutMs);
   }

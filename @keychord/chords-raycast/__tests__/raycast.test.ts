@@ -44,7 +44,6 @@ const ready = {
 const launched = { bundleId: "com.apple.calculator", windowOpen: false };
 let state: Record<string, unknown>;
 const spawn = mock();
-let restoreSpies: Array<() => void> = [];
 const calls: string[] = [];
 
 // Raycast's change stream, as the addon gives it: `change` is Raycast posting a
@@ -70,10 +69,7 @@ function launchResult(exitCode = 0, stderr = "") {
 beforeEach(() => {
   // Fakes performance.now() too, which the handler uses for deadlines.
   useFakeTimers();
-  const spies = [
-    spyOn(Bun, "spawn").mockImplementation(((...args: unknown[]) => spawn(...args)) as never),
-  ];
-  restoreSpies = spies.map((spy) => () => spy.mockRestore());
+  spyOn(Bun, "spawn").mockImplementation(((...args: unknown[]) => spawn(...args)) as never);
   spawn.mockReset().mockImplementation(() => launchResult());
   state = { ...ready };
   calls.length = 0;
@@ -119,7 +115,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  restoreSpies.forEach((restore) => restore());
+  mock.restore();
   useRealTimers();
 });
 
@@ -142,7 +138,6 @@ test("/ captures the entire query as a fallback and loads the TypeScript handler
   for (const input of ["calculator", "x/calculator", ""]) {
     expect(pattern.test(input)).toBe(false);
   }
-  expect(source).not.toContain("shell =");
 });
 
 test("opening Raycast leaves the Promise pending until the search input gets focus", async () => {

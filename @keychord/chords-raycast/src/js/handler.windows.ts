@@ -1,4 +1,5 @@
 import { isAbsolute, join } from "node:path";
+import { commandDeeplink } from "./utils/deeplink";
 
 const ROOT_DEEPLINK = "raycast://";
 const RPC_E_CHANGED_MODE = 0x80010106 | 0;
@@ -7,22 +8,7 @@ const COINIT_DISABLE_OLE1DDE = 4;
 const SW_SHOWNORMAL = 1;
 
 export function raycastDeeplink(value: string): string {
-  if (value === ROOT_DEEPLINK) return value;
-  const url = URL.parse(value);
-  if (
-    url?.protocol !== "raycast:" ||
-    url.hostname !== "extensions" ||
-    url.port ||
-    url.username ||
-    url.password ||
-    url.hash ||
-    !/^\/[^/]+\/[^/]+\/[^/]+$/.test(url.pathname)
-  ) {
-    throw new TypeError(
-      "Expected a Raycast command deeplink: raycast://extensions/owner/extension/command",
-    );
-  }
-  return url.href;
+  return value === ROOT_DEEPLINK ? value : commandDeeplink(value);
 }
 
 export default function buildRaycastWindowsHandler() {
