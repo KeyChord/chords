@@ -1,7 +1,6 @@
 import AppKit
 import AXorcistRuntime
 import ApplicationServices
-import Algorithms
 
 @MainActor
 func press(_ element: Element, operation: String) throws -> Bool {
@@ -24,7 +23,7 @@ func press(_ element: Element, operation: String) throws -> Bool {
 private func labels(_ element: Element) throws -> [String] {
     let texts = try [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute]
         .compactMap { try attribute(element, $0) as? String }
-    return Array(texts.filter { !$0.isEmpty }.uniqued())
+    return texts.filter { !$0.isEmpty }
 }
 
 /// The view Raycast shows instead of Root Search: its Back button and what it displays.
@@ -58,9 +57,5 @@ func navigation(deadline: TimeInterval) throws -> (back: Element, fingerprint: S
         stack += children.reversed().map { ($0, depth + 1) }
     }
     guard let back else { return nil }
-    return (back, try encode(texts))
-}
-
-private func encode<T: Encodable>(_ value: T) throws -> String {
-    String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
+    return (back, texts.joined(separator: "\n"))
 }

@@ -8,15 +8,9 @@ struct Snapshot {
     var input: Element?
 
     @MainActor
-    func focusedElement() throws -> Element {
+    func searchInput() throws -> Element {
         guard state.bundleId == bundleId, state.focused, let input, let processId,
               try ownsKeyboardFocus(input, processId: processId) else { throw RaycastError.searchNotFocused }
-        return input
-    }
-
-    @MainActor
-    func searchInput() throws -> Element {
-        let input = try focusedElement()
         let label = (state.placeholder?.isEmpty == false ? state.placeholder : state.description) ?? ""
         guard state.role == "AXTextField" || state.role == "AXSearchField",
               label.range(of: #"^Search for apps (?:and|or) commands(?:[.…]|$)"#,
@@ -48,7 +42,6 @@ func snapshot() throws -> Snapshot {
     let frontmost = NSWorkspace.shared.frontmostApplication
     var state = RaycastState()
     state.bundleId = frontmost?.bundleIdentifier
-    state.frontmostBundleId = frontmost?.bundleIdentifier
     var current = Snapshot(state: state)
     // Raycast's non-activating panel can own keyboard focus while NSWorkspace
     // still reports the underlying application. Inspect Raycast by bundle ID,

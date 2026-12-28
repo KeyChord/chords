@@ -16,9 +16,8 @@ import RexNodeAPI
 // 300 ms). So Return is sent as soon as the field is seen to hold the query, and to
 // Raycast's process only: it cannot land in another app.
 // Every member does its work on the main actor, where AppKit, AX and CGEvent live: an async
-// `@MainActor @Rex` member starts its task there directly, as NodeSwift's `mainActorPromise` did.
-// The members are declared in `rex/src/rex.rs`; rex-codegen writes their Spec, `RaycastSpec`,
-// into `generated/`.
+// `@MainActor @Rex` member starts its task there directly. The members are declared in
+// `rex/src/rex.rs`; rex-codegen writes their Spec, `RaycastSpec`, into `generated/`.
 @RexModule
 public final class RaycastModule: RaycastSpec {
     @MainActor public func watch() async throws {

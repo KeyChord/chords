@@ -14,7 +14,6 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "node_modules/@improvelabs/rex/apple"),
-        .package(url: "https://github.com/apple/swift-algorithms.git", exact: "1.2.1"),
         .package(path: "node_modules/@keychord/config"),
     ],
     targets: [
@@ -23,7 +22,6 @@ let package = Package(
             dependencies: [
                 .product(name: "RexCore", package: "apple"),
                 .product(name: "RexNodeAPI", package: "apple"),
-                .product(name: "Algorithms", package: "swift-algorithms"),
                 .product(name: "AXorcistRuntime", package: "config"),
             ],
             path: "Sources/Raycast",

@@ -3,7 +3,6 @@
 pub struct RaycastState {
     /// Raycast's when it has the keyboard, otherwise the app in front.
     pub bundle_id: Option<String>,
-    pub frontmost_bundle_id: Option<String>,
     pub role: Option<String>,
     pub placeholder: Option<String>,
     pub description: Option<String>,
