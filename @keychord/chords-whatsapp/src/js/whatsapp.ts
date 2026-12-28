@@ -30,9 +30,7 @@ type Request = {
   unlessIdentifier?: string;
   unlessAny?: Selector[];
   onlyIfAny?: Selector[];
-  scopeParent?: boolean;
   scopeAncestor?: number;
-  scopeAncestorRole?: string;
   scopeAncestorRoles?: string[];
   scroll?: boolean;
   optional?: boolean;
@@ -94,7 +92,7 @@ const info: Request = {
 const closeInfo: Request = {
   kind: "ELEMENT",
   scope: "contact-info-view-content-stack-view",
-  scopeAncestorRole: "AXWindow",
+  scopeAncestorRoles: ["AXWindow"],
   description: "close",
   role: "AXButton",
   onlyIfAny: [{ identifiers: ["contact-info-view-content-stack-view"] }],
@@ -105,7 +103,7 @@ const closeInfo: Request = {
 const infoRow = (request: Partial<Request>): Request => ({
   kind: "ELEMENT",
   scope: "contact-info-view-content-stack-view",
-  scopeParent: true,
+  scopeAncestor: 1,
   scroll: true,
   ...request,
 });
@@ -135,7 +133,7 @@ const newGroup: Request = {
 const groupControl = (request: Partial<Request>): Request[] => [info, infoRow(request)];
 // Member options and confirmations are action sheets: popovers whose title has
 // this identifier. Its parent holds only the title, so scope to the popover.
-const actionSheet = { scope: "ActionSheet_TitleLabel", scopeAncestorRole: "AXPopover" };
+const actionSheet = { scope: "ActionSheet_TitleLabel", scopeAncestorRoles: ["AXPopover"] };
 const actionSheetOpen: Selector = { identifiers: ["ActionSheet_TitleLabel"] };
 const actionSheetButton = (description: string): Request => ({
   kind: "ELEMENT",
@@ -444,26 +442,16 @@ export type WhatsAppAction =
 
 export default function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp") {
   let previous: Promise<unknown> = Promise.resolve();
-  return function whatsapp(action: WhatsAppAction, index?: number | string): Promise<void> {
+  return async function whatsapp(action: WhatsAppAction, index?: number | string): Promise<void> {
     let request: Request | Request[];
     if (action === "CHAT_GROUP_SELECT") {
-      let position: number;
-      try {
-        position = positiveIndex(index, "group member index");
-      } catch (error) {
-        return Promise.reject(error);
-      }
+      const position = positiveIndex(index, "group member index");
       request = [newGroup, { kind: "PARTICIPANT", index: position }];
     } else if (
       action === "GROUP_MEMBER_SELECT" ||
       (action === "GROUP_MEMBER_REMOVE" && index !== undefined)
     ) {
-      let position: number;
-      try {
-        position = positiveIndex(index, "group member index");
-      } catch (error) {
-        return Promise.reject(error);
-      }
+      const position = positiveIndex(index, "group member index");
       // An open action sheet hides Group Info from accessibility; close it instead
       // of reopening Info, then press the numbered member to show its options. A
       // numbered removal then removes that member and confirms.
@@ -482,12 +470,7 @@ export default function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp")
           : []),
       ];
     } else if (action === "CHAT_SWITCH" || action === "CHAT_INFO_AT") {
-      let position: number;
-      try {
-        position = positiveIndex(index, "chat index");
-      } catch (error) {
-        return Promise.reject(error);
-      }
+      const position = positiveIndex(index, "chat index");
       request = [
         closeInfo,
         mainWindow,
@@ -504,12 +487,7 @@ export default function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp")
         action === "VIEW_CHATS_FAVOURITES" ||
         action === "VIEW_CHATS_GROUPS")
     ) {
-      let position: number;
-      try {
-        position = positiveIndex(index, "chat index");
-      } catch (error) {
-        return Promise.reject(error);
-      }
+      const position = positiveIndex(index, "chat index");
       const destination = actions[action];
       const filtered = action !== "VIEW_CHATS" && action !== "VIEW_ARCHIVED";
       request = [
@@ -527,12 +505,7 @@ export default function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp")
       action === "CALL_SPEAKER_SELECT" ||
       action === "CALL_REACTION_SELECT"
     ) {
-      let position: number;
-      try {
-        position = positiveIndex(index, "call choice");
-      } catch (error) {
-        return Promise.reject(error);
-      }
+      const position = positiveIndex(index, "call choice");
       request =
         action === "CALL_REACTION_SELECT"
           ? [
@@ -558,8 +531,7 @@ export default function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp")
       action === "CHAT_INFO_THEME_WALLPAPER_SELECT"
     ) {
       const coordinates = /^([1-9]),?([1-9])$/.exec(String(index));
-      if (!coordinates)
-        return Promise.reject(new TypeError("WhatsApp palette position must be row,column (1–9)"));
+      if (!coordinates) throw new TypeError("WhatsApp palette position must be row,column (1–9)");
       const bubble = action === "CHAT_INFO_THEME_BUBBLE_SELECT";
       request = [
         ...themePath(bubble ? "BUBBLE" : "WALLPAPER"),
@@ -571,7 +543,7 @@ export default function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp")
         },
       ];
     } else if (Object.hasOwn(actions, action)) request = actions[action];
-    else return Promise.reject(new TypeError(`Unknown WhatsApp action: ${action}`));
+    else throw new TypeError(`Unknown WhatsApp action: ${action}`);
 
     // As in the Spotify and Dock handlers, complete each action before starting
     // the next one, including activation and multi-step accessibility work.

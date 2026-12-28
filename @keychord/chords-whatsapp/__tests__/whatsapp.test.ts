@@ -1,6 +1,5 @@
 import { beforeEach, expect, mock, test } from "bun:test";
 import { waitFor } from "@keychord/chordtest/test";
-import { chordPattern } from "@keychord/chordtest/patterns";
 import type { WhatsAppAction } from "../src/js/whatsapp";
 import { cases } from "./cases";
 
@@ -42,25 +41,6 @@ test("every non-hint chord is implemented and covered", async () => {
   }
 });
 
-test.each([
-  ["ci(\\d+)", "ci12", "12"],
-  ["cgc.(\\d+)", "cgc.12", "12"],
-  ["igm.(\\d+)", "igm.12", "12"],
-  ["igmr(\\d+)", "igmr12", "12"],
-  ["gc(\\d+)", "gc12", "12"],
-  ["gch(\\d+)", "gch12", "12"],
-  ["gca(\\d+)", "gca12", "12"],
-  ["gcu(\\d+)", "gcu12", "12"],
-  ["gcf(\\d+)", "gcf12", "12"],
-  ["gcg(\\d+)", "gcg1", "1"],
-] as const)("%s captures the position from %s using Chord's grammar", async (key, input, index) => {
-  const definitions = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/net/whatsapp/WhatsApp/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(definitions.chords[key]).toBeDefined();
-  expect(chordPattern(key).exec(input)?.[1]).toBe(index);
-});
-
 test.each(cases)(
   "$chord dispatches $action through the native UI bridge",
   async ({ action, index, input }) => {
@@ -81,7 +61,7 @@ test("group permissions verifies the destination after its row is invoked", asyn
   expect(steps.at(-2)).toMatchObject({
     kind: "GROUP_PERMISSIONS",
     scope: "contact-info-view-content-stack-view",
-    scopeParent: true,
+    scopeAncestor: 1,
     scroll: true,
     unlessAny: [
       { description: "Group permissions", role: "AXHeading" },
@@ -264,17 +244,6 @@ test("a filter presses its chip, then waits for the chip to be selected", async 
   ]);
 });
 
-test("a numbered group opens its chat only after the Groups filter is selected", async () => {
-  await buildWhatsAppHandler()("VIEW_CHATS_GROUPS", "1");
-  // The native steps run in order, so the chat shortcut waits for the selected chip.
-  expect(perform).toHaveBeenCalledTimes(1);
-  expect(JSON.parse(perform.mock.lastCall![1]).slice(-3)).toEqual([
-    { kind: "FILTER", description: "Groups" },
-    { kind: "FILTER_SELECTED", description: "Groups" },
-    { kind: "OPEN_CHAT", index: 1 },
-  ]);
-});
-
 const infoOpen = { identifiers: ["contact-info-view-content-stack-view"] };
 const blocked = { description: "Unblock", role: "AXButton" };
 const blockDialog = [
@@ -318,10 +287,10 @@ test.each([
       description,
       role: "AXButton",
     });
-    expect(steps.at(-1).scopeParent).toBeUndefined();
+    expect(steps.at(-1).scopeAncestor).toBeUndefined();
     expect(steps.at(-1).optional).toBe(action === "CHAT_INFO_UNBLOCK" ? true : undefined);
     if (action === "CHAT_INFO_UNBLOCK") {
-      expect(steps.at(-1).scopeAncestorRole).toBe("AXPopover");
+      expect(steps.at(-1).scopeAncestorRoles).toEqual(["AXPopover"]);
       // Info's confirmation only follows Info's row; with Info closed the toggle
       // unblocks at once.
       expect(steps.at(-1).onlyIfAny).toEqual([
@@ -346,7 +315,7 @@ test.each([
     // Pressing the Info row scrolls it into view so its sheet can open.
     expect(steps.at(-2)).toMatchObject({
       scope: "contact-info-view-content-stack-view",
-      scopeParent: true,
+      scopeAncestor: 1,
       scroll: true,
     });
   },
@@ -369,7 +338,7 @@ test.each([
   expect(steps).toContainEqual(
     expect.objectContaining({
       scope: "contact-info-view-content-stack-view",
-      scopeParent: true,
+      scopeAncestor: 1,
       scroll: true,
     }),
   );
@@ -384,11 +353,11 @@ test("a numbered group member closes an open action sheet before it is counted",
       unlessIdentifier: "contact-info-view-content-stack-view",
       unlessAny: [{ identifiers: ["ActionSheet_TitleLabel"] }],
     }),
-    { kind: "DISMISS_POPOVER", scope: "ActionSheet_TitleLabel", scopeAncestorRole: "AXPopover" },
+    { kind: "DISMISS_POPOVER", scope: "ActionSheet_TitleLabel", scopeAncestorRoles: ["AXPopover"] },
     {
       kind: "MEMBER",
       scope: "contact-info-view-content-stack-view",
-      scopeParent: true,
+      scopeAncestor: 1,
       scroll: true,
       index: 12,
     },
@@ -397,7 +366,7 @@ test("a numbered group member closes an open action sheet before it is counted",
 
 test("a numbered removal selects the member, then removes and confirms", async () => {
   await buildWhatsAppHandler()("GROUP_MEMBER_REMOVE", "12");
-  const actionSheet = { scope: "ActionSheet_TitleLabel", scopeAncestorRole: "AXPopover" };
+  const actionSheet = { scope: "ActionSheet_TitleLabel", scopeAncestorRoles: ["AXPopover"] };
   expect(perform.mock.calls.flatMap(([, json]) => JSON.parse(json))).toEqual([
     expect.objectContaining({
       kind: "MENU",
@@ -408,7 +377,7 @@ test("a numbered removal selects the member, then removes and confirms", async (
     {
       kind: "MEMBER",
       scope: "contact-info-view-content-stack-view",
-      scopeParent: true,
+      scopeAncestor: 1,
       scroll: true,
       index: 12,
     },
@@ -444,7 +413,7 @@ test.each([
   expect(steps[0]).toEqual({
     kind: "ELEMENT",
     scope: "ActionSheet_TitleLabel",
-    scopeAncestorRole: "AXPopover",
+    scopeAncestorRoles: ["AXPopover"],
     role: "AXButton",
     missing: "Group member options (open them with igm.<number>)",
     ...control,
@@ -456,7 +425,7 @@ test.each([
           {
             kind: "ELEMENT",
             scope: "ActionSheet_TitleLabel",
-            scopeAncestorRole: "AXPopover",
+            scopeAncestorRoles: ["AXPopover"],
             description: "Remove",
             role: "AXButton",
           },

@@ -39,9 +39,7 @@ private struct Request: Decodable, Sendable {
     let unlessIdentifier: String?
     let unlessAny: [Selector]?
     let onlyIfAny: [Selector]?
-    let scopeParent: Bool?
     let scopeAncestor: Int?
-    let scopeAncestorRole: String?
     let scopeAncestorRoles: [String]?
     let scroll: Bool?
     let optional: Bool?
@@ -377,7 +375,7 @@ private func scopedRoots(_ application: Element, request: Request) throws -> [El
     let anchors = try find(application) { clean($0.identifier() ?? "") == scope }
     // The nearest ancestor with any of the roles, such as a dialog that is a popover in
     // one place and a sheet in another.
-    if let roles = request.scopeAncestorRoles ?? request.scopeAncestorRole.map({ [$0] }) {
+    if let roles = request.scopeAncestorRoles {
         var roots: [Element] = []
         for anchor in anchors {
             var current = anchor.parent()
@@ -392,7 +390,7 @@ private func scopedRoots(_ application: Element, request: Request) throws -> [El
     }
     guard anchors.count <= 1 else { throw WhatsAppError("ambiguous UI scope \(scope)") }
     guard var root = anchors.first else { return nil }
-    for _ in 0..<(request.scopeAncestor ?? (request.scopeParent == true ? 1 : 0)) {
+    for _ in 0..<(request.scopeAncestor ?? 0) {
         guard let parent = root.parent() else { throw WhatsAppError("missing UI scope parent") }
         root = parent
     }
@@ -561,18 +559,17 @@ private func reachable(_ target: Element, in list: Element, application: Element
         _ = try? target.performAction("AXScrollToVisible")
         invalidateSnapshots()
     }
-    guard let point = activationPoint(target) else { return false }
+    guard let point = activationPoint(target), let path = hitPath(at: point, application: application) else { return false }
+    return !path.prefix(1).contains(list) && path.contains { $0 == target || $0 == list }
+}
+
+// The element a tap at `point` lands on, then its ancestors, each read only when reached.
+@MainActor
+private func hitPath(at point: CGPoint, application: Element) -> PrefixSequence<UnfoldFirstSequence<Element>>? {
     var hit: AXUIElement?
     guard AXUIElementCopyElementAtPosition(application.underlyingElement, Float(point.x), Float(point.y), &hit) == .success,
-          let hit else { return false }
-    var current: Element? = Element(hit)
-    if current == list { return false }
-    for _ in 0..<20 {
-        guard let element = current else { return false }
-        if element == target || element == list { return true }
-        current = element.parent()
-    }
-    return false
+          let hit else { return nil }
+    return sequence(first: Element(hit)) { $0.parent() }.prefix(20)
 }
 
 private typealias GetWindowNumber = @convention(c) (AXUIElement, UnsafeMutablePointer<CGWindowID>) -> AXError
@@ -757,16 +754,7 @@ private func selectedState(_ element: Element) -> Bool? {
 // the strip scrolls and WhatsApp's sidebar can cover the leftmost chip's centre.
 @MainActor
 private func hits(_ target: Element, at point: CGPoint, application: Element) -> Bool {
-    var hit: AXUIElement?
-    guard AXUIElementCopyElementAtPosition(application.underlyingElement, Float(point.x), Float(point.y), &hit) == .success,
-          let hit else { return false }
-    var current: Element? = Element(hit)
-    for _ in 0..<20 {
-        guard let element = current else { return false }
-        if element == target { return true }
-        current = element.parent()
-    }
-    return false
+    hitPath(at: point, application: application)?.contains(target) == true
 }
 
 // The point nearest a partly covered control's centre that a tap still reaches.
@@ -883,10 +871,7 @@ private func chatSearchField(_ application: Element) throws -> Element? {
 
 @MainActor
 private func focusedElement(_ application: Element) -> Element? {
-    var value: CFTypeRef?
-    guard AXUIElementCopyAttributeValue(application.underlyingElement, kAXFocusedUIElementAttribute as CFString, &value) == .success,
-          let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-    return Element(value as! AXUIElement)
+    application.attribute(Attribute<AXUIElement>(kAXFocusedUIElementAttribute)).map(Element.init)
 }
 
 // Info's Search button focuses the chat's search field only after Info has animated
