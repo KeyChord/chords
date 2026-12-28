@@ -1,12 +1,6 @@
+import { evaluateInPage } from "@chord/dev.improve.chords.devtools/evaluate";
+
 type Target = { type: string; url: string; webSocketDebuggerUrl?: string };
-type Evaluation = {
-  id?: number;
-  error?: { message: string };
-  result?: {
-    result?: { value?: unknown };
-    exceptionDetails?: { text: string; exception?: { description?: string } };
-  };
-};
 
 function isSpotifyTarget(target: Target): boolean {
   if (target.type !== "page" || !target.webSocketDebuggerUrl) return false;
@@ -18,51 +12,11 @@ function isSpotifyTarget(target: Target): boolean {
 }
 
 function evaluate(target: Target, expression: string): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const socket = new WebSocket(target.webSocketDebuggerUrl!);
-    let settled = false;
-    const finish = (error?: Error, value?: unknown) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
-      socket.close();
-      if (error) reject(error);
-      else resolve(value);
-    };
-    const timer = setTimeout(
-      () => finish(new Error("The Spotify app did not respond to the command.")),
-      5000,
-    );
-    socket.onopen = () =>
-      socket.send(
-        JSON.stringify({
-          id: 1,
-          method: "Runtime.evaluate",
-          params: { expression, returnByValue: true, awaitPromise: true, userGesture: true },
-        }),
-      );
-    socket.onerror = () => finish(new Error("Could not connect to the Spotify app."));
-    socket.onclose = () =>
-      finish(new Error("The Spotify app closed before the command completed."));
-    socket.onmessage = (event) => {
-      try {
-        const message = JSON.parse(String(event.data)) as Evaluation;
-        if (message.id !== 1) return;
-        const exception = message.result?.exceptionDetails;
-        if (message.error || exception) {
-          finish(
-            new Error(
-              message.error?.message ?? exception?.exception?.description ?? exception?.text,
-            ),
-          );
-        } else {
-          finish(undefined, message.result?.result?.value);
-        }
-      } catch (error) {
-        finish(error as Error);
-      }
-    };
+  return evaluateInPage(target.webSocketDebuggerUrl!, expression, {
+    unresponsive: "The Spotify app did not respond to the command.",
+    unreachable: "Could not connect to the Spotify app.",
+    closed: "The Spotify app closed before the command completed.",
+    userGesture: true,
   });
 }
 

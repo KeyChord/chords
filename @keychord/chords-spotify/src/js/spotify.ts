@@ -1,14 +1,6 @@
-import { buildSpotifyJavaScript, type SpotifyTrackAction } from "./page";
+import { buildSpotifyJavaScript, type SpotifyAction } from "./page";
 import { runSpotifyJavaScript } from "./spotify/cdp";
 import { configureSpotifyDebugging } from "./spotify/app";
-import type { SpotifyBarAction } from "./now-playing";
-import type { SpotifyNowPlayingAction } from "./now-playing-view";
-
-export type SpotifyAction =
-  | SpotifyTrackAction
-  | SpotifyBarAction
-  | SpotifyNowPlayingAction
-  | "LIKED_SONGS";
 
 export default function buildHandler(port = 9223) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {

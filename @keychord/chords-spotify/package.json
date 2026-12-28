@@ -12,7 +12,7 @@
     "test": "bun test --isolate"
   },
   "devDependencies": {
-    "@chord/com.npmjs.types__node": "workspace:*",
+    "@chord/dev.improve.chords.devtools": "workspace:*",
     "@keychord/chordtest": "workspace:*",
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",

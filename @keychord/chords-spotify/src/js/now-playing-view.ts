@@ -1,29 +1,25 @@
-export type SpotifyNowPlayingAction =
-  | "NP_TOGGLE"
-  | "NP_HIDE"
-  | "NP_EXPAND"
-  | "NP_MINIMIZE"
-  | "NP_ARTWORK"
-  | "NP_CANVAS"
-  | "NP_ARTIST_IMAGE"
-  | "NP_LYRICS";
+import { domSource, type Dom } from "./spotify/dom";
+
+const ACTIONS = [
+  "NP_TOGGLE",
+  "NP_HIDE",
+  "NP_EXPAND",
+  "NP_MINIMIZE",
+  "NP_ARTWORK",
+  "NP_CANVAS",
+  "NP_ARTIST_IMAGE",
+  "NP_LYRICS",
+] as const;
+export type SpotifyNowPlayingAction = (typeof ACTIONS)[number];
 
 // Serialized into Spotify's renderer; keep every dependency inside this function.
-async function runInPage(action: SpotifyNowPlayingAction): Promise<string> {
+async function runInPage(
+  action: SpotifyNowPlayingAction,
+  { visible, waitFor }: Dom,
+): Promise<string> {
   try {
     if (location.hostname !== "xpui.app.spotify.com") {
       throw new Error("The selected page is not the Spotify desktop app.");
-    }
-
-    function visible(element: HTMLElement): boolean {
-      if (!element.isConnected || element.closest('[hidden], [aria-hidden="true"], [inert]')) {
-        return false;
-      }
-      for (let parent: HTMLElement | null = element; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (style.display === "none" || style.visibility === "hidden") return false;
-      }
-      return true;
     }
 
     const find = (selector: string, scope: ParentNode = document) =>
@@ -42,30 +38,6 @@ async function runInPage(action: SpotifyNowPlayingAction): Promise<string> {
         throw new Error(`The ${label} control is unavailable in Spotify's Now Playing view.`);
       }
       element.click();
-    }
-
-    function waitFor<T>(find: () => T | undefined, message: string): Promise<T> {
-      const found = find();
-      if (found !== undefined) return Promise.resolve(found);
-      return new Promise((resolve, reject) => {
-        const observer = new MutationObserver(() => {
-          const value = find();
-          if (value !== undefined) {
-            clearTimeout(timer);
-            observer.disconnect();
-            resolve(value);
-          }
-        });
-        const timer = setTimeout(() => {
-          observer.disconnect();
-          reject(new Error(message));
-        }, 1500);
-        observer.observe(document.documentElement, {
-          subtree: true,
-          childList: true,
-          attributes: true,
-        });
-      });
     }
 
     async function collapse(): Promise<void> {
@@ -144,19 +116,8 @@ async function runInPage(action: SpotifyNowPlayingAction): Promise<string> {
 }
 
 export function buildSpotifyNowPlayingJavaScript(action: SpotifyNowPlayingAction): string {
-  if (
-    ![
-      "NP_TOGGLE",
-      "NP_HIDE",
-      "NP_EXPAND",
-      "NP_MINIMIZE",
-      "NP_ARTWORK",
-      "NP_CANVAS",
-      "NP_ARTIST_IMAGE",
-      "NP_LYRICS",
-    ].includes(action)
-  ) {
+  if (!ACTIONS.includes(action)) {
     throw new Error(`Unknown Spotify action: ${action}`);
   }
-  return `(${runInPage.toString()})(${JSON.stringify(action)})`;
+  return `(${runInPage.toString()})(${JSON.stringify(action)}, ${domSource})`;
 }

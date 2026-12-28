@@ -1,33 +1,30 @@
-export type SpotifyBarAction =
-  | "BAR_PREVIOUS"
-  | "BAR_NEXT"
-  | "BAR_PLAY"
-  | "BAR_HALT"
-  | "BAR_REPEAT"
-  | "BAR_LYRICS"
-  | "BAR_QUEUE"
-  | "BAR_CONNECT"
-  | "BAR_MINIPLAYER"
-  | "BAR_FULLSCREEN"
-  | "BAR_SHUFFLE"
-  | "BAR_SCRUB";
+import { domSource, type Dom } from "./spotify/dom";
+
+const ACTIONS = [
+  "BAR_PREVIOUS",
+  "BAR_NEXT",
+  "BAR_PLAY",
+  "BAR_HALT",
+  "BAR_REPEAT",
+  "BAR_LYRICS",
+  "BAR_QUEUE",
+  "BAR_CONNECT",
+  "BAR_MINIPLAYER",
+  "BAR_FULLSCREEN",
+  "BAR_SHUFFLE",
+  "BAR_SCRUB",
+] as const;
+export type SpotifyBarAction = (typeof ACTIONS)[number];
 
 // Serialized into Spotify's renderer; keep every dependency inside this function.
-function runInPage(action: SpotifyBarAction, seconds?: number): string {
+function runInPage(
+  action: SpotifyBarAction,
+  seconds: number | undefined,
+  { visible }: Dom,
+): string {
   try {
     if (location.hostname !== "xpui.app.spotify.com") {
       throw new Error("The selected page is not the Spotify desktop app.");
-    }
-
-    function visible(element: HTMLElement): boolean {
-      if (!element.isConnected || element.closest('[hidden], [aria-hidden="true"], [inert]')) {
-        return false;
-      }
-      for (let parent: HTMLElement | null = element; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (style.display === "none" || style.visibility === "hidden") return false;
-      }
-      return true;
     }
 
     function available(element: HTMLElement | undefined, label: string): HTMLElement {
@@ -118,22 +115,7 @@ export function buildSpotifyBarJavaScript(
   action: SpotifyBarAction,
   seconds?: string | number,
 ): string {
-  if (
-    ![
-      "BAR_PREVIOUS",
-      "BAR_NEXT",
-      "BAR_PLAY",
-      "BAR_HALT",
-      "BAR_REPEAT",
-      "BAR_LYRICS",
-      "BAR_QUEUE",
-      "BAR_CONNECT",
-      "BAR_MINIPLAYER",
-      "BAR_FULLSCREEN",
-      "BAR_SHUFFLE",
-      "BAR_SCRUB",
-    ].includes(action)
-  ) {
+  if (!ACTIONS.includes(action)) {
     throw new Error(`Unknown Spotify action: ${action}`);
   }
   let target: number | undefined;
@@ -146,5 +128,5 @@ export function buildSpotifyBarJavaScript(
       throw new Error("Scrub time must be a non-negative safe integer.");
     }
   }
-  return `(${runInPage.toString()})(${JSON.stringify(action)}, ${JSON.stringify(target) ?? "undefined"})`;
+  return `(${runInPage.toString()})(${JSON.stringify(action)}, ${JSON.stringify(target) ?? "undefined"}, ${domSource})`;
 }

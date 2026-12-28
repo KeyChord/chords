@@ -1,39 +1,35 @@
 import { buildSpotifyBarJavaScript, type SpotifyBarAction } from "./now-playing";
 import { buildSpotifyNavigationJavaScript, type SpotifyNavigationAction } from "./navigation";
 import { buildSpotifyNowPlayingJavaScript, type SpotifyNowPlayingAction } from "./now-playing-view";
+import { domSource, type Dom } from "./spotify/dom";
 
-export type SpotifyTrackAction =
-  | "MORE"
-  | "REMOVE"
-  | "QUEUE"
-  | "EXCLUDE"
-  | "JAM"
-  | "SONG_RADIO"
-  | "ARTIST"
-  | "ALBUM"
-  | "CREDITS"
-  | "COPY_LINK"
-  | "EMBED";
+const ACTIONS = [
+  "MORE",
+  "REMOVE",
+  "QUEUE",
+  "EXCLUDE",
+  "JAM",
+  "SONG_RADIO",
+  "ARTIST",
+  "ALBUM",
+  "CREDITS",
+  "COPY_LINK",
+  "EMBED",
+] as const;
+export type SpotifyTrackAction = (typeof ACTIONS)[number];
 
 // Serialized into Spotify's renderer; keep every dependency inside this function.
-async function runInPage(action: SpotifyTrackAction, index: number): Promise<string> {
+async function runInPage(
+  action: SpotifyTrackAction,
+  index: number,
+  { visible, waitFor }: Dom,
+): Promise<string> {
   try {
     if (location.hostname !== "xpui.app.spotify.com") {
       throw new Error("The selected page is not the Spotify desktop app.");
     }
 
-    function visible(element: HTMLElement): boolean {
-      if (!element.isConnected || element.closest('[hidden], [aria-hidden="true"], [inert]')) {
-        return false;
-      }
-      for (let parent: HTMLElement | null = element; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (style.display === "none" || style.visibility === "hidden") return false;
-      }
-      return true;
-    }
-
-    function click(element: HTMLElement | undefined, label: string): void {
+    function available(element: HTMLElement | undefined, label: string): HTMLElement {
       if (
         !element ||
         !visible(element) ||
@@ -42,27 +38,7 @@ async function runInPage(action: SpotifyTrackAction, index: number): Promise<str
       ) {
         throw new Error(`The ${label} action is unavailable for playlist track #${index}.`);
       }
-      element.click();
-    }
-
-    function waitFor<T>(find: () => T | undefined, message: string): Promise<T> {
-      const found = find();
-      if (found !== undefined) return Promise.resolve(found);
-      return new Promise((resolve, reject) => {
-        const observer = new MutationObserver(() => {
-          const value = find();
-          if (value !== undefined) {
-            observer.disconnect();
-            clearTimeout(timer);
-            resolve(value);
-          }
-        });
-        const timer = setTimeout(() => {
-          observer.disconnect();
-          reject(new Error(message));
-        }, 1200);
-        observer.observe(document.body, { childList: true, subtree: true, attributes: true });
-      });
+      return element;
     }
 
     const menus = () =>
@@ -98,7 +74,10 @@ async function runInPage(action: SpotifyTrackAction, index: number): Promise<str
       "Could not dismiss the previous Spotify menu.",
     );
     row.scrollIntoView({ block: "nearest" });
-    click(row.querySelector<HTMLElement>('[data-testid="more-button"]') ?? undefined, "More");
+    available(
+      row.querySelector<HTMLElement>('[data-testid="more-button"]') ?? undefined,
+      "More",
+    ).click();
     const menu = await waitFor(
       () => menus().find((candidate) => items(candidate).length > 0),
       `Spotify did not open the menu for playlist track #${index}.`,
@@ -126,15 +105,10 @@ async function runInPage(action: SpotifyTrackAction, index: number): Promise<str
     const wanted = labels[action];
     let scope = menu;
     if (action === "COPY_LINK" || action === "EMBED") {
-      const share = items(menu).find((item) => label(item) === "Share");
-      if (
-        !share ||
-        !visible(share) ||
-        share.hasAttribute("disabled") ||
-        share.getAttribute("aria-disabled") === "true"
-      ) {
-        throw new Error(`The Share action is unavailable for playlist track #${index}.`);
-      }
+      const share = available(
+        items(menu).find((item) => label(item) === "Share"),
+        "Share",
+      );
       // Spotify opens submenus on hover, rather than on click.
       share.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
       scope = await waitFor(
@@ -147,20 +121,23 @@ async function runInPage(action: SpotifyTrackAction, index: number): Promise<str
         `The ${wanted[0]} action is unavailable for playlist track #${index}.`,
       );
     }
-    click(
+    available(
       wanted.map((text) => items(scope).find((item) => label(item) === text)).find(Boolean),
       wanted[0],
-    );
+    ).click();
     return JSON.stringify({ ok: true });
   } catch (error) {
     return JSON.stringify({ ok: false, error: (error as Error).message });
   }
 }
 
-export function buildSpotifyJavaScript(
-  action: SpotifyTrackAction | SpotifyBarAction | SpotifyNavigationAction | SpotifyNowPlayingAction,
-  index?: string | number,
-): string {
+export type SpotifyAction =
+  | SpotifyTrackAction
+  | SpotifyBarAction
+  | SpotifyNavigationAction
+  | SpotifyNowPlayingAction;
+
+export function buildSpotifyJavaScript(action: SpotifyAction, index?: string | number): string {
   if (action === "LIKED_SONGS") return buildSpotifyNavigationJavaScript();
   if (action.startsWith("NP_")) {
     return buildSpotifyNowPlayingJavaScript(action as SpotifyNowPlayingAction);
@@ -168,21 +145,7 @@ export function buildSpotifyJavaScript(
   if (action.startsWith("BAR_")) {
     return buildSpotifyBarJavaScript(action as SpotifyBarAction, index);
   }
-  if (
-    ![
-      "MORE",
-      "REMOVE",
-      "QUEUE",
-      "EXCLUDE",
-      "JAM",
-      "SONG_RADIO",
-      "ARTIST",
-      "ALBUM",
-      "CREDITS",
-      "COPY_LINK",
-      "EMBED",
-    ].includes(action)
-  ) {
+  if (!(ACTIONS as readonly string[]).includes(action)) {
     throw new Error(`Unknown Spotify action: ${action}`);
   }
   if (typeof index === "string" && !/^\d+$/.test(index)) {
@@ -192,5 +155,5 @@ export function buildSpotifyJavaScript(
   if (!Number.isSafeInteger(target) || target < 1) {
     throw new Error("Playlist track number must be a positive safe integer.");
   }
-  return `(${runInPage.toString()})(${JSON.stringify(action)}, ${target})`;
+  return `(${runInPage.toString()})(${JSON.stringify(action)}, ${target}, ${domSource})`;
 }

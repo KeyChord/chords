@@ -1,5 +1,6 @@
 import { Window } from "happy-dom";
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { unavailableStates } from "@keychord/chordtest/test";
 import { buildSpotifyJavaScript, type SpotifyTrackAction } from "../src/js/page";
 
 let window: Window;
@@ -223,32 +224,13 @@ test("a menu that never opens reports failure", async () => {
   expect(clicks).toEqual([]);
 });
 
-test.each(["disabled", "aria-disabled", "hidden", "display", "visibility", "missing"])(
+test.each(Object.entries(unavailableStates))(
   "unavailable More control reports failure (%s)",
-  async (unavailable) => {
+  async (_state, makeUnavailable) => {
     const button = window.document.querySelector<HTMLElement>(
       '[data-testid="tracklist-row"] [data-testid="more-button"]',
     )!;
-    switch (unavailable) {
-      case "disabled":
-        button.setAttribute("disabled", "");
-        break;
-      case "aria-disabled":
-        button.setAttribute("aria-disabled", "true");
-        break;
-      case "hidden":
-        button.hidden = true;
-        break;
-      case "display":
-        button.style.display = "none";
-        break;
-      case "visibility":
-        button.style.visibility = "hidden";
-        break;
-      case "missing":
-        button.remove();
-        break;
-    }
+    makeUnavailable(button);
     expect(await run("MORE")).toEqual({
       ok: false,
       error: "The More action is unavailable for playlist track #5.",

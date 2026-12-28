@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import {
   advanceTimersByTimeAsync,
+  fakeDevTools,
   stubGlobal,
   unstubAllGlobals,
   useFakeTimers,
@@ -14,27 +15,8 @@ mock.module("../src/js/spotify/app", () => ({ configureSpotifyDebugging }));
 // The real app module imports the host `chord` module; import the handler after mocking it.
 const { default: buildHandler } = await import("../src/js/spotify");
 
-const sockets: FakeSocket[] = [];
 let replies: (expression: string, url: string) => unknown;
-class FakeSocket {
-  onopen: (() => void) | null = null;
-  onmessage: ((event: { data: string }) => void) | null = null;
-  onerror: (() => void) | null = null;
-  onclose: (() => void) | null = null;
-  close = mock();
-  requests: { method: string; params: { expression: string } }[] = [];
-  constructor(readonly url: string) {
-    sockets.push(this);
-    queueMicrotask(() => this.onopen?.());
-  }
-  send(value: string) {
-    const request = JSON.parse(value);
-    this.requests.push(request);
-    this.onmessage?.({ data: JSON.stringify({ method: "Runtime.consoleAPICalled" }) });
-    const reply = replies(request.params.expression, this.url);
-    if (reply !== undefined) this.onmessage?.({ data: JSON.stringify(reply) });
-  }
-}
+const { FakeSocket, sockets } = fakeDevTools((expression, url) => replies(expression, url));
 
 function target(
   url = "https://xpui.app.spotify.com/index.html",
@@ -60,7 +42,6 @@ afterEach(() => {
 test("all TOML chords dispatch their intended Spotify action and argument", async () => {
   // Chord discovers app bindings at chords/<bundle-id segments>/macos.toml.
   const path = new URL("../chords/com/spotify/client/macos.toml", import.meta.url);
-  // Chord uses Bun's TOML parser, so validate the actual host format.
   const bindings = Bun.TOML.parse(await Bun.file(path).text()) as {
     name: string;
     on: unknown;
@@ -193,16 +174,9 @@ test("invalid track numbers and actions never contact Spotify", async () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-test("invalid scrub times never contact Spotify", async () => {
-  for (const seconds of [undefined, "", "-1", "1.5", "1);alert(1)//", Infinity]) {
-    await expect(buildHandler()("BAR_SCRUB", seconds)).rejects.toThrow("non-negative safe integer");
-  }
-  expect(fetchMock).not.toHaveBeenCalled();
-});
-
 test("unavailable debugging gives Spotify setup instructions", async () => {
   fetchMock.mockRejectedValue(new Error("Connection refused"));
-  await expect(buildHandler()("MORE", "1")).rejects.toThrow("--remote-debugging-port=9223");
+  await expect(buildHandler(9333)("MORE", "1")).rejects.toThrow("--remote-debugging-port=9333");
 });
 
 test.each([
@@ -358,26 +332,6 @@ test("overlapping chords wait for the previous menu action to finish", async () 
   await first;
   await waitFor(() => expect(sockets).toHaveLength(2));
   expect(sockets[1].requests[0].params.expression).toBe(buildSpotifyJavaScript("REMOVE", "2"));
-  sockets[1].onmessage?.(result);
-  await second;
-});
-
-test("Liked Songs uses the configured renderer and reports missing debugging", async () => {
-  fetchMock.mockRejectedValue(new Error("Connection refused"));
-  await expect(buildHandler(9333)("LIKED_SONGS")).rejects.toThrow("--remote-debugging-port=9333");
-});
-
-test("the next playlist chord waits for Liked Songs navigation to finish", async () => {
-  replies = () => undefined;
-  const handler = buildHandler();
-  const first = handler("LIKED_SONGS");
-  const second = handler("MORE", "1");
-  await waitFor(() => expect(sockets).toHaveLength(1));
-  const result = { data: JSON.stringify({ id: 1, result: { result: { value: '{"ok":true}' } } }) };
-  sockets[0].onmessage?.(result);
-  await first;
-  await waitFor(() => expect(sockets).toHaveLength(2));
-  expect(sockets[1].requests[0].params.expression).toBe(buildSpotifyJavaScript("MORE", "1"));
   sockets[1].onmessage?.(result);
   await second;
 });
