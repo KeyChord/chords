@@ -47,15 +47,19 @@ const definition = Bun.TOML.parse(
   await Bun.file(new URL("../chords/macos.toml", import.meta.url)).text(),
 ) as { chords: Record<string, { shell?: string; "@input:rift"?: string[] }> };
 
-// These need a second display, affect the whole macOS Space, or change the launchd service.
-// `rift.test.ts` still validates their command syntax with rift-cli.
+// These need a second display, affect the whole macOS Space or every master/stack workspace,
+// or change the launchd service. `rift.test.ts` still validates their command syntax with rift-cli.
 const NOT_LIVE = new Set([
   "<>v",
   "<>,p",
   "<>,h",
-  ...["w", "e", "n", "s", "l", "r", "u", "d"].map((d) => `<>d${d}`),
+  "<>lml",
+  "<>lmr",
+  ...["w", "e", "n", "s"].map((direction) => `<>d${direction}`),
+  ...["l", "r", "u", "d"].flatMap((direction) => [`<>w${direction}`, `<>m${direction}`]),
 ]);
-for (const direction of ["l", "r", "u", "d"]) NOT_LIVE.add(`<>t${direction}`);
+// The only commands that don't act on a window.
+const WINDOWLESS = /^rift-cli execute (?:workspace (?:switch \d|next|prev|last)|config reload)$/;
 
 async function rift<T>(...args: string[]): Promise<T> {
   return JSON.parse((await runCommand(["rift-cli", ...args], { timeout: 15_000 })).stdout) as T;
@@ -138,7 +142,7 @@ async function chord(input: string) {
   if (!shell) throw new Error(`${input} has no shell command`);
   // Workspace switches and config reloads don't act on a window. Everything else waits until
   // Rift's focus is on the fixture, so a chord can never move or close the user's windows.
-  if (!/^<>(?:f(?:\d|[[\]k])|,)/.test(key))
+  if (!WINDOWLESS.test(shell))
     await waitFor(fixtureFocus).catch(() => {
       throw new Error(`Stopped before ${input}: Rift's focused window isn't a fixture window`);
     });
@@ -146,7 +150,7 @@ async function chord(input: string) {
   ran.add(key);
 }
 const riftHandler = buildRiftHandler();
-/** Runs a chord bound to the `rift` handler (`;rm`) as Chord would, after the same focus check. */
+/** Runs a chord bound to the `rift` handler as Chord would, after the same focus check. */
 async function handled(input: string) {
   const key = input.replace(/^;r/, "<>");
   const args = definition.chords[key]?.["@input:rift"];
@@ -259,7 +263,7 @@ test.skipIf(!live)(
     const home = before.find((workspace) => workspace.is_active)!;
     const homeFocus = home.windows.find((window) => window.is_focused);
     // Borrow the last two adjacent empty workspaces (extra, unnamed workspaces come last),
-    // so `;rf]` from the scratch workspace reaches the spare one, never the user's windows.
+    // so `;rw]` from the scratch workspace reaches the spare one, never the user's windows.
     const empty = before.filter(
       (workspace) => !workspace.is_active && workspace.window_count === 0 && workspace.index <= 8,
     );
@@ -274,7 +278,7 @@ test.skipIf(!live)(
     const T = spare.index;
     const fixture = await buildFixture();
     try {
-      await chord(`;rf${S}`);
+      await chord(`;rw${S}`);
       expect(await activeIndex()).toBe(S);
 
       fixture.launch();
@@ -300,9 +304,9 @@ test.skipIf(!live)(
       await chord(";rw");
       const middle = row[1];
       expect(await settled()).toBe(middle);
-      await chord(";rg]");
+      await chord(";r]");
       expect(await settled()).not.toBe(middle);
-      await chord(";rg[");
+      await chord(";r[");
       expect(await settled()).toBe(middle);
       await chord(";rr");
       expect(await order("x")).toEqual([row[0], row[2], middle]);
@@ -325,7 +329,7 @@ test.skipIf(!live)(
       expect((await frameOf(middle)).size.width).toBeLessThan(grown);
       await chord(";r;");
 
-      // Join, select the joined container and back, then unjoin.
+      // Join, then unjoin.
       for (const [join, neighbour] of [
         [";rjr", row[2]],
         [";rjl", row[0]],
@@ -339,12 +343,6 @@ test.skipIf(!live)(
             .map((node) => id(node.window_id!))
             .sort(),
         ).toEqual([middle, neighbour].sort());
-        await chord(";ro");
-        const container = await selection();
-        expect(container?.node_type).toBe("container");
-        expect(leaves(container!).length).toBe(2);
-        await chord(";ri");
-        expect(await settled()).toBe(middle);
         await chord(";rjx");
         expect(parentOf(await tree(), middle).children.length).toBe(3);
       }
@@ -395,20 +393,12 @@ test.skipIf(!live)(
       await chord(";rvo");
       expect(parentOf(await tree(), center).layout_kind).toBe(kind);
 
-      // Floating, and moving focus between the floating and tiled layers.
+      // Floating and back.
       await chord(";rvf");
       expect(
         (await fixtureWindows(S)).find((window) => id(window.id) === center)?.is_floating,
       ).toBe(true);
       expect(leaves(await tree()).length).toBe(2);
-      await waitFor(async () => ((await fixtureFocus()) === center ? true : undefined));
-      await chord(";rgf");
-      const tiled = await waitFor(async () => {
-        const window = await fixtureFocus();
-        return window && window !== center ? window : undefined;
-      });
-      expect(leaves(await tree()).map((node) => id(node.window_id!))).toContain(tiled);
-      await chord(";rgf");
       await waitFor(async () => ((await fixtureFocus()) === center ? true : undefined));
       await chord(";rvf");
       expect((await fixtureWindows(S)).every((window) => !window.is_floating)).toBe(true);
@@ -486,6 +476,29 @@ test.skipIf(!live)(
       await handled(";rm");
       expect(await settled()).toBe(master);
 
+      // Move a window through the master/stack order.
+      const areas = async () => ({
+        masters: leaves(await area("master")).map((node) => id(node.window_id!)),
+        stack: leaves(await area("stack")).map((node) => id(node.window_id!)),
+      });
+      const start = await areas();
+      const last = start.stack.at(-1)!;
+      const previous = [...start.masters, ...start.stack].at(-2)!;
+      const flat = async () => Object.values(await areas()).flat();
+      await focusWindow(last);
+      expect(await settled()).toBe(last);
+      await handled(";rf");
+      expect((await flat()).slice(-2)).toEqual([last, previous]);
+      await handled(";rk");
+      expect(await areas()).toEqual(start);
+      await handled(";rt");
+      expect(await areas()).toEqual({
+        masters: start.masters,
+        stack: [last, ...start.stack.slice(0, -1)],
+      });
+      await handled(";rb");
+      expect(await areas()).toEqual(start);
+
       // Workspaces.
       await settled();
       await chord(`;rm${T}`);
@@ -495,23 +508,23 @@ test.skipIf(!live)(
       expect((await fixtureWindows(S)).length).toBe(2);
       const moved = (await fixtureWindows(T)).map((window) => id(window.id));
       expect(moved.length).toBe(1);
-      await chord(`;rf${T}`);
+      await chord(`;rw${T}`);
       expect(await settled()).toBe(moved[0]);
       expect(await activeIndex()).toBe(T);
-      await chord(";rfk");
+      await chord(";rwk");
       await settled();
       expect(await activeIndex()).toBe(S);
-      await chord(";rfk");
+      await chord(";rwk");
       expect(await settled()).toBe(moved[0]);
       expect(await activeIndex()).toBe(T);
-      await chord(`;rmf${S}`);
+      await chord(`;rf${S}`);
       expect(await settled()).toBe(moved[0]);
       expect(await activeIndex()).toBe(S);
       expect((await fixtureWindows(S)).map((window) => id(window.id))).toContain(moved[0]);
       expect((await fixtureWindows(T)).length).toBe(0);
-      await chord(";rf]");
+      await chord(";rw]");
       expect(await activeIndex()).toBe(T);
-      await chord(";rf[");
+      await chord(";rw[");
       await settled();
       expect(await activeIndex()).toBe(S);
 
@@ -533,7 +546,7 @@ test.skipIf(!live)(
       });
 
       // Every chord kind ran, except the ones above; digits share one command per kind.
-      const kinds = (input: string) => input.replace(/^(<>(?:f|mf|m))\d$/, "$1N");
+      const kinds = (input: string) => input.replace(/^(<>[wmf])\d$/, "$1N");
       const untested = Object.keys(definition.chords).filter(
         (input) =>
           !input.startsWith("?") &&

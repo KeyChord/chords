@@ -21,9 +21,7 @@ placeholder support: older versions skip every `<>` chord as an invalid key sequ
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `;rw` `;re` `;rn` `;rs`                   | `window focus left` / `right` / `up` / `down`                                                                   |
 | `;rm`                                     | `window focus --window-id` with the first visible window in the master area, found with `rift-cli query layout` |
-| `;rg]` `;rg[`                             | `window next` / `prev`                                                                                          |
-| `;rgf`                                    | `layout toggle-focus-float` (between floating and tiled windows)                                                |
-| `;ro` `;ri`                               | `layout ascend` / `descend` (select the parent container / back down)                                           |
+| `;r]` `;r[`                               | `window next` / `prev`                                                                                          |
 | `;rl` `;rr` `;ru` `;rd`                   | `layout move-node left` / `right` / `up` / `down`                                                               |
 | `;rp`                                     | `layout promote-to-master` (moves the window into the master area, like `;rlmp`)                                |
 | `;rf` `;rk` `;rt` `;rb`                   | `layout swap-windows`: forwards / backwards, or to the top / bottom of the stack (below)                        |
@@ -38,12 +36,12 @@ placeholder support: older versions skip every `<>` chord as an invalid key sequ
 | `;rlmp` `;rlms`                           | `layout promote-to-master` / `swap-master-stack`                                                                |
 | `;rlm=` `;rlm-` `;rlmc=` `;rlmc-`         | `layout adjust-master-ratio ±0.05` / `adjust-master-count ±1`                                                   |
 | `;rcc` `;rcw]` `;rcw[`                    | `layout center-selection`, `layout switch-preset-column-width [--backwards]`                                    |
-| `;rf]` `;rf[` `;rfk`                      | `workspace next` / `prev` / `last` (the previously used workspace)                                              |
-| `;rf0`–`;rf9`                             | `workspace switch 0`–`9`                                                                                        |
-| `;rm0`–`;rm9` `;rmf0`–`;rmf9`             | `workspace move-window 0`–`9`, with `--follow` for `;rmf`                                                       |
+| `;rw]` `;rw[` `;rwk`                      | `workspace next` / `prev` / `last` (the previously used workspace)                                              |
+| `;rw0`–`;rw9`                             | `workspace switch 0`–`9`                                                                                        |
+| `;rm0`–`;rm9` `;rf0`–`;rf9`               | `workspace move-window 0`–`9`, with `--follow` for `;rf`                                                        |
 | `;rdw` `;rde` `;rdn` `;rds`               | `display focus --direction left` / `right` / `up` / `down`                                                      |
-| `;rdl` `;rdr` `;rdu` `;rdd`               | `display move-window --direction left` / `right` / `up` / `down`                                                |
-| `;rtl` `;rtr` `;rtu` `;rtd`               | `display move-workspace --direction left` / `right` / `up` / `down`                                             |
+| `;rml` `;rmr` `;rmu` `;rmd`               | `display move-window --direction left` / `right` / `up` / `down`                                                |
+| `;rwl` `;rwr` `;rwu` `;rwd`               | `display move-workspace --direction left` / `right` / `up` / `down`                                             |
 | `;rq`                                     | `window close` (Rift sends Command-W to the focused window's app)                                               |
 | `;rv`                                     | `space toggle-activated` (whether Rift manages the current macOS Space)                                         |
 | `;r,r`                                    | `config reload`                                                                                                 |
@@ -53,8 +51,8 @@ In the **Rift Config** menu, `;r,p` starts Rift's per-user launchd service with
 binary: since Rift 0.8.3, `rift-cli service` only prints that the commands moved, and exits 0.
 
 Workspace digits are Rift's 0-based workspace indexes, the numbers its `rift-cli` and
-`switch_to_workspace = N` key bindings use: `;rf0` focuses the first workspace. Rift's
-menu bar and default workspace names count from 1, so `;rf2` focuses "Workspace 3".
+`switch_to_workspace = N` key bindings use: `;rw0` focuses the first workspace. Rift's
+menu bar and default workspace names count from 1, so `;rw2` focuses "Workspace 3".
 Indexes past the last workspace do nothing. The master and column chords apply to the
 master/stack and scrolling layouts.
 
@@ -100,7 +98,7 @@ and Halt with `--help` so the launchd service stays in its current state.
 `vp run test:live` (`CHORD_RIFT_LIVE_TEST=1`) drives the Rift running on this Mac. It needs
 two adjacent empty workspaces on the current display, and takes over the screen for several
 seconds, so leave the Mac alone while it runs. It opens three windows of a fixture app on one of them, runs every chord kind
-except `;rv`, the display chords, and the service controls, and checks each result through `rift-cli query`. Each
+except `;rv`, the display chords, `;rlml`, `;rlmr`, and the service controls, and checks each result through `rift-cli query`. Each
 window command runs only while Rift's focused window is a fixture window. Cleanup quits the
 fixture, restores both workspaces' layout modes, and returns to the original workspace and
 window. With `mouse_follows_focus` on, the pointer moves with focus.
