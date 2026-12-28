@@ -1073,11 +1073,6 @@
     "@keychord/chords-web": {
       "name": "@keychord/chords-web",
       "version": "0.0.1",
-      "dependencies": {
-        "@improvelabs/rex": "catalog:",
-        "jquery-as-string": "^0.4.0",
-        "outdent": "^0.8.0",
-      },
       "devDependencies": {
         "@keychord/chordtest": "workspace:*",
         "@keychord/config": "catalog:",
