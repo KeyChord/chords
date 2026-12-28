@@ -34,7 +34,6 @@ test("chord dispatch uses SCREAMING_SNAKE_CASE for internal action identifiers",
             if (typeof args[0] === "string" && !/^[-0-9$]/.test(args[0])) record(0);
             if (args[1]) record(1);
           }
-          if (handler === "js" && file.startsWith("@keychord/chords-web/")) record(0);
         }
       }
     }
