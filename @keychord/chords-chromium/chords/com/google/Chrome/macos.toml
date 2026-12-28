@@ -1,8 +1,4 @@
 name = 'Google Chrome'
 
-[on.js]
-file = 'chrome.js'
-args = ['/Applications/Google Chrome.app']
-
 [[import]]
 file = 'base.toml'

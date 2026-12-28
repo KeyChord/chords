@@ -26,8 +26,7 @@ Chrome, Chromium, Brave, Edge, Opera, and Vivaldi have app-specific bindings for
 their default desktop shortcuts. Chrome and Chromium builds that use the same
 executable name share one set of chords, including browser release channels.
 The Linux and Windows files use keyboard shortcuts for tabs, windows, page
-navigation, zoom, and browser tools. The browser debugging and Google-results
-bindings are available in the macOS files.
+navigation, zoom, and browser tools.
 
 [Chrome shortcuts](https://support.google.com/chrome/answer/157179),
 [Brave shortcuts](https://support.brave.app/hc/en-us/articles/360032272171-What-keyboard-shortcuts-can-I-use-in-Brave),

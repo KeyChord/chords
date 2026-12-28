@@ -1,8 +1,4 @@
 name = 'Brave'
 
-[on.js]
-file = 'chrome.js'
-args = ['/Applications/Brave Browser.app']
-
 [[import]]
 file = 'base.toml'

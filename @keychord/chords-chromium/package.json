@@ -11,20 +11,9 @@
     "url": "https://github.com/KeyChord/chords-chromium"
   },
   "type": "module",
-  "dependencies": {
-    "chrome-remote-interface": "latest",
-    "desm": "latest",
-    "get-port": "latest",
-    "jquery-as-string": "latest",
-    "nano-spawn-compat": "latest"
-  },
   "devDependencies": {
     "@keychord/chordtest": "workspace:*",
-    "@keychord/config": "catalog:",
-    "@keychord/tsconfig": "catalog:",
-    "@types/chrome-remote-interface": "latest",
-    "bun-types": "latest",
-    "dax": "latest"
+    "@keychord/config": "catalog:"
   },
   "packageManager": "pnpm@12.11.2"
 }
