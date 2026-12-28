@@ -16,7 +16,6 @@ export default function buildAction(ideBinPath: string) {
 
   const tmp = Bun.env.TMPDIR ?? "/tmp";
 
-  // This function makes it possible to programmatically execute IntelliJ commands
   return async function action(commandId: string): Promise<void> {
     const id = crypto.randomUUID();
     const scriptPath = `${tmp}/jetbrains_action_${id}.groovy`;

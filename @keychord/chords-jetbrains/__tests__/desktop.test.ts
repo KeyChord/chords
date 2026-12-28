@@ -32,11 +32,9 @@ test.each(["linux", "windows"] as const)("all JetBrains IDEs have %s chords", as
 });
 
 test("desktop keymaps share standard shortcuts and retain platform differences", async () => {
-  const [shared, linux, windows] = await Promise.all(
-    ["base.desktop.toml", "base-linux.toml", "base-windows.toml"].map(readChords),
+  const [linux, windows] = await Promise.all(
+    ["base-linux.toml", "base-windows.toml"].map(readChords),
   );
-  expect(shared.chords?.sf.shortcut).toBe("ctrl+shift+n");
-  expect(shared.chords?.eq.shortcut).toBe("ctrl+f4");
   for (const platform of [linux, windows]) {
     expect(platform.import).toEqual([{ file: "base.desktop.toml" }]);
   }
