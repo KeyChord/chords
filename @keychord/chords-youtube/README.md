@@ -62,7 +62,6 @@ From this package directory:
 vp pack
 vp fmt .
 vp check .
-vp exec tsc --noEmit --project tsconfig.json
 vp run test
 ```
 
