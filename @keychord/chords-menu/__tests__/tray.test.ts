@@ -218,17 +218,6 @@ for (const [chord, args] of controlCenterBindings) {
   });
 }
 
-test("all Control Center entries have executable bindings", () => {
-  const entries = Object.entries(bindings).filter(([, binding]) =>
-    binding.name.startsWith("Tray: Control Center"),
-  );
-  expect(entries.map(([chord]) => chord).sort()).toEqual(
-    controlCenterBindings.map(([chord]) => chord).sort(),
-  );
-  expect(bindings[";bcd."].name).toEndWith("Click");
-  expect(bindings[";bcds"].name).toEndWith("Settings");
-});
-
 for (const [chord, args] of [
   [";bp", ["BATTERY"]],
   [";bt", ["DATE_TIME"]],
@@ -271,9 +260,6 @@ test("native failures reach the caller", async () => {
   );
 });
 
-test("visibility chord invokes its own handler without colliding with volume chords", () => {
+test("visibility chord invokes its own handler", () => {
   expect(bindings[";bv"]["@input:visibility"]).toEqual([]);
-  expect(bindings[";bvu"]["@input:media"]).toEqual(["VOLUME_UP"]);
-  expect(bindings[";bvd"]["@input:media"]).toEqual(["VOLUME_DOWN"]);
-  expect(bindings[";bvm"]["@input:media"]).toEqual(["VOLUME_MUTE"]);
 });

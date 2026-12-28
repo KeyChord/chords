@@ -21,18 +21,13 @@ test.skipIf(!macOSUITestsEnabled)(
       .map((line) => line.trim())
       .find((path) => path.endsWith("/tart-guest-agent"));
     if (!agent) throw new Error("Could not identify the Tart guest agent for Automation access");
-    const clients = [await realpath(agent)];
-    const grants = clients
-      .map(
-        (client) =>
-          `INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, csreq, policy_id, indirect_object_identifier_type, indirect_object_identifier, indirect_object_code_identity, flags, last_modified) VALUES ('kTCCServiceAppleEvents', '${client.replaceAll("'", "''")}', 1, 2, 4, 1, NULL, NULL, 0, 'com.apple.systemevents', NULL, 0, strftime('%s','now'));`,
-      )
-      .join("\n");
+    const client = (await realpath(agent)).replaceAll("'", "''");
+    const grant = `INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, csreq, policy_id, indirect_object_identifier_type, indirect_object_identifier, indirect_object_code_identity, flags, last_modified) VALUES ('kTCCServiceAppleEvents', '${client}', 1, 2, 4, 1, NULL, NULL, 0, 'com.apple.systemevents', NULL, 0, strftime('%s','now'));`;
     await runCommand([
       "/usr/bin/sudo",
       "/usr/bin/sqlite3",
       `${process.env.HOME}/Library/Application Support/com.apple.TCC/TCC.db`,
-      grants,
+      grant,
     ]);
     await runCommand(["/usr/bin/sudo", "/usr/bin/killall", "tccd"]);
     const fixture = await launchMacOSFixture(

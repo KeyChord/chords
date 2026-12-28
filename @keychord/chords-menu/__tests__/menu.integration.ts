@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import builtMenuHandler, { runMenuAction } from "../js/menu.js";
 
-// Exercise the production bundle with the source API's overloads.
+// Exercise the production bundle with the source API's types.
 const buildMenuHandler = builtMenuHandler as typeof import("../src/js/menu").default;
 
 const output = process.env.MENU_FIXTURE_OUTPUT!;

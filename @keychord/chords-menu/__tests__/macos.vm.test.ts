@@ -1,4 +1,4 @@
-import { test } from "bun:test";
+import { expect, test } from "bun:test";
 import {
   launchMacOSFixture,
   macOSUITestsEnabled,
@@ -7,7 +7,6 @@ import {
   testMacOSPackage,
   testWindowShortcuts,
 } from "@keychord/chordtest";
-import { expect } from "bun:test";
 
 test.skipIf(!macOSUITestsEnabled)(
   "@keychord/chords-menu: production package loads in the macOS VM",

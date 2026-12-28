@@ -9,35 +9,11 @@ import {
   type ChordPlaceholders,
 } from "@keychord/chordtest/patterns";
 import { waitFor } from "@keychord/chordtest/macos";
+import { buildProbe } from "./control-center-probe";
 
 const app = process.env.MENU_BAR_FIXTURE_APP!;
 const output = process.env.MENU_FIXTURE_OUTPUT!;
-const probeBinary = process.env.MENU_BAR_PROBE!;
-const compiler = Bun.spawn(
-  [
-    "swiftc",
-    Bun.fileURLToPath(new URL("./ControlCenterProbe.swift", import.meta.url)),
-    "-o",
-    probeBinary,
-  ],
-  { stderr: "inherit" },
-);
-assert.equal(await compiler.exited, 0);
-type Entry = {
-  x?: number;
-  y?: number;
-  notch?: boolean;
-  autoHideMenuBar?: boolean;
-  menuBarVisible?: boolean;
-  title?: string;
-  frame?: { x: number; y: number; width: number; height: number };
-};
-async function probe(...args: string[]): Promise<Entry[]> {
-  const child = Bun.spawn([probeBinary, ...args], { stdout: "pipe", stderr: "inherit" });
-  const text = await new Response(child.stdout).text();
-  assert.equal(await child.exited, 0);
-  return text ? JSON.parse(text) : [];
-}
+const probe = await buildProbe(process.env.MENU_BAR_PROBE!);
 async function cursor() {
   const [point] = await probe("cursor");
   return { x: point.x!, y: point.y! };

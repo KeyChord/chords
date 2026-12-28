@@ -1,9 +1,10 @@
 import { buildNative } from "@keychord/config";
-import { waitFor } from "@keychord/chordtest/macos";
+import { runCommand, waitFor } from "@keychord/chordtest/macos";
 import { macOSUITestsEnabled, withMacOSRunLoop } from "@keychord/chordtest/runtime";
 import { beforeAll, describe, expect, mock, test } from "bun:test";
 import { join } from "node:path";
 import type { MenuModule } from "../src/js/generated/menu.ts";
+import { buildProbe } from "./control-center-probe";
 
 const { chords } = Bun.TOML.parse(
   await Bun.file(new URL("../chords/macos.toml", import.meta.url)).text(),
@@ -16,7 +17,11 @@ const trayBinding = (type: string, value = "", action = "") =>
 
 // These tests load the real Swift addon. Validation happens before accessibility/UI actions.
 describe.skipIf(process.platform !== "darwin")("Swift tray addon in Bun", () => {
+  const probeBinary = Bun.fileURLToPath(
+    new URL("../node_modules/.cache/chord/native/control-center-probe", import.meta.url),
+  );
   let addon: MenuModule;
+  let probe: Awaited<ReturnType<typeof buildProbe>>;
   beforeAll(async () => {
     // The chordtest preload stubs the generated loader's `./menu.node` import; make it the path
     // of the debug build, which the loader then opens with Rex.
@@ -30,6 +35,7 @@ describe.skipIf(process.platform !== "darwin")("Swift tray addon in Bun", () => 
     }));
     const { loadMenu } = await import("../src/js/generated/menu.ts");
     addon = loadMenu();
+    if (macOSUITestsEnabled) probe = await buildProbe(probeBinary);
   }, 300_000);
 
   // Exercise the live native action with the arguments used by its shipped chord.
@@ -107,32 +113,6 @@ describe.skipIf(process.platform !== "darwin")("Swift tray addon in Bun", () => 
     "hover moves the pointer between tray icons without opening a panel",
     () =>
       withMacOSRunLoop(async () => {
-        const probeBinary = Bun.fileURLToPath(
-          new URL("../node_modules/.cache/chord/native/hover-probe", import.meta.url),
-        );
-        const compilation = Bun.spawn(
-          [
-            "swiftc",
-            Bun.fileURLToPath(new URL("./ControlCenterProbe.swift", import.meta.url)),
-            "-o",
-            probeBinary,
-          ],
-          { stderr: "inherit" },
-        );
-        expect(await compilation.exited).toBe(0);
-        type Entry = {
-          role?: string;
-          title?: string;
-          x?: number;
-          y?: number;
-          frame?: { x: number; y: number; width: number; height: number };
-        };
-        async function probe(...args: string[]): Promise<Entry[]> {
-          const child = Bun.spawn([probeBinary, ...args], { stdout: "pipe", stderr: "inherit" });
-          const output = await new Response(child.stdout).text();
-          expect(await child.exited).toBe(0);
-          return output ? JSON.parse(output) : [];
-        }
         const items = (await probe("menu-bar")).filter(
           (item) =>
             item.role === "AXMenuBarItem" && item.frame && item.frame.y >= 0 && item.frame.y < 30,
@@ -162,30 +142,6 @@ describe.skipIf(process.platform !== "darwin")("Swift tray addon in Bun", () => 
     "opens named system tray items and toggles Wi-Fi when available",
     () =>
       withMacOSRunLoop(async () => {
-        const probeSource = Bun.fileURLToPath(
-          new URL("./ControlCenterProbe.swift", import.meta.url),
-        );
-        const probeBinary = Bun.fileURLToPath(
-          new URL("../node_modules/.cache/chord/native/system-tray-probe", import.meta.url),
-        );
-        const compilation = Bun.spawn(["swiftc", probeSource, "-o", probeBinary], {
-          stderr: "inherit",
-        });
-        expect(await compilation.exited).toBe(0);
-        type Control = {
-          role: string;
-          identifier?: string;
-          title?: string;
-          description?: string;
-          value?: number;
-          enabled?: boolean;
-        };
-        async function probe(...args: string[]): Promise<Control[]> {
-          const child = Bun.spawn([probeBinary, ...args], { stdout: "pipe", stderr: "inherit" });
-          const output = await new Response(child.stdout).text();
-          expect(await child.exited).toBe(0);
-          return JSON.parse(output || "[]") as Control[];
-        }
         const run = (type: string, value = "") => runBinding(type, value);
         const items = await probe("menu-bar");
         try {
@@ -228,7 +184,7 @@ describe.skipIf(process.platform !== "darwin")("Swift tray addon in Bun", () => 
           const before = await probe();
           expect(before.some((element) => element.role === "AXWindow")).toBe(true);
           const toggle = before.find((element) =>
-            ["AXCheckBox", "AXSwitch"].includes(element.role),
+            ["AXCheckBox", "AXSwitch"].includes(element.role!),
           );
           if (!toggle) {
             await expect(run("WIFI", "TOGGLE")).rejects.toThrow("Wi-Fi power toggle");
@@ -269,32 +225,6 @@ describe.skipIf(process.platform !== "darwin")("Swift tray addon in Bun", () => 
     "opens and switches panels, adjusts sliders, toggles display options, and opens Settings",
     () =>
       withMacOSRunLoop(async () => {
-        const probeSource = Bun.fileURLToPath(
-          new URL("./ControlCenterProbe.swift", import.meta.url),
-        );
-        const probeBinary = Bun.fileURLToPath(
-          new URL("../node_modules/.cache/chord/native/control-center-probe", import.meta.url),
-        );
-        const compilation = Bun.spawn(["swiftc", probeSource, "-o", probeBinary], {
-          stderr: "inherit",
-        });
-        expect(await compilation.exited).toBe(0);
-
-        type Control = {
-          role: string;
-          identifier?: string;
-          description?: string;
-          value?: number;
-          minimum?: number;
-          maximum?: number;
-          enabled?: boolean;
-        };
-        async function probe(...args: string[]) {
-          const process = Bun.spawn([probeBinary, ...args], { stdout: "pipe", stderr: "inherit" });
-          const output = await new Response(process.stdout).text();
-          expect(await process.exited).toBe(0);
-          return output ? (JSON.parse(output) as Control[]) : [];
-        }
         async function maybeControl(identifier: string) {
           return (await probe()).find((element) => element.identifier === identifier);
         }
@@ -393,19 +323,10 @@ describe.skipIf(process.platform !== "darwin")("Swift tray addon in Bun", () => 
               expect((await control(identifier)).value).toBe(original);
             }
             await run("DISPLAY", "SETTINGS");
-            const deadline = Date.now() + 5_000;
-            let frontmostID = "";
-            do {
-              const frontmost = Bun.spawn([probeBinary, "frontmost"], {
-                stdout: "pipe",
-                stderr: "inherit",
-              });
-              frontmostID = (await new Response(frontmost.stdout).text()).trim();
-              expect(await frontmost.exited).toBe(0);
-              if (frontmostID === "com.apple.systempreferences") break;
-              await Bun.sleep(100);
-            } while (Date.now() < deadline);
-            expect(frontmostID).toBe("com.apple.systempreferences");
+            await waitFor(async () => {
+              const { stdout } = await runCommand([probeBinary, "frontmost"]);
+              return stdout.trim() === "com.apple.systempreferences" ? true : undefined;
+            });
           }
         } finally {
           await probe("close");

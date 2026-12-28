@@ -82,10 +82,6 @@ if arguments.first == "frontmost" {
     print(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
     exit(0)
 }
-if arguments.first == "activate", arguments.count == 2 {
-    NSRunningApplication.runningApplications(withBundleIdentifier: arguments[1]).first?.activate()
-    exit(0)
-}
 if arguments.first == "close" {
     let windows = attribute(application, kAXWindowsAttribute) as? [AXUIElement] ?? []
     if !windows.isEmpty,
@@ -108,8 +104,7 @@ if arguments.first == "close" {
         var entry: [String: Any] = ["actions": actions as? [String] ?? []]
         for (key, name) in [("role", kAXRoleAttribute), ("identifier", kAXIdentifierAttribute),
                             ("title", kAXTitleAttribute), ("description", kAXDescriptionAttribute),
-                            ("value", kAXValueAttribute), ("minimum", kAXMinValueAttribute),
-                            ("maximum", kAXMaxValueAttribute), ("enabled", kAXEnabledAttribute)] {
+                            ("value", kAXValueAttribute), ("enabled", kAXEnabledAttribute)] {
             if let value = attribute(element, name), value is String || value is NSNumber {
                 entry[key] = value
             }

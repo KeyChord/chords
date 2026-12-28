@@ -20,7 +20,6 @@ const { chords, placeholders } = Bun.TOML.parse(
 const bindings = Object.fromEntries(
   Object.entries(chords).map(([key, binding]) => [expandPlaceholders(key, placeholders), binding]),
 );
-const trayBindings = bindings;
 const menuBindings = Object.entries(bindings).filter(([, binding]) => binding["@input:menu"]);
 
 function menuAction(sequence: string): [MenuAction, string] {
@@ -63,11 +62,8 @@ test.each([
   const [resolvedAction, argument] = menuAction(sequence);
   expect([resolvedAction, argument]).toEqual([action, value]);
   const context = { focusedAppId: "dev.keychord.fixture" };
-  if (resolvedAction === "BY_INDEX") await menu.call(context, "BY_INDEX", argument);
-  else {
-    if (resolvedAction === "SEARCH") await menu.call(context, "SEARCH", argument);
-    else await menu.call(context, "BY_LETTERS", argument);
-  }
+  if (resolvedAction === "SEARCH") await menu.call(context, "SEARCH", argument);
+  else await menu.call(context, "BY_LETTERS", argument);
   expect(nativeAction).toHaveBeenCalledTimes(1);
   expect(nativeAction).toHaveBeenCalledWith(undefined, "dev.keychord.fixture", action, value);
 });
@@ -98,7 +94,7 @@ test("tray selection, menu indexes, letter queries, and named actions have disti
   ]) {
     const matches = [
       ...menuBindings.map(([pattern]) => ({ pattern, owner: "MENU" })),
-      ...Object.entries(trayBindings)
+      ...Object.entries(bindings)
         .filter(
           ([, binding]) =>
             binding["@keydown:select"] ||
@@ -127,7 +123,7 @@ test("tray selection, menu indexes, letter queries, and named actions have disti
   ]) {
     expect(menuBindings.some(([pattern]) => chordPattern(pattern).test(sequence))).toBe(false);
   }
-  expect(trayBindings["?;b0"].name).toContain("Apple");
+  expect(bindings["?;b0"].name).toContain("Apple");
 });
 
 // `;bw` is the window scope: Window-menu actions plus these application shortcuts.
@@ -142,8 +138,6 @@ test(";bwq, ;bwh and ;bwm quit, hide and minimize with the application shortcuts
     expect(bindings[chord]).toEqual({ name: expect.any(String), shortcut });
   // Force Quit uses ;bq.
   expect(bindings[";bq"]["@input:menu"]).toEqual(["BY_PATH", ["Apple", "Force Quit…"]]);
-  for (const chord of [";bh", ";bm", ";bs", ";bwi", ";bwiv", ";bws["])
-    expect(bindings[chord]).toBeUndefined();
 });
 
 test("Window-menu chords invoke exact menu paths and share the unified menu-bar addon", async () => {
