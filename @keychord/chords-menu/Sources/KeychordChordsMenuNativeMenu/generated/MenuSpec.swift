@@ -10,7 +10,7 @@ import RexNodeAPI
 @RexSpec(
   name: "Menu",
   implementation: MenuModule.self,
-  fingerprints: ["pressMediaKey": "b20cd98645fa6429", "runMenuBarAction": "5064e695773c8d0a", "runTrayAction": "a7d01f157dfdfa1f", "runMenuAction": "0672aa2bbdacc9e8"],
+  fingerprints: ["pressMediaKey": "b20cd98645fa6429", "runMenuBarAction": "5064e695773c8d0a", "runTrayAction": "a7d01f157dfdfa1f", "runMenuAction": "d62ba75d2e40a98a"],
   events: [],
   observed: [],
   rs: [],
@@ -24,6 +24,7 @@ nonisolated public protocol MenuSpec: RexModuleSpec {
   @MainActor func runMenuBarAction(focusedAppId: String?, scope: String, index: String, steps: String, clickType: String) async throws
   /// Acts on a menu bar extra or system item.
   @MainActor func runTrayAction(kind: String, value: String, action: String) async throws
-  /// Drives an application's menu bar (`process_name` is `None` for the frontmost app).
-  @MainActor func runMenuAction(processName: String?, action: String, value: String) async throws
+  /// Drives an application's menu bar: `process_name`, else the app `focused_app_id` identifies, else
+  /// the frontmost app.
+  @MainActor func runMenuAction(processName: String?, focusedAppId: String?, action: String, value: String) async throws
 }

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-// ../../node_modules/.pnpm/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/manifest.js
+// ../../node_modules/.bun/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/manifest.js
 function readManifest(document) {
 	const manifest = document;
 	if (!manifest || typeof manifest.generated !== "string" || typeof manifest.package !== "string" || !Array.isArray(manifest.modules) || !Array.isArray(manifest.types)) throw new Error("Expected a Rex manifest from rex-codegen (generated/rex.json)");
@@ -37,7 +37,7 @@ function moduleContract(module) {
 		fingerprints
 	};
 }
-// ../../node_modules/.pnpm/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/index.js
+// ../../node_modules/.bun/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/index.js
 function toPath(location) {
 	return location instanceof URL || location.startsWith("file:") ? fileURLToPath(location) : location;
 }
@@ -206,7 +206,7 @@ function openNodeHalf(path) {
 	return native;
 }
 // \0keychord-native:safari
-const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/safari/safari-73b626ac9ac5.node", import.meta.url).href };
+const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/safari/safari-3f2a83b860e0.node", import.meta.url).href };
 const nativeTarget = process.platform + "-" + process.arch;
 const nativeFile = nativeFiles[nativeTarget];
 if (!nativeFile) throw new Error("[chord-native] safari has no add-on for " + nativeTarget);

@@ -14,6 +14,9 @@ export const Menu: MenuModule & { name: string } = {
   async runMenuBarAction(focusedAppId: string | null, scope: string, index: string, steps: string, clickType: string) { const __out = await rexWebInvokeAsync("Menu", "runMenuBarAction", focusedAppId, scope, index, steps, clickType); return undefined; },
   /** Acts on a menu bar extra or system item. */
   async runTrayAction(kind: string, value: string, action: string) { const __out = await rexWebInvokeAsync("Menu", "runTrayAction", kind, value, action); return undefined; },
-  /** Drives an application's menu bar (`process_name` is `None` for the frontmost app). */
-  async runMenuAction(processName: string | null, action: string, value: string) { const __out = await rexWebInvokeAsync("Menu", "runMenuAction", processName, action, value); return undefined; },
+  /**
+   * Drives an application's menu bar: `process_name`, else the app `focused_app_id` identifies, else
+   * the frontmost app.
+   */
+  async runMenuAction(processName: string | null, focusedAppId: string | null, action: string, value: string) { const __out = await rexWebInvokeAsync("Menu", "runMenuAction", processName, focusedAppId, action, value); return undefined; },
 };

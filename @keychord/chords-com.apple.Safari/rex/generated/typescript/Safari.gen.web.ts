@@ -11,6 +11,6 @@ export const Safari: SafariModule & { name: string } = {
   async openDeveloperSettings() { const __out = await rexWebInvokeAsync("Safari", "openDeveloperSettings"); return undefined; },
   /** Moves the selected tab one place `direction` (`LEFT` or `RIGHT`). */
   async moveTab(direction: string) { const __out = await rexWebInvokeAsync("Safari", "moveTab", direction); return undefined; },
-  /** Moves the selected tab group one place `direction` (`LEFT` or `RIGHT`). */
+  /** Selects the tab group next to the current one in `direction` (`LEFT` or `RIGHT`). */
   async moveTabGroup(direction: string) { const __out = await rexWebInvokeAsync("Safari", "moveTabGroup", direction); return undefined; },
 };

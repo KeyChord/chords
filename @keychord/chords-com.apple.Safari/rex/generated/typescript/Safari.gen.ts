@@ -11,7 +11,7 @@ export type SafariModule = {
   openDeveloperSettings(): Promise<void>;
   /** Moves the selected tab one place `direction` (`LEFT` or `RIGHT`). */
   moveTab(direction: string): Promise<void>;
-  /** Moves the selected tab group one place `direction` (`LEFT` or `RIGHT`). */
+  /** Selects the tab group next to the current one in `direction` (`LEFT` or `RIGHT`). */
   moveTabGroup(direction: string): Promise<void>;
 };
 

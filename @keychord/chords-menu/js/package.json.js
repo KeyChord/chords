@@ -1,6 +1,6 @@
 // package.json
 var name = "@keychord/chords-menu";
-var displayName = "Menu Chords";
+var displayName = "Menu";
 var version = "0.0.7";
 var description = "System shortcuts for Linux and Windows, plus application menus and the menu bar on macOS.";
 var categories = ["macOS"];

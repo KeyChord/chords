@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-// ../../node_modules/.pnpm/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/manifest.js
+// ../../node_modules/.bun/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/manifest.js
 function readManifest(document) {
 	const manifest = document;
 	if (!manifest || typeof manifest.generated !== "string" || typeof manifest.package !== "string" || !Array.isArray(manifest.modules) || !Array.isArray(manifest.types)) throw new Error("Expected a Rex manifest from rex-codegen (generated/rex.json)");
@@ -37,7 +37,7 @@ function moduleContract(module) {
 		fingerprints
 	};
 }
-// ../../node_modules/.pnpm/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/index.js
+// ../../node_modules/.bun/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/index.js
 function toPath(location) {
 	return location instanceof URL || location.startsWith("file:") ? fileURLToPath(location) : location;
 }
@@ -206,7 +206,7 @@ function openNodeHalf(path) {
 	return native;
 }
 // \0keychord-native:menu
-const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/menu/menu-a4c6c8af6e67.node", import.meta.url).href };
+const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/menu/menu-ef21a1d21890.node", import.meta.url).href };
 const nativeTarget = process.platform + "-" + process.arch;
 const nativeFile = nativeFiles[nativeTarget];
 if (!nativeFile) throw new Error("[chord-native] menu has no add-on for " + nativeTarget);
@@ -236,7 +236,7 @@ function loadLibrary() {
 			[
 				"runMenuAction",
 				"0",
-				"0672aa2bbdacc9e8"
+				"d62ba75d2e40a98a"
 			]
 		]
 	} } });
@@ -259,38 +259,38 @@ function loadMenu() {
 function isMenuPath(value) {
 	return Array.isArray(value) && value.length > 0 && value.every((component) => typeof component === "string" && component.trim());
 }
-async function runMenuAction(processName, action, value) {
+async function runMenuAction(processName, action, value, focusedAppId) {
 	if (action === "BY_FIRST_PATH") {
 		if (!Array.isArray(value) || !value.length || !value.every(isMenuPath)) throw new TypeError("\"BY_FIRST_PATH\" expects one or more exact menu paths");
-		return loadMenu().runMenuAction(processName, action, JSON.stringify(value));
+		return loadMenu().runMenuAction(processName, focusedAppId, action, JSON.stringify(value));
 	}
 	if (action === "BY_PATH" || action === "BY_POPUP" || action === "BY_KEY" || action === "BY_PATH_WITH_AUDIO_INPUT" || action === "SELECT_ROW" || action === "REQUIRE_CONTROL_ABSENT") {
 		if (!isMenuPath(value)) throw new TypeError(`"${action}" expects at least one non-empty string component`);
 		if (action === "BY_POPUP" && (value.length < 2 || value.length === 3)) throw new TypeError("\"BY_POPUP\" expects a button selector and item title, with an optional menu path");
 		if (action === "SELECT_ROW" && value.length !== 2) throw new TypeError("\"SELECT_ROW\" expects a table or outline name and a row label");
 		if (action === "REQUIRE_CONTROL_ABSENT" && value.length !== 2) throw new TypeError("\"REQUIRE_CONTROL_ABSENT\" expects a control identifier and an error message");
-		return loadMenu().runMenuAction(processName, action, JSON.stringify(value));
+		return loadMenu().runMenuAction(processName, focusedAppId, action, JSON.stringify(value));
 	}
 	if (action === "SEARCH" && (typeof value !== "string" || !value.trim())) throw new TypeError("\"search\" expects non-empty text");
 	if (action === "FOCUS" && (typeof value !== "string" || !value.trim())) throw new TypeError("\"FOCUS\" expects an accessibility subrole");
 	if (action === "CLICK_RADIO_BUTTON") {
 		const target = typeof value === "string" ? [value] : value;
 		if (!isMenuPath(target) || target.length > 2) throw new TypeError("\"CLICK_RADIO_BUTTON\" expects a label and an optional popup selector");
-		return loadMenu().runMenuAction(processName, action, JSON.stringify(target));
+		return loadMenu().runMenuAction(processName, focusedAppId, action, JSON.stringify(target));
 	}
 	if (action === "CLICK_TOOLBAR_BUTTON" && (typeof value !== "string" || !value.trim())) throw new TypeError(`"${action}" expects an exact accessibility label`);
 	if (action === "FOLDER_ACTIONS" && (typeof value !== "string" || !value.trim())) throw new TypeError("\"FOLDER_ACTIONS\" expects a folder path");
-	return loadMenu().runMenuAction(processName, action, String(value));
+	return loadMenu().runMenuAction(processName, focusedAppId, action, String(value));
 }
 /**
 * Builds the `@input:menu` handler. `processName` optionally names an app to activate first.
-* Otherwise Chord's captured focused-app bundle identifier is used, avoiding a race with Chord's
+* Otherwise Chord's captured focused-app ID is used, avoiding a race with Chord's
 * panel temporarily becoming frontmost. Direct callers without an invocation context retain the
 * frontmost-app fallback.
 */
 function buildMenuHandler(processName) {
 	return function menu(action, value = 0) {
-		return runMenuAction(processName ?? this?.focusedAppId, action, value);
+		return runMenuAction(processName, action, value, this?.focusedAppId);
 	};
 }
 export { buildMenuHandler as default, runMenuAction };

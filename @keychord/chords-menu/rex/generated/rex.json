@@ -92,7 +92,7 @@
         },
         {
           "async": true,
-          "fingerprint": "0672aa2bbdacc9e8",
+          "fingerprint": "d62ba75d2e40a98a",
           "javascriptName": "runMenuAction",
           "js": false,
           "kind": "function",
@@ -100,6 +100,10 @@
           "parameters": [
             {
               "name": "processName",
+              "swiftType": "String?"
+            },
+            {
+              "name": "focusedAppId",
               "swiftType": "String?"
             },
             {
@@ -116,7 +120,7 @@
           ],
           "rs": false,
           "swiftReturnType": "Void",
-          "text": "async (string?,string,string)->()"
+          "text": "async (string?,string?,string,string)->()"
         }
       ],
       "name": "Menu",

@@ -1,6 +1,6 @@
 // package.json
 var name = "@keychord/chords-com.apple.Safari";
-var displayName = "Safari Chords";
+var displayName = "Safari";
 var version = "0.0.2";
 var description = "Chords for Safari (com.apple.Safari).";
 var categories = ["macOS"];

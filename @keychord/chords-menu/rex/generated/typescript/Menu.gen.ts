@@ -17,8 +17,11 @@ export type MenuModule = {
   runMenuBarAction(focusedAppId: string | null, scope: string, index: string, steps: string, clickType: string): Promise<void>;
   /** Acts on a menu bar extra or system item. */
   runTrayAction(kind: string, value: string, action: string): Promise<void>;
-  /** Drives an application's menu bar (`process_name` is `None` for the frontmost app). */
-  runMenuAction(processName: string | null, action: string, value: string): Promise<void>;
+  /**
+   * Drives an application's menu bar: `process_name`, else the app `focused_app_id` identifies, else
+   * the frontmost app.
+   */
+  runMenuAction(processName: string | null, focusedAppId: string | null, action: string, value: string): Promise<void>;
 };
 
 /** JavaScript's name for `Menu`: `requireNativeModule<MenuModule>(Menu.name)`. */

@@ -22,6 +22,6 @@ nonisolated public protocol SafariSpec: RexModuleSpec {
   @MainActor func openDeveloperSettings() async throws
   /// Moves the selected tab one place `direction` (`LEFT` or `RIGHT`).
   @MainActor func moveTab(direction: String) async throws
-  /// Moves the selected tab group one place `direction` (`LEFT` or `RIGHT`).
+  /// Selects the tab group next to the current one in `direction` (`LEFT` or `RIGHT`).
   @MainActor func moveTabGroup(direction: String) async throws
 }

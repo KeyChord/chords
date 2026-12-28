@@ -13,7 +13,7 @@ export interface MenuModule extends RexModule<MenuEvents> {
   pressMediaKey(action: string, options?: RexCallOptions): Promise<void>;
   runMenuBarAction(focusedAppId: string | null | undefined, scope: string, index: string, steps: string, clickType: string, options?: RexCallOptions): Promise<void>;
   runTrayAction(kind: string, value: string, action: string, options?: RexCallOptions): Promise<void>;
-  runMenuAction(processName: string | null | undefined, action: string, value: string, options?: RexCallOptions): Promise<void>;
+  runMenuAction(processName: string | null | undefined, focusedAppId: string | null | undefined, action: string, value: string, options?: RexCallOptions): Promise<void>;
 }
 
 let library: RexLibrary | undefined;
@@ -28,7 +28,7 @@ export function loadLibrary(): RexLibrary {
           ["pressMediaKey","0","b20cd98645fa6429"],
           ["runMenuBarAction","0","5064e695773c8d0a"],
           ["runTrayAction","0","a7d01f157dfdfa1f"],
-          ["runMenuAction","0","0672aa2bbdacc9e8"],
+          ["runMenuAction","0","d62ba75d2e40a98a"],
         ],
       },
     },
