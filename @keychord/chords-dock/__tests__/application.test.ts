@@ -34,8 +34,6 @@ test.each([
     ...binding["@input:application"]!,
   );
   expect(cycleApplication).toHaveBeenCalledWith("dev.fixture", direction);
-  expect(definition.chords["<>["]).toBeUndefined();
-  expect(definition.chords["<>]"]).toBeUndefined();
 });
 
 test("invalid directions never call native code and failed switches leave the queue usable", async () => {

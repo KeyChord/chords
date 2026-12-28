@@ -3,9 +3,6 @@ name = 'macOS Dock'
 [meta]
 chord = '>=0.3.0'
 
-[on.menu]
-file = '@keychord/chords-menu/js/menu.js'
-
 [on.dock]
 file = 'dock.js'
 

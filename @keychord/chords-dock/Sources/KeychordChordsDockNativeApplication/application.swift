@@ -19,7 +19,7 @@ public final class ApplicationModule: ApplicationSpec {
     }
 }
 
-private struct ApplicationError: Error, CustomStringConvertible {
+struct ApplicationError: Error, CustomStringConvertible {
     let description: String
     init(_ description: String) { self.description = description }
 }

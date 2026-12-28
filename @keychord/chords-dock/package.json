@@ -15,7 +15,6 @@
     "@improvelabs/rex": "catalog:"
   },
   "devDependencies": {
-    "@keychord/chords-menu": "workspace:*",
     "@keychord/chordtest": "workspace:*",
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
