@@ -10,7 +10,9 @@ tasks:
     command: "vp pack"
     inputs:
       - "Sources/**/*"
+      - "rex/**/*"
       - "Package.swift"
+      - "Package.resolved"
       - "package.json"
       - "vite.config.ts"
     outputs:

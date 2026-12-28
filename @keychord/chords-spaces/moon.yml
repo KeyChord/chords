@@ -8,6 +8,7 @@ tasks:
     command: "vp pack"
     inputs:
       - "Sources/**/*"
+      - "rex/**/*"
       - "Package.swift"
       - "package.json"
       - "vite.config.ts"
