@@ -163,9 +163,23 @@ sudo killall tccd
         ...(process.env.CHORD_TESTING_DEBUG ? { logLevel: "debug" } : {}),
       }),
     );
-    // An existing install without a saved default set is treated as having been offered the
-    // current defaults. The VM should load only its test packages and the built-in Chord UI.
-    await Bun.write(join(appData, "repos.json"), "{}");
+    // The VM should load only its test packages and the built-in Chord UI. Chord installs every
+    // default package while no repository is saved. With one saved and no record of the defaults
+    // it was offered, it treats the install as having had them all. This repository has no
+    // checkout, so Chord skips it when loading and updating packages.
+    await Bun.write(
+      join(appData, "repos.json"),
+      JSON.stringify({
+        "KeyChord/chords-chord": {
+          owner: "KeyChord",
+          name: "chords-chord",
+          slug: "KeyChord/chords-chord",
+          url: "https://github.com/KeyChord/chords-chord",
+          localAbspath: join(scratch, "no-checkout"),
+          headShortSha: null,
+        },
+      }),
+    );
     await rm(join(appData, "builtin-packages.json"), { force: true });
     const startChord = async () => {
       const start = (await Bun.file(log).exists()) ? Bun.file(log).size : 0;
