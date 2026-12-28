@@ -12,7 +12,20 @@ file = '@keychord/chords-menu/js/menu.js'
 
 '?g' = { name = 'Goto' }
 'g,' = { name = 'Goto: Settings', '@input:menu' = ['BY_PATH', ['Messages', 'Settings…']] }
-'ga' = { name = 'Goto: All Messages', '@input:menu' = ['BY_PATH', ['View', 'Messages']] }
+# macOS 15 and earlier title this item "All Messages".
+'ga' = { name = 'Goto: All Messages', '@input:menu' = [
+  'BY_FIRST_PATH',
+  [
+    [
+      'View',
+      'Messages',
+    ],
+    [
+      'View',
+      'All Messages',
+    ],
+  ],
+] }
 'gk' = { name = 'Goto: Known Senders', '@input:menu' = ['BY_PATH', ['View', 'Known Senders']] }
 'gu' = { name = 'Goto: Unknown Senders', '@input:menu' = ['BY_PATH', ['View', 'Unknown Senders']] }
 'gn' = { name = 'Goto: Unread Messages', '@input:menu' = [
