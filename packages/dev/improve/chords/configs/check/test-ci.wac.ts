@@ -24,11 +24,11 @@ echo "$passed tests passed"
 
 const EVERY_PACKAGE = `"$(for file in @keychord/*/package.json; do jq -r 'select(.scripts.test) | .name' "$file"; done)"`;
 
-// What Linux skips and a runner can do. The bridge test of chords-livesplit is not among them: it
-// compares with a library that a newer Xcode built than the runner has.
+// What Linux skips and a runner can do.
 const MACOS_TESTS = `"@keychord/chords-menu/__tests__/tray-native.test.ts
 @keychord/chords-monitors/__tests__/monitor.test.ts
-@keychord/chords-com.apple.ScreenContinuity/__tests__/screen-continuity-geometry.test.ts"`;
+@keychord/chords-com.apple.ScreenContinuity/__tests__/screen-continuity-geometry.test.ts
+@keychord/chords-livesplit/__tests__/native.test.ts"`;
 
 const TESTS_MENU_ADDON = "inputs.tests == '' || contains(inputs.tests, '@keychord/chords-menu')";
 
@@ -96,36 +96,20 @@ export const testCiWorkflow = new Workflow("test-ci", {
     macos: {
       if: "contains(fromJSON(inputs.suites), 'macos')",
       // Free for public repositories only; the command refuses to start it for a private one.
-      "runs-on": "macos-15",
+      "runs-on": "xcode-27",
       "timeout-minutes": 30,
-      // The runner's newest. Its default is Xcode 16.4.
-      env: { DEVELOPER_DIR: "/Applications/Xcode_26.3.app/Contents/Developer" },
+      // Rex 0.5.3, which the add-ons are built with, does not compile with the Swift 6.2 of macos-15.
+      env: { DEVELOPER_DIR: "/Applications/Xcode_27.3.app/Contents/Developer" },
       steps: [
         ...setup,
-        {
-          // Rex 0.5.3, which the add-on is built with, does not compile with the Swift 6.2 of Xcode 26.3.
-          name: "Install Swift 6.4.4",
-          if: TESTS_MENU_ADDON,
-          run: `release=swift-6.4.4-RELEASE
-pkg="$RUNNER_TEMP/swift.pkg"
-curl -fsSL --retry 3 -o "$pkg" "https://download.swift.org/swift-6.4.4-release/xcode/$release/$release-osx.pkg"
-pkgutil --check-signature "$pkg" | grep -F "Swift Open Source (V9AUD2URP3)"
-installer -pkg "$pkg" -target CurrentUserHomeDirectory
-rm "$pkg"
-plist="$HOME/Library/Developer/Toolchains/$release.xctoolchain/Info.plist"
-TOOLCHAINS="$(plutil -extract CFBundleIdentifier raw "$plist")"
-export TOOLCHAINS
-swift --version 2>&1 | grep -F "Swift version 6.4.4"
-echo "TOOLCHAINS=$TOOLCHAINS" >> "$GITHUB_ENV"
-`,
-        },
         {
           // The test builds it too, but allows five minutes, which a cold build may not meet.
           name: "Build the menu add-on",
           if: TESTS_MENU_ADDON,
           "working-directory": "@keychord/chords-menu",
           // buildNative keeps the compiler's errors to itself, so a failed build runs once more to show them.
-          run: `bun -e 'import { buildNative } from "@keychord/config"; await buildNative(process.cwd(), { optimize: false, targetDir: "node_modules/.cache/chord/native/test-addon" });' && exit
+          run: `swift --version
+bun -e 'import { buildNative } from "@keychord/config"; await buildNative(process.cwd(), { optimize: false, targetDir: "node_modules/.cache/chord/native/test-addon" });' && exit
 macros="$(realpath node_modules/@improvelabs/rex)/apple/bin/RexMacros"
 swift build --configuration debug --triple arm64-apple-macosx \\
   --scratch-path "$PWD/node_modules/.cache/chord/native/aarch64-apple-darwin" \\

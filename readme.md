@@ -189,10 +189,9 @@ bun packages/dev/improve/chords/configs/check/_test-ci.ts --dry-run --suite tool
 
 - `packages`: `bun test --isolate` in every `@keychord/*` package, or in the named ones, on Linux. Tests that need macOS
   are skipped.
-- `macos`: on macOS (`macos-15`), the tests that Linux skips and that need no installed app, permission or person: the
-  Swift tray add-on of `chords-menu`, and the Swift layout code of `chords-monitors` and
-  `chords-com.apple.ScreenContinuity`. It also takes the names of packages or files. For the add-on it installs
-  Swift 6.4.4 on the runner, because Rex 0.5.3 does not compile with the Swift 6.2 of the runner's newest Xcode.
+- `macos`: on macOS (`xcode-27`, Xcode 27.3), the tests that Linux skips and that need no installed app, permission or person: the
+  Swift tray add-on of `chords-menu`, the Swift layout code of `chords-monitors` and `chords-com.apple.ScreenContinuity`,
+  and the bridge library of `chords-livesplit`. It also takes the names of packages or files.
 - `tooling`: the Vitest tests of the workspace's own commands, under `packages/dev`, on Linux.
 
 It sends the tracked files as they are on disk, unpushed commits and uncommitted changes included, as one commit on a
@@ -210,8 +209,7 @@ a reminder, not a lock: an agent that has Leon's GitHub login can pass the flag,
 
 It cannot run the tests that drive the desktop: all `*.vm.test.ts` and three in `tray-native.test.ts`. They need the
 Accessibility permission and a Tart virtual machine (`vp run test:macos`), and stay skipped. So do the live AeroSpace
-and Rift tests, which need those apps. The bridge test of `chords-livesplit` compares machine code with a library that
-Xcode 27 built, and the runner's newest Xcode is 26.3, so run that one on a Mac with the same Xcode.
+and Rift tests, which need those apps.
 
 The workflow always runs as it is on `trunk`, so changes to it count only once they are there. A failed run therefore
 shows up as a failed check on the latest commit of `trunk`, though it tested other code.
