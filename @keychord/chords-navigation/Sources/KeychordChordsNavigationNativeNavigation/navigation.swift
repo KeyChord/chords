@@ -108,7 +108,6 @@ private func scope(_ application: Element) throws -> Scope {
 private func usable(_ element: Element, in scope: Scope, allowWindowClose: Bool = false) -> Bool {
     let parents = ancestors(element)
     guard parents.contains(scope.root),
-          element.attribute(Attribute<Bool>("AXHidden")) != true,
           let area = try? frame(element), let bounds = try? frame(scope.root),
           bounds.contains(CGPoint(x: area.midX, y: area.midY)) else { return false }
     for parent in parents {
@@ -209,7 +208,6 @@ private func optionControl(_ application: Element, scope: Scope, index: Int) thr
 
 @MainActor
 private func dismiss(_ scope: Scope, processId: pid_t) throws {
-    guard scope.modal else { throw NavigationError("no dialog to dismiss") }
     if let control = try relationship(kAXCancelButtonAttribute as String, in: scope)
         ?? relationship(kAXCloseButtonAttribute as String, in: scope, allowWindowClose: isDialog(scope.window)) {
         guard control.isActionSupported(kAXPressAction) else { throw NavigationError("dialog dismissal has no accessibility press action") }
