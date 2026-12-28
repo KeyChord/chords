@@ -52,11 +52,11 @@ test.skipIf(!macOSUITestsEnabled)(
           "true",
         ]);
         const files = await mkdtemp(join(tmpdir(), "chordtest-safari-"));
-        const openPage = async (number: number) => {
+        const openPage = async (number: number, body = "<p>Test page</p>") => {
           const file = join(files, `tab-${number}.html`);
           await Bun.write(
             file,
-            `<!doctype html><title>Chordtest Tab ${number}</title><p>Test page</p>`,
+            `<!doctype html><title>Chordtest Tab ${number}</title>${body}`,
           );
           await probe.activate(safari, file);
           await waitFor(async () => {
@@ -177,6 +177,19 @@ test.skipIf(!macOSUITestsEnabled)(
               async () =>
                 (await probe.menu(safari, "Window", "Unpin Tab").catch(() => undefined))
                   ?.enabled === true,
+            );
+          });
+          await check("tl on a tab that renames itself", async () => {
+            await openPage(
+              9,
+              "<script>let n = 0; setInterval(() => (document.title = `Chordtest Tab 9 ${++n}`), 100);</script>",
+            );
+            const last = await selected();
+            await invoke(
+              "tl",
+              async () =>
+                (await selected()) === last - 1 &&
+                (await tabs())[last - 1]?.title?.startsWith("Chordtest Tab 9") === true,
             );
           });
           await check("wqa", () => invoke("wqa", async () => (await count()) === 0));

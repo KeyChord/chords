@@ -47,6 +47,17 @@ private func isSelected(_ item: AXUIElement) -> Bool {
         (attribute(item, kAXSelectedAttribute) as NSNumber?)?.boolValue == true
 }
 
+private func titles(of items: [AXUIElement]) -> [String?] {
+    items.map { attribute($0, kAXTitleAttribute) }
+}
+
+/// Whether `after[index]` can be the tab titled `title` in `before`. A page can rename its tab
+/// mid-drag, and then one tab fewer has the old title; if another tab was selected, none is missing.
+private func isSameTab(_ index: Int, in after: [String?], as title: String?, in before: [String?]) -> Bool {
+    after[index] == title ||
+        after.filter { $0 == title }.count < before.filter { $0 == title }.count
+}
+
 private func descendant(
     of root: AXUIElement, limit: Int, where predicate: (AXUIElement) -> Bool
 ) -> AXUIElement? {
@@ -154,14 +165,15 @@ func moveSafariTab(_ direction: String) async throws {
     }
     let target = current + (direction == "LEFT" ? -1 : 1)
     guard ordered.indices.contains(target) else { return }
-    let tabTitle: String? = attribute(ordered[current], kAXTitleAttribute)
+    let before = titles(of: ordered)
+    let tabTitle = before[current]
     var lastIndex: Int?
     for _ in 0..<3 {
         guard safari.isActive else { throw TabReorderError("Safari lost focus while moving its tab") }
         let items = tabs(in: window)
         guard items.count == ordered.count,
               let index = items.firstIndex(where: isSelected),
-              attribute(items[index], kAXTitleAttribute) == tabTitle else {
+              isSameTab(index, in: titles(of: items), as: tabTitle, in: before) else {
             throw TabReorderError("Safari's selected tab changed during the drag")
         }
         if index == target { return }
@@ -175,7 +187,7 @@ func moveSafariTab(_ direction: String) async throws {
     }
     let updated = tabs(in: window)
     if updated.indices.contains(target), isSelected(updated[target]),
-       attribute(updated[target], kAXTitleAttribute) == tabTitle { return }
+       isSameTab(target, in: titles(of: updated), as: tabTitle, in: before) { return }
     throw TabReorderError("Safari did not move the selected tab one position \(direction.lowercased())")
 }
 
