@@ -1,26 +1,13 @@
-import { expect, test } from "bun:test";
+import { expect } from "bun:test";
+import { flattenAX, hasLabel, until, waitFor, type MacOSProbe } from "@keychord/chordtest";
 import {
-  flattenAX,
-  macOSUITestsEnabled,
-  waitFor,
-  withChordPackage,
-  withMacOSProbe,
-  type ChordApp,
-  type MacOSProbe,
-} from "@keychord/chordtest";
+  expectMenuToggle,
+  expectPanel,
+  testScenarios,
+  type Scenario,
+} from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.AddressBook";
-
-type Scenario = {
-  keys: string[];
-  run: (app: ChordApp, probe: MacOSProbe) => Promise<void>;
-};
-
-async function until(check: () => Promise<boolean>, state: string) {
-  await waitFor(async () => ((await check()) ? true : undefined), 10_000).catch((cause) => {
-    throw new Error("Expected " + state, { cause });
-  });
-}
 
 async function nodes(probe: MacOSProbe) {
   return flattenAX(await probe.windows(bundleId, 8));
@@ -30,7 +17,6 @@ const first = "Pim";
 const second = "Pimx";
 const menu = (probe: MacOSProbe, ...path: string[]) => probe.menu(bundleId, ...path);
 const press = (probe: MacOSProbe, ...path: string[]) => probe.press(bundleId, ...path);
-const cancel = (probe: MacOSProbe) => probe.pressControl(bundleId, "AXButton", "Cancel");
 
 const searchFocused = async (probe: MacOSProbe) =>
   (await probe.focus(bundleId)).subrole === "AXSearchField";
@@ -48,9 +34,7 @@ async function leaveSearch(probe: MacOSProbe) {
         node.size?.every((dimension) => dimension > 0),
     ),
   );
-  const [x, y] = panel.position!;
-  const [width, height] = panel.size!;
-  await probe.clickPoint(x + width / 2, y + height / 2);
+  await probe.clickNode(panel);
   if (await searchFocused(probe)) await probe.key(48);
   await until(async () => !(await searchFocused(probe)), "focus to leave the contact search field");
 }
@@ -63,11 +47,8 @@ async function listsTitle(probe: MacOSProbe) {
 
 async function prepare(probe: MacOSProbe) {
   if (
-    (await nodes(probe)).some(({ title, value }) =>
-      [title, value].some(
-        (text) =>
-          typeof text === "string" && /Welcome to Contacts|What’s New in Contacts/i.test(text),
-      ),
+    (await nodes(probe)).some((node) =>
+      hasLabel(node, /Welcome to Contacts|What’s New in Contacts/i),
     )
   ) {
     await probe.pressControl(bundleId, "AXButton", "Continue");
@@ -150,14 +131,7 @@ const scenarios: Record<string, Scenario> = {
           "the separate contact window to close",
         );
 
-        const save = async () =>
-          (await nodes(probe)).some(
-            (node) => node.role === "AXButton" && /^(Save|Export)$/.test(node.title ?? ""),
-          );
-        await app.runChecked("xc");
-        await until(save, "the vCard save panel");
-        await cancel(probe);
-        await until(async () => !(await save()), "the vCard save panel to close");
+        await expectPanel(app, probe, bundleId, "xc", /^(Save|Export)$/);
 
         await app.runChecked("ex");
         await confirmDelete();
@@ -203,13 +177,7 @@ const scenarios: Record<string, Scenario> = {
           return rows?.length === originalRows.length + 1 && rows.some((row) => row.selected);
         }, "the sidebar to contain the additional list");
 
-        const composer = async () =>
-          (await nodes(probe)).some((node) => node.role === "AXButton" && node.title === "Cancel");
-        expect(await composer()).toBe(false);
-        await app.runChecked("ns");
-        await until(composer, "the smart list composer");
-        await cancel(probe);
-        await until(async () => !(await composer()), "the smart list composer to close");
+        await expectPanel(app, probe, bundleId, "ns");
       } finally {
         await probe.key(53);
         const current = await listsTitle(probe);
@@ -220,16 +188,7 @@ const scenarios: Record<string, Scenario> = {
   "toggles lists and focuses contact search": {
     keys: ["vl", "jc"],
     async run(app, probe) {
-      const title = () => listsTitle(probe);
-      const original = await waitFor(title);
-      const changed = original === "Show Lists" ? "Hide Lists" : "Show Lists";
-      await app.runChecked("vl");
-      try {
-        await until(async () => (await title()) === changed, changed);
-      } finally {
-        if ((await title()) === changed) await app.runChecked("vl");
-      }
-      await until(async () => (await title()) === original, original);
+      await expectMenuToggle(app, probe, bundleId, "vl", "View", /^(Show|Hide) Lists$/);
 
       await leaveSearch(probe);
       expect(await searchFocused(probe)).toBe(false);
@@ -245,66 +204,13 @@ const scenarios: Record<string, Scenario> = {
     keys: Object.keys(files),
     async run(app, probe) {
       for (const [key, button] of Object.entries(files)) {
-        const panel = async () =>
-          (await nodes(probe)).some(
-            (node) => node.role === "AXButton" && button.test(node.title ?? ""),
-          );
         const path = key === "fi" ? ["File", "Import…"] : ["File", "Export", "Contacts Archive…"];
         await leaveSearch(probe);
         await until(async () => (await menu(probe, ...path)).enabled === true, path.join(" > "));
-        expect(await panel()).toBe(false);
-        await app.runChecked(key);
-        try {
-          await until(panel, "the file panel for " + key);
-        } finally {
-          if (await panel()) await cancel(probe);
-        }
-        await until(async () => !(await panel()), "the file panel to close");
+        await expectPanel(app, probe, bundleId, key, button);
       }
     },
   },
 };
 
-test("every Contacts binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/AddressBook/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(
-    Object.values(scenarios)
-      .flatMap(({ keys }) => keys)
-      .sort(),
-  );
-});
-
-for (const [name, { run }] of Object.entries(scenarios)) {
-  test.skipIf(!macOSUITestsEnabled)(
-    "Contacts " + name,
-    async () => {
-      console.log(
-        "guest macOS",
-        Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-      );
-      await withChordPackage(import.meta.url, (app) =>
-        withMacOSProbe(async (probe) => {
-          await probe.activate(bundleId);
-          await until(async () => (await probe.windows(bundleId)).length > 0, "the main window");
-          try {
-            await prepare(probe);
-            await run(app, probe);
-          } catch (cause) {
-            console.error(
-              "Contacts windows",
-              JSON.stringify(await probe.windows(bundleId, 5).catch(() => [])).slice(0, 6_000),
-            );
-            throw cause;
-          }
-        }),
-      );
-    },
-    180_000,
-  );
-}
+testScenarios(import.meta.url, bundleId, prepare, scenarios);
