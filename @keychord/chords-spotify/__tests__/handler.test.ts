@@ -251,6 +251,29 @@ test("several Spotify pages route only to the focused one", async () => {
   expect(sockets.every((socket) => socket.close.mock.calls.length === 1)).toBe(true);
 });
 
+test("an unresponsive Spotify page does not hold up the focused one", async () => {
+  useFakeTimers();
+  fetchMock.mockResolvedValue({
+    ok: true,
+    json: async () => [target(undefined, "ws://stuck"), target(undefined, "ws://focused")],
+  });
+  replies = (expression, endpoint) =>
+    endpoint === "ws://stuck"
+      ? undefined
+      : {
+          id: 1,
+          result: {
+            result: { value: expression === "document.hasFocus()" ? true : '{"ok":true}' },
+          },
+        };
+  expect(await buildHandler()("CREDITS", "5")).toBe(true);
+  expect(sockets.map((socket) => socket.url)).toEqual([
+    "ws://stuck",
+    "ws://focused",
+    "ws://focused",
+  ]);
+});
+
 test("multiple unfocused pages do not receive an action", async () => {
   fetchMock.mockResolvedValue({
     ok: true,

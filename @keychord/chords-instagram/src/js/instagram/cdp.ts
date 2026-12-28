@@ -80,6 +80,20 @@ function evaluate(target: Target, expression: string): Promise<unknown> {
   });
 }
 
+// The first focused page wins, so a closed or unresponsive page cannot hold up the chord.
+async function findFocusedTarget(targets: Target[]): Promise<Target | undefined> {
+  try {
+    return await Promise.any(
+      targets.map(async (target) => {
+        if (await evaluate(target, "document.hasFocus()")) return target;
+        throw new Error("This Instagram page is not focused.");
+      }),
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 export async function runInstagramJavaScript(source: string, port: number): Promise<unknown> {
   let targets: Target[];
   try {
@@ -95,15 +109,7 @@ export async function runInstagramJavaScript(source: string, port: number): Prom
   }
   if (!targets.length) throw new Error("Open the Instagram app before using Instagram chords.");
 
-  let target = targets.length === 1 ? targets[0] : undefined;
-  if (!target) {
-    for (const candidate of targets) {
-      if (await evaluate(candidate, "document.hasFocus()")) {
-        target = candidate;
-        break;
-      }
-    }
-  }
+  const target = targets.length === 1 ? targets[0] : await findFocusedTarget(targets);
   if (!target) throw new Error("Focus the Instagram app before using Instagram chords.");
   return evaluate(target, source);
 }

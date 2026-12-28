@@ -203,6 +203,29 @@ test("multiple Instagram pages route only to the focused page", async () => {
   expect(sockets.every((socket) => socket.close.mock.calls.length === 1)).toBe(true);
 });
 
+test("an unresponsive Instagram page does not hold up the focused one", async () => {
+  useFakeTimers();
+  fetchMock.mockResolvedValue({
+    ok: true,
+    json: async () => [target(undefined, "ws://stuck"), target(undefined, "ws://focused")],
+  });
+  reply = (expression, endpoint) =>
+    endpoint === "ws://stuck"
+      ? undefined
+      : {
+          id: 1,
+          result: {
+            result: { value: expression === "document.hasFocus()" ? true : '{"ok":true}' },
+          },
+        };
+  expect(await buildHandler()("NOTE")).toBe(true);
+  expect(sockets.map((socket) => socket.url)).toEqual([
+    "ws://stuck",
+    "ws://focused",
+    "ws://focused",
+  ]);
+});
+
 test("multiple unfocused Instagram pages are left untouched", async () => {
   fetchMock.mockResolvedValue({
     ok: true,
