@@ -84,7 +84,12 @@ jobs:
         working-directory: '@keychord/chords-menu'
         run: |
           swift --version
-          bun -e 'import { buildNative } from "@keychord/config"; await buildNative(process.cwd(), { optimize: false, targetDir: "node_modules/.cache/chord/native/test-addon" });'
+          bun -e 'import { buildNative } from "@keychord/config"; await buildNative(process.cwd(), { optimize: false, targetDir: "node_modules/.cache/chord/native/test-addon" });' && exit
+          macros="$(realpath node_modules/@improvelabs/rex)/apple/bin/RexMacros"
+          swift build --configuration debug --triple arm64-apple-macosx \
+            --scratch-path "$PWD/node_modules/.cache/chord/native/aarch64-apple-darwin" \
+            -Xswiftc -load-plugin-executable -Xswiftc "$macros#RexMacros" --product KeychordChordsMenuNativeMenu || true
+          exit 1
       - name: Test
         run: |
           status=0
@@ -101,6 +106,7 @@ jobs:
             (cd "$package" && bun test --isolate ${file:+"./$file"} < /dev/null) 2>&1 | tee -a "$LOG" || status=1
           done <<< "$TESTS"
           exit "$status"
+        if: '!cancelled()'
       - name: Check that a test ran
         run: |
           passed="$(sed -nE 's/^ *([0-9]+) pass$/\1/p; s/^ *Tests .*[^0-9]([0-9]+) passed.*/\1/p' "$LOG" | awk '{ n += $1 } END { print n + 0 }')"

@@ -105,11 +105,18 @@ export const testCiWorkflow = new Workflow("test-ci", {
           name: "Build the menu add-on",
           if: "inputs.tests == '' || contains(inputs.tests, '@keychord/chords-menu')",
           "working-directory": "@keychord/chords-menu",
+          // buildNative keeps the compiler's errors to itself, so a failed build runs once more to show them.
           run: `swift --version
-bun -e 'import { buildNative } from "@keychord/config"; await buildNative(process.cwd(), { optimize: false, targetDir: "node_modules/.cache/chord/native/test-addon" });'
+bun -e 'import { buildNative } from "@keychord/config"; await buildNative(process.cwd(), { optimize: false, targetDir: "node_modules/.cache/chord/native/test-addon" });' && exit
+macros="$(realpath node_modules/@improvelabs/rex)/apple/bin/RexMacros"
+swift build --configuration debug --triple arm64-apple-macosx \\
+  --scratch-path "$PWD/node_modules/.cache/chord/native/aarch64-apple-darwin" \\
+  -Xswiftc -load-plugin-executable -Xswiftc "$macros#RexMacros" --product KeychordChordsMenuNativeMenu || true
+exit 1
 `,
         },
-        testPackages(MACOS_TESTS),
+        // The other packages do not need the add-on.
+        { ...testPackages(MACOS_TESTS), if: "!cancelled()" },
         count,
       ],
     },
