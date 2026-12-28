@@ -51,6 +51,7 @@ describe("isolated macOS testing", () => {
     expect(script).toContain("@keychord/chordtest/__tests__");
     expect(script).toContain("@keychord/chords-menu/__tests__");
     expect(script).toContain("CHORD_NATIVE_TEST_HOST");
+    expect(script).toContain("CHORD_SKIP_NATIVE=1 vp exec");
   });
 
   test.skipIf(process.platform === "win32")(

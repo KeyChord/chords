@@ -289,7 +289,7 @@ export class MacOSVM {
     const sessionTests = selected.filter((path) => path.endsWith(".session.vm.test.ts"));
     const normalTests = selected.filter((path) => !sessionTests.includes(path));
     const scripts = [
-      ...(normalTests.length ? [guestTestScript(sessionTests.length ? normalTests : paths)] : []),
+      ...(normalTests.length ? [guestTestScript(normalTests)] : []),
       ...sessionTests.map((path) =>
         guestTestScript([path], `${basename(path, ".vm.test.ts")}.log`),
       ),
