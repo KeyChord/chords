@@ -2,7 +2,7 @@
   "name": "@keychord/chords-web",
   "displayName": "Web",
   "version": "0.0.1",
-  "description": "Global chords for the active tab in Chrome, Brave, Edge or Arc, such as scrolling.",
+  "description": "Global chords that scroll the active tab in Chrome, Brave or Edge on Linux and Windows.",
   "categories": [
     "Browsers"
   ],
@@ -13,11 +13,6 @@
   "type": "module",
   "scripts": {
     "test": "bun test --isolate"
-  },
-  "dependencies": {
-    "@improvelabs/rex": "catalog:",
-    "jquery-as-string": "^0.4.0",
-    "outdent": "^0.8.0"
   },
   "devDependencies": {
     "@keychord/chordtest": "workspace:*",
