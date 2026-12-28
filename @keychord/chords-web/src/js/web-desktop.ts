@@ -1,14 +1,8 @@
+import { evaluateInPage } from "@chord/dev.improve.chords.devtools/evaluate";
+
 type Direction = "NORTH" | "SOUTH" | "EAST" | "WEST";
 type Context = { focusedAppId: string | null };
 type DebugTarget = { type?: unknown; webSocketDebuggerUrl?: unknown };
-type Evaluation = {
-  id?: number;
-  error?: { message: string };
-  result?: {
-    result?: { value?: unknown };
-    exceptionDetails?: { text: string; exception?: { description?: string } };
-  };
-};
 
 const BROWSER_IDS = new Set([
   "com.google.chrome",
@@ -39,40 +33,11 @@ const SCROLL_OFFSETS: Record<Direction, readonly [number, number]> = {
 };
 
 function evaluate(endpoint: URL, expression: string): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const socket = new WebSocket(endpoint);
-    function finish(error?: Error, value?: unknown) {
-      clearTimeout(timer);
-      socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
-      socket.close();
-      if (error) reject(error);
-      else resolve(value);
-    }
-    const timer = setTimeout(() => finish(new Error("Browser command timed out.")), 2000);
-    socket.onopen = () => {
-      socket.send(
-        JSON.stringify({
-          id: 1,
-          method: "Runtime.evaluate",
-          params: { expression, returnByValue: true, awaitPromise: true },
-        }),
-      );
-    };
-    socket.onclose = socket.onerror = () =>
-      finish(new Error("Browser debugging connection closed."));
-    socket.onmessage = (event) => {
-      try {
-        const message = JSON.parse(String(event.data)) as Evaluation;
-        if (message.id !== 1) return;
-        const exception = message.result?.exceptionDetails;
-        const failure =
-          message.error?.message ?? exception?.exception?.description ?? exception?.text;
-        if (failure) finish(new Error(failure));
-        else finish(undefined, message.result?.result?.value);
-      } catch (error) {
-        finish(new Error("Invalid browser debugging response.", { cause: error }));
-      }
-    };
+  return evaluateInPage(endpoint, expression, {
+    unresponsive: "Browser command timed out.",
+    unreachable: "Browser debugging connection closed.",
+    closed: "Browser debugging connection closed.",
+    timeout: 2000,
   });
 }
 
