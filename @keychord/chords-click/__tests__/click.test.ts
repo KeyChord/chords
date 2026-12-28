@@ -295,7 +295,7 @@ test("an explicit app overrides the focused-app context and works for direct cal
   expect(getAppWindows).toHaveBeenNthCalledWith(1, "dev.target");
   expect(getAppWindows).toHaveBeenNthCalledWith(2, "dev.target");
 });
-test.each(["13,", "13;", "13.", "13..", "1,3", "13,5", "91/", "13//28"])(
+test.each(["13,", "13;", "13.", "13..", "1,3", "13,5", "91/", "13//28", "20b5.1"])(
   "a malformed sequence rejects before any input: %s",
   async (sequence) => {
     await expect(buildClickHandler("dev.fixture")(sequence)).rejects.toThrow(TypeError);
@@ -306,12 +306,6 @@ test.each(["13,", "13;", "13.", "13..", "1,3", "13,5", "91/", "13//28"])(
 
 test("missing app context rejects before querying windows or sending input", async () => {
   await expect(buildClickHandler()("--")).rejects.toThrow("focused application");
-  expect(getAppWindows).not.toHaveBeenCalled();
-  expect(click).not.toHaveBeenCalled();
-});
-
-test("malformed trailing input rejects before querying windows or sending input", async () => {
-  await expect(buildClickHandler("dev.fixture")("20b5.1")).rejects.toThrow(TypeError);
   expect(getAppWindows).not.toHaveBeenCalled();
   expect(click).not.toHaveBeenCalled();
 });

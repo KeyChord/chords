@@ -41,7 +41,6 @@ export function parseMouseCommand(command: string): {
         throw new TypeError("A move cannot select a mouse button");
       click = "MOVE";
     } else if (marker === "-") {
-      if (click === "MOVE") throw new TypeError("A move cannot start a drag");
       click = click === "MIDDLE" ? "MIDDLE_DRAG" : click === "RIGHT" ? "RIGHT_DRAG" : "DRAG";
     } else {
       if (

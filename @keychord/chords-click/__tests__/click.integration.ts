@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { getAppWindows, getScreenBounds } from "chord";
+import { waitFor } from "@keychord/chordtest/macos";
 import { requireMacOSVM } from "@keychord/chordtest/runtime";
 import buildClickHandler, { clickPoints } from "../js/click.js";
-import { chordPattern } from "@keychord/chordtest/patterns";
+import { resolveChord } from "@keychord/chordtest/patterns";
 
 requireMacOSVM();
 const [appId, output, coverId, coverOutput] = process.argv.slice(2);
@@ -27,12 +28,7 @@ async function state(path = output): Promise<State> {
   return Bun.file(path).json();
 }
 async function until(predicate: () => Promise<boolean>) {
-  const deadline = Date.now() + 5_000;
-  while (Date.now() < deadline) {
-    if (await predicate()) return;
-    await Bun.sleep(20);
-  }
-  throw new Error("Timed out waiting for AppKit fixture state");
+  await waitFor(async () => ((await predicate()) ? true : undefined));
 }
 await until(async () => (await state()).frontmostAppId === coverId);
 // AppKit and WindowServer publish geometry asynchronously after launch and resize.
@@ -53,21 +49,11 @@ console.log("click fixture: validated input and stable background window");
 const toml = Bun.TOML.parse(
   await Bun.file(new URL("../chords/macos.toml", import.meta.url)).text(),
 ) as any;
-const bindings = Object.entries(toml.chords).filter(
-  ([, binding]) => (binding as any)["@input:click"],
-);
 async function invokeChord(input: string) {
-  const matches = bindings.flatMap(([pattern, binding]) => {
-    const capture = chordPattern(pattern, toml.placeholders).exec(input);
-    return capture ? [{ capture, binding: binding as any }] : [];
-  });
-  assert.equal(matches.length, 1);
-  const { capture, binding } = matches[0];
-  const args = binding["@input:click"];
+  const args = resolveChord(toml, "@input:click", input);
   assert.equal(args.length, 2);
-  const sequence = capture[Number(args[0].slice(1))];
-  assert.equal(sequence, input.slice(";c".length));
-  await handler.call(context, sequence, args[1]);
+  assert.equal(args[0], input.slice(";c".length));
+  await handler.call(context, args[0], args[1]);
 }
 await invokeChord(";c20b5-53/07/00r20b65");
 await until(async () => (await state()).events.length === 10);

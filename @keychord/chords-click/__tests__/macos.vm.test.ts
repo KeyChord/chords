@@ -1,11 +1,10 @@
-import { test } from "bun:test";
+import { expect, test } from "bun:test";
 import {
   launchMacOSFixture,
   macOSUITestsEnabled,
   runChordScript,
   testMacOSPackage,
 } from "@keychord/chordtest";
-import { expect } from "bun:test";
 
 test.skipIf(!macOSUITestsEnabled)(
   "@keychord/chords-click: production package loads in the macOS VM",

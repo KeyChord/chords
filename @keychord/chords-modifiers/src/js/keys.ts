@@ -19,7 +19,6 @@ export function modifierShortcut(sequence: string): string {
 
 export default function buildKeysHandler() {
   return function keys(sequence: string): void | Promise<void> {
-    // The native helper validates the entire shortcut sequence before sending any input.
     const shortcut = modifierShortcut(sequence);
     if (shortcut.split("+").includes("fn")) {
       // Imported on first use: the add-on exists only for macOS.
