@@ -24,3 +24,15 @@ test.each(["linux", "macos", "windows"])(
     expect(new Set(actions).size).toBe(5);
   },
 );
+
+test.each(["linux", "macos", "windows"])(
+  "chords send well-formed command ids on %s",
+  async (platform) => {
+    const chords = await readChords(platform);
+    const ids = Object.values(chords)
+      .flat()
+      .flatMap((chord) => chord["@input:command"] ?? []);
+    expect(ids).not.toBeEmpty();
+    expect(ids.filter((id) => !/^[a-z][A-Za-z0-9.]*$/.test(id))).toEqual([]);
+  },
+);

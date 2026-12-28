@@ -300,12 +300,8 @@ file = 'vscode-command.js'
 'ti' = { name = 'Terminal: Input Chat', '@input:command' = [
   'workbench.action.terminal.chat.start',
 ], shortcut = 'cmd+i' }
-'tn' = { name = 'workbench.action.terminal.new', '@input:command' = [
-  'workbench.action.terminal.new", shortcut = "ctrl+shift+`',
-] }
-'tt' = { name = 'Terminal: Toggle', '@input:command' = [
-  'workbench.action.terminal.toggleTerminal`", shortcut = "ctrl+',
-] }
+'tn' = { name = 'workbench.action.terminal.new', '@input:command' = ['workbench.action.terminal.new'] }
+'tt' = { name = 'Terminal: Toggle', '@input:command' = ['workbench.action.terminal.toggleTerminal'] }
 'tl' = { name = 'Terminal: Link Open', '@input:command' = [
   'workbench.action.terminal.openDetectedLink',
 ], shortcut = 'shift+cmd+o' }
@@ -427,9 +423,7 @@ file = 'vscode-command.js'
 'ws' = { name = 'Window: Switch', '@input:command' = [
   'workbench.action.switchWindow',
 ], shortcut = 'ctrl+w' }
-'wt' = { name = 'Window: Terminal', '@input:command' = [
-  'workbench.action.terminal.newInNewWindow`", shortcut = "ctrl+shift+alt+',
-] }
+'wt' = { name = 'Window: Terminal', '@input:command' = ['workbench.action.terminal.newInNewWindow'] }
 
 '?z' = { name = 'Zoom / Zen' }
 'zf' = { name = 'Zoom: Full Screen', '@input:command' = [
@@ -465,7 +459,7 @@ file = 'vscode-command.js'
 'dl' = { name = 'Debug: Last', '@input:command' = [
   'testing.debugLastRun',
 ], shortcut = 'cmd+; cmd+l' }
-'dd' = { name = 'Debug: Debug', '@input:command' = ['Debug'] }
+'dd' = { name = 'Debug: Debug', '@input:command' = ['workbench.action.debug.selectandstart'] }
 'ds' = { name = 'Debug: Start', '@input:command' = [
   'workbench.action.debug.start',
 ], shortcut = 'f5' }
