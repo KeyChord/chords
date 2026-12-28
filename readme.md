@@ -191,7 +191,8 @@ bun packages/dev/improve/chords/configs/check/_test-ci.ts --dry-run --suite tool
   are skipped.
 - `macos`: on macOS (`macos-15`), the tests that Linux skips and that need no installed app, permission or person: the
   Swift tray add-on of `chords-menu`, and the Swift layout code of `chords-monitors` and
-  `chords-com.apple.ScreenContinuity`. It also takes the names of packages or files.
+  `chords-com.apple.ScreenContinuity`. It also takes the names of packages or files. For the add-on it installs
+  Swift 6.4.4 on the runner, because Rex 0.5.3 does not compile with the Swift 6.2 of the runner's newest Xcode.
 - `tooling`: the Vitest tests of the workspace's own commands, under `packages/dev`, on Linux.
 
 It sends the tracked files as they are on disk, unpushed commits and uncommitted changes included, as one commit on a

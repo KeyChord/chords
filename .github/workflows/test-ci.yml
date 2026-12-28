@@ -79,11 +79,24 @@ jobs:
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb
         with:
           cache: true
+      - name: Install Swift 6.4.4
+        if: inputs.tests == '' || contains(inputs.tests, '@keychord/chords-menu')
+        run: |
+          release=swift-6.4.4-RELEASE
+          pkg="$RUNNER_TEMP/swift.pkg"
+          curl -fsSL --retry 3 -o "$pkg" "https://download.swift.org/swift-6.4.4-release/xcode/$release/$release-osx.pkg"
+          pkgutil --check-signature "$pkg" | grep -F "Swift Open Source (V9AUD2URP3)"
+          installer -pkg "$pkg" -target CurrentUserHomeDirectory
+          rm "$pkg"
+          plist="$HOME/Library/Developer/Toolchains/$release.xctoolchain/Info.plist"
+          TOOLCHAINS="$(plutil -extract CFBundleIdentifier raw "$plist")"
+          export TOOLCHAINS
+          swift --version 2>&1 | grep -F "Swift version 6.4.4"
+          echo "TOOLCHAINS=$TOOLCHAINS" >> "$GITHUB_ENV"
       - name: Build the menu add-on
         if: inputs.tests == '' || contains(inputs.tests, '@keychord/chords-menu')
         working-directory: '@keychord/chords-menu'
         run: |
-          swift --version
           bun -e 'import { buildNative } from "@keychord/config"; await buildNative(process.cwd(), { optimize: false, targetDir: "node_modules/.cache/chord/native/test-addon" });' && exit
           macros="$(realpath node_modules/@improvelabs/rex)/apple/bin/RexMacros"
           swift build --configuration debug --triple arm64-apple-macosx \
