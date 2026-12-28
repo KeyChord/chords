@@ -65,8 +65,8 @@ function configuredShortcut(binding: string): string {
     .join(" ");
 }
 
-function configuredWarpHandler(keybindingsPath: string) {
-  return async function command(action: string, defaultShortcut?: string): Promise<boolean> {
+export default function buildWarpHandler(keybindingsPath = configuredKeybindingsPath()) {
+  return async function command(action: string, defaultShortcut?: string): Promise<void> {
     const contents = await Bun.file(keybindingsPath)
       .text()
       .catch((error: unknown) => {
@@ -96,10 +96,5 @@ function configuredWarpHandler(keybindingsPath: string) {
           : configuredShortcut(binding);
     if (!shortcut) throw new Error(`Assign a keyboard shortcut to ${action} in Warp's settings.`);
     await tap(shortcut);
-    return true;
   };
-}
-
-export default function buildWarpHandler(keybindingsPath = configuredKeybindingsPath()) {
-  return configuredWarpHandler(keybindingsPath);
 }

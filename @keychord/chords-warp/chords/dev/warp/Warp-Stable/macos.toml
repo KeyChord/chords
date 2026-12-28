@@ -4,9 +4,7 @@ name = 'Warp'
 url = 'https://docs.warp.dev/getting-started/keyboard-shortcuts'
 
 [on.command]
-type = 'js'
 file = 'warp.js'
-args = []
 
 [chords]
 '?f' = { name = 'Find' }

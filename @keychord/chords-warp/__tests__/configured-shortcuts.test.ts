@@ -26,12 +26,12 @@ test("uses the packaged Warp default when there is no custom keybindings file", 
     chords: { tn: { "@input:command": [string, string] } };
   };
   const command = buildWarpHandler(overrides);
-  expect(await command(...bindings.chords.tn["@input:command"])).toBe(true);
+  await command(...bindings.chords.tn["@input:command"]);
   expect(mocked(tap).mock.calls).toEqual([["ctrl+shift+t"]]);
   expect(await Bun.file(overrides).exists()).toBe(false);
 
   await Bun.write(overrides, "---\n# No overrides\n");
-  expect(await command(...bindings.chords.tn["@input:command"])).toBe(true);
+  await command(...bindings.chords.tn["@input:command"]);
   expect(tap).toHaveBeenCalledTimes(2);
 });
 
