@@ -1,6 +1,6 @@
 // package.json
 var name = "@keychord/chords-modifiers";
-var displayName = "Modifier Chords";
+var displayName = "Modifiers";
 var version = "0.0.2";
 var description = "Global chords that press a keyboard shortcut in whichever app is focused.";
 var categories = ["Input"];

@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-terminal";
-var displayName = "Terminal Chords";
+var displayName = "Terminal";
 var version = "0.0.1";
 var description = "Tab chords for basic terminals: Terminal, iTerm2, Ghostty, WezTerm, Alacritty and Hyper.";
 var categories = ["Terminals"];
@@ -297,5 +297,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

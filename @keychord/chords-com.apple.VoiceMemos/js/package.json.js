@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-com.apple.VoiceMemos";
-var displayName = "Voice Memos Chords";
+var displayName = "Voice Memos";
 var version = "0.0.3";
 var description = "Chords for Voice Memos (com.apple.VoiceMemos).";
 var categories = ["macOS"];
@@ -585,5 +585,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

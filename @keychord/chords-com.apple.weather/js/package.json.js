@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-com.apple.weather";
-var displayName = "Weather Chords";
+var displayName = "Weather";
 var version = "0.0.3";
 var description = "Chords for Weather (com.apple.weather).";
 var categories = ["macOS"];
@@ -566,5 +566,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

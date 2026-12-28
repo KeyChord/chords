@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-com.apple.Home";
-var displayName = "Home Chords";
+var displayName = "Home";
 var version = "0.0.3";
 var description = "Chords for Home (com.apple.Home).";
 var categories = ["macOS"];
@@ -563,5 +563,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

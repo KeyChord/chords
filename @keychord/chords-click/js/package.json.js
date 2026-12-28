@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-click";
-var displayName = "Click Chords";
+var displayName = "Click";
 var version = "0.0.2";
 var description = "Mouse clicks, drags and pointer moves by coordinates, in the focused window or on the screen.";
 var categories = ["Input"];
@@ -117,5 +117,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, description, devDependencies, displayName, exports, name, packageManager, repository, scripts, type, version };

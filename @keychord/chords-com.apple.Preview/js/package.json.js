@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-com.apple.Preview";
-var displayName = "Preview Chords";
+var displayName = "Preview";
 var version = "0.0.3";
 var description = "Chords for Preview (com.apple.Preview).";
 var categories = ["macOS"];
@@ -609,5 +609,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

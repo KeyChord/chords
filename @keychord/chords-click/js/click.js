@@ -1,5 +1,5 @@
 import { click, getAppWindows, getScreenBounds, mouse } from "chord";
-//#region src/js/utils/click-sequence.ts
+// src/js/utils/click-sequence.ts
 /** Parse leading mouse modifiers. A slash inside a pair refines its coordinate. */
 function parseMouseCommand(command) {
 	let click = "LEFT";
@@ -141,8 +141,7 @@ function resolveClickSequence(positions, bounds, clampEdges = true) {
 		...hold ? { hold } : {}
 	}));
 }
-//#endregion
-//#region src/js/click.ts
+// src/js/click.ts
 const CLICK_SEQUENCE_DELAY_MS = 500;
 /** Send resolved screen points to one window, with an optional check before each click. */
 async function clickPoints(bounds, points, validate, pointerClick = false) {
@@ -283,5 +282,4 @@ function buildClickHandler(bundleId) {
 		});
 	};
 }
-//#endregion
 export { clickPoints, buildClickHandler as default };

@@ -150,7 +150,7 @@ function buildAction(ideBinPath) {
     const id = crypto.randomUUID();
     const scriptPath = `${tmp}/jetbrains_action_${id}.groovy`;
     const resultPath = `${tmp}/jetbrains_action_${id}.txt`;
-    const script = import_lib.outdent`
+    const script = (0, import_lib.outdent)`
       import com.intellij.openapi.actionSystem.ActionManager
 
       def actionManager = ActionManager.getInstance()

@@ -1,4 +1,4 @@
-//#region src/js/now-playing.ts
+// src/js/now-playing.ts
 function runInPage(action, seconds) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
@@ -120,5 +120,4 @@ function buildSpotifyBarJavaScript(action, seconds) {
   }
   return `(${runInPage.toString()})(${JSON.stringify(action)}, ${JSON.stringify(target) ?? "undefined"})`;
 }
-//#endregion
 export { buildSpotifyBarJavaScript };

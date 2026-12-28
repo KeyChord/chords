@@ -1,7 +1,7 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-chord";
+var displayName = "Chord";
 var version = "0.0.1";
-var displayName = "Chord Controls";
 var description = "Chord's own controls in the 0 namespace, always loaded by Chord.";
 var categories = ["Chord"];
 var repository = {
@@ -21,8 +21,8 @@ var chords = {
         "macos.toml": {
           name: "Chords",
           chords: {
-            '?"1-9"': { name: "Repeat count" },
             "?0": { name: "Chord" },
+            '?0"1-9"': { name: "Repeat count" },
             "0,": {
               name: "Chord: Settings",
               builtin: { command: "settings" },
@@ -100,8 +100,8 @@ var chords = {
 };
 var package_default = {
   name,
-  version,
   displayName,
+  version,
   description,
   categories,
   repository,
@@ -110,7 +110,6 @@ var package_default = {
   packageManager,
   chords,
 };
-//#endregion
 export {
   categories,
   chords,

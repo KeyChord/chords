@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-aerospace";
-var displayName = "AeroSpace Chords";
+var displayName = "AeroSpace";
 var version = "0.0.1";
 var description = "Global chords that run commands for the AeroSpace tiling window manager.";
 var categories = ["Window Management"];
@@ -718,5 +718,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

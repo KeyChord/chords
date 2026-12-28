@@ -1,6 +1,6 @@
 // package.json
 var name = "@keychord/chords-navigation";
-var displayName = "Navigation Chords";
+var displayName = "Navigation";
 var version = "0.0.1";
 var description = "Go back, continue, dismiss dialogs and press numbered options in whichever app is focused, through Accessibility.";
 var categories = ["Input"];

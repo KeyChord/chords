@@ -1,4 +1,4 @@
-//#region src/js/navigation.ts
+// src/js/navigation.ts
 async function gotoLikedSongs() {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
@@ -61,5 +61,4 @@ async function gotoLikedSongs() {
 function buildSpotifyNavigationJavaScript() {
   return `(${gotoLikedSongs.toString()})()`;
 }
-//#endregion
 export { buildSpotifyNavigationJavaScript };

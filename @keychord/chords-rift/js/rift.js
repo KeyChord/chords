@@ -1,4 +1,4 @@
-//#region src/js/rift.ts
+// src/js/rift.ts
 const FOCUS_MASTER = "FOCUS_MASTER";
 /** Swaps the selected window with its neighbor one place closer to the master area. */
 const MOVE_FORWARD = "MOVE_FORWARD";
@@ -119,5 +119,4 @@ function buildRiftHandler(cli = createRiftCli()) {
 		for (const other of moveSwaps(layout, selected, MOVES[action])) await cli(swapArgs(selected, other));
 	};
 }
-//#endregion
 export { FOCUS_MASTER, MOVE_BACKWARD, MOVE_FORWARD, MOVE_TO_BOTTOM, MOVE_TO_TOP, createRiftCli, buildRiftHandler as default, focusArgs, masterWindow, moveSwaps, stackOrder, swapArgs };

@@ -1,4 +1,4 @@
-//#region src/js/now-playing-view.ts
+// src/js/now-playing-view.ts
 async function runInPage(action) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
@@ -132,5 +132,4 @@ function buildSpotifyNowPlayingJavaScript(action) {
     throw new Error(`Unknown Spotify action: ${action}`);
   return `(${runInPage.toString()})(${JSON.stringify(action)})`;
 }
-//#endregion
 export { buildSpotifyNowPlayingJavaScript };

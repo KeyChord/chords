@@ -1,6 +1,6 @@
 // package.json
 var name = "@keychord/chords-whatsapp";
-var displayName = "WhatsApp Chords";
+var displayName = "WhatsApp";
 var version = "0.0.1";
 var description = "Chords for WhatsApp on macOS, Windows, and Linux X11.";
 var categories = ["Social"];

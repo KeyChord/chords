@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-livesplit";
-var displayName = "LiveSplit Chords";
+var displayName = "LiveSplit";
 var version = "0.0.1";
 var description = "Chords for LiveSplit One on desktop and Chromium.";
 var categories = ["Utilities"];
@@ -65,5 +65,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

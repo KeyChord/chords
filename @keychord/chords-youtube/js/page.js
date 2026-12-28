@@ -1,4 +1,4 @@
-//#region src/js/page.ts
+// src/js/page.ts
 function runInPage(action, seconds) {
   try {
     if (location.hostname !== "youtube.com" && !location.hostname.endsWith(".youtube.com"))
@@ -94,5 +94,4 @@ function buildYouTubeJavaScript(action, seconds) {
   }
   return `(${runInPage.toString()})(${JSON.stringify(action)}, ${JSON.stringify(target) ?? "undefined"})`;
 }
-//#endregion
 export { buildYouTubeJavaScript };

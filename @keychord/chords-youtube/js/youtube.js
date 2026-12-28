@@ -1,4 +1,4 @@
-//#region src/js/page.ts
+// src/js/page.ts
 function runInPage(action, seconds) {
   try {
     if (location.hostname !== "youtube.com" && !location.hostname.endsWith(".youtube.com"))
@@ -94,8 +94,7 @@ function buildYouTubeJavaScript(action, seconds) {
   }
   return `(${runInPage.toString()})(${JSON.stringify(action)}, ${JSON.stringify(target) ?? "undefined"})`;
 }
-//#endregion
-//#region src/js/youtube/cdp.ts
+// src/js/youtube/cdp.ts
 function youtubePageEndpoint(target, port) {
   if (
     target?.type !== "page" ||
@@ -213,8 +212,7 @@ async function runYouTubeJavaScript(source, port, requireFocusedPage) {
   if (result === null) throw new Error("YouTube lost focus before the command ran.");
   return result;
 }
-//#endregion
-//#region src/js/youtube.ts
+// src/js/youtube.ts
 function buildHandler(port = 9222, requireFocusedPage = false) {
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error("The YouTube debugging port must be an integer between 1 and 65535.");
@@ -229,5 +227,4 @@ function buildHandler(port = 9222, requireFocusedPage = false) {
     return true;
   };
 }
-//#endregion
 export { buildHandler as default };

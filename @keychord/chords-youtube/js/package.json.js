@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-youtube";
-var displayName = "YouTube Chords";
+var displayName = "YouTube";
 var version = "0.0.1";
 var description = "Chords for YouTube in a Chromium browser or Brave web app.";
 var categories = ["Media"];
@@ -213,7 +213,6 @@ var package_default = {
   packageManager,
   chords,
 };
-//#endregion
 export {
   categories,
   chords,

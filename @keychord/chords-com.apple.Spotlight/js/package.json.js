@@ -1,6 +1,6 @@
 // package.json
 var name = "@keychord/chords-com.apple.Spotlight";
-var displayName = "Spotlight Chords";
+var displayName = "Spotlight";
 var version = "0.0.2";
 var description = "Chord's built-in launcher: `/<query>` opens Spotlight's top result for the query.";
 var categories = ["macOS"];

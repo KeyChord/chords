@@ -1,6 +1,6 @@
 // package.json
 var name = "@keychord/chords-com.apple.ScreenContinuity";
-var displayName = "iPhone Mirroring Chords";
+var displayName = "iPhone Mirroring";
 var version = "0.0.1";
 var description = "Chords for iPhone Mirroring (com.apple.ScreenContinuity).";
 var categories = ["macOS"];

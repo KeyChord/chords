@@ -1,4 +1,4 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-com.apple";
 var displayName = "macOS App Stubs";
 var version = "0.0.1";
@@ -50,20 +50,10 @@ var chords = {
             chords: {},
           },
         },
-        "macos.toml": {
-          name: "Contacts",
-          chords: {},
-        },
       },
       AirPlayUIAgent: {
         "macos.toml": {
           name: "AirPlayUIAgent",
-          chords: {},
-        },
-      },
-      AppStore: {
-        "macos.toml": {
-          name: "App Store",
           chords: {},
         },
       },
@@ -80,10 +70,6 @@ var chords = {
             chords: {},
           },
         },
-        "macos.toml": {
-          name: "Automator",
-          chords: {},
-        },
       },
       AutomatorInstaller: {
         "macos.toml": {
@@ -94,12 +80,6 @@ var chords = {
       Batteries: {
         "macos.toml": {
           name: "Batteries",
-          chords: {},
-        },
-      },
-      BluetoothFileExchange: {
-        "macos.toml": {
-          name: "Bluetooth File Exchange",
           chords: {},
         },
       },
@@ -139,12 +119,6 @@ var chords = {
           chords: {},
         },
       },
-      Chess: {
-        "macos.toml": {
-          name: "Chess",
-          chords: {},
-        },
-      },
       ClockAngel: {
         "macos.toml": {
           name: "ClockAngel",
@@ -159,12 +133,6 @@ var chords = {
           },
         },
       },
-      ColorSyncUtility: {
-        "macos.toml": {
-          name: "ColorSync Utility",
-          chords: {},
-        },
-      },
       Compressor: {
         "macos.toml": {
           name: "Compressor",
@@ -174,12 +142,6 @@ var chords = {
       CompressorApp: {
         "macos.toml": {
           name: "Compressor: Encode Media",
-          chords: {},
-        },
-      },
-      Console: {
-        "macos.toml": {
-          name: "Console",
           chords: {},
         },
       },
@@ -195,18 +157,6 @@ var chords = {
           chords: {},
         },
       },
-      DVDPlayer: {
-        "macos.toml": {
-          name: "DVD Player",
-          chords: {},
-        },
-      },
-      DeskCam: {
-        "macos.toml": {
-          name: "Desk View",
-          chords: {},
-        },
-      },
       DiagnosticsModeAssistant: {
         "macos.toml": {
           name: "Apple Diagnostics",
@@ -219,24 +169,6 @@ var chords = {
           chords: {},
         },
       },
-      Dictionary: {
-        "macos.toml": {
-          name: "Dictionary",
-          chords: {},
-        },
-      },
-      DigitalColorMeter: {
-        "macos.toml": {
-          name: "Digital Color Meter",
-          chords: {},
-        },
-      },
-      DirectoryUtility: {
-        "macos.toml": {
-          name: "Directory Utility",
-          chords: {},
-        },
-      },
       DiscHelper: {
         "macos.toml": {
           name: "DiscHelper",
@@ -246,12 +178,6 @@ var chords = {
       DiskImageMounter: {
         "macos.toml": {
           name: "DiskImageMounter",
-          chords: {},
-        },
-      },
-      DiskUtility: {
-        "macos.toml": {
-          name: "Disk Utility",
           chords: {},
         },
       },
@@ -282,12 +208,6 @@ var chords = {
       ExpansionSlotUtility: {
         "macos.toml": {
           name: "Expansion Slot Utility",
-          chords: {},
-        },
-      },
-      FaceTime: {
-        "macos.toml": {
-          name: "FaceTime",
           chords: {},
         },
       },
@@ -333,18 +253,6 @@ var chords = {
           chords: {},
         },
       },
-      FolderActionsSetup: {
-        "macos.toml": {
-          name: "Folder Actions Setup",
-          chords: {},
-        },
-      },
-      FontBook: {
-        "macos.toml": {
-          name: "Font Book",
-          chords: {},
-        },
-      },
       GameOverlayUI: {
         "macos.toml": {
           name: "GameOverlayUI",
@@ -354,18 +262,6 @@ var chords = {
       GameTrampoline: {
         "macos.toml": {
           name: "GameTrampoline",
-          chords: {},
-        },
-      },
-      GenerativePlaygroundApp: {
-        "macos.toml": {
-          name: "Image Playground",
-          chords: {},
-        },
-      },
-      Home: {
-        "macos.toml": {
-          name: "Home",
           chords: {},
         },
       },
@@ -384,12 +280,6 @@ var chords = {
       IconComposer: {
         "macos.toml": {
           name: "Icon Composer",
-          chords: {},
-        },
-      },
-      Image_Capture: {
-        "macos.toml": {
-          name: "Image Capture",
           chords: {},
         },
       },
@@ -491,21 +381,9 @@ var chords = {
           chords: {},
         },
       },
-      Magnifier: {
-        "macos.toml": {
-          name: "Magnifier",
-          chords: {},
-        },
-      },
       ManagedClient: {
         "macos.toml": {
           name: "ManagedClient",
-          chords: {},
-        },
-      },
-      Maps: {
-        "macos.toml": {
-          name: "Maps",
           chords: {},
         },
       },
@@ -539,24 +417,6 @@ var chords = {
           chords: {},
         },
       },
-      MigrateAssistant: {
-        "macos.toml": {
-          name: "Migration Assistant",
-          chords: {},
-        },
-      },
-      MobileSMS: {
-        "macos.toml": {
-          name: "Messages",
-          chords: {},
-        },
-      },
-      Music: {
-        "macos.toml": {
-          name: "Music",
-          chords: {},
-        },
-      },
       NetAuthAgent: {
         "macos.toml": {
           name: "NetAuthAgent",
@@ -566,12 +426,6 @@ var chords = {
       NewDeviceOutreachApp: {
         "macos.toml": {
           name: "Coverage Details",
-          chords: {},
-        },
-      },
-      Notes: {
-        "macos.toml": {
-          name: "Notes",
           chords: {},
         },
       },
@@ -643,12 +497,6 @@ var chords = {
           chords: {},
         },
       },
-      Passwords: {
-        "macos.toml": {
-          name: "Passwords",
-          chords: {},
-        },
-      },
       PeopleMessageService: {
         "macos.toml": {
           name: "PeopleMessageService",
@@ -661,18 +509,6 @@ var chords = {
           chords: {},
         },
       },
-      PhotoBooth: {
-        "macos.toml": {
-          name: "Photo Booth",
-          chords: {},
-        },
-      },
-      Photos: {
-        "macos.toml": {
-          name: "Photos",
-          chords: {},
-        },
-      },
       PlaygroundsMac: {
         "macos.toml": {
           name: "Swift Playground",
@@ -682,12 +518,6 @@ var chords = {
       PowerChime: {
         "macos.toml": {
           name: "PowerChime",
-          chords: {},
-        },
-      },
-      Preview: {
-        "macos.toml": {
-          name: "Preview",
           chords: {},
         },
       },
@@ -706,12 +536,6 @@ var chords = {
       ProblemReporter: {
         "macos.toml": {
           name: "Problem Reporter",
-          chords: {},
-        },
-      },
-      QuickTimePlayerX: {
-        "macos.toml": {
-          name: "QuickTime Player",
           chords: {},
         },
       },
@@ -741,21 +565,9 @@ var chords = {
           },
         },
       },
-      ScreenSharing: {
-        "macos.toml": {
-          name: "Screen Sharing",
-          chords: {},
-        },
-      },
       ScreenTimeWidgetApplication: {
         "macos.toml": {
           name: "Screen Time",
-          chords: {},
-        },
-      },
-      ScriptEditor2: {
-        "macos.toml": {
-          name: "Script Editor",
           chords: {},
         },
       },
@@ -815,39 +627,15 @@ var chords = {
           chords: {},
         },
       },
-      Stickies: {
-        "macos.toml": {
-          name: "Stickies",
-          chords: {},
-        },
-      },
       SystemIntents: {
         "macos.toml": {
           name: "SystemIntents",
           chords: {},
         },
       },
-      SystemProfiler: {
-        "macos.toml": {
-          name: "System Information",
-          chords: {},
-        },
-      },
-      TV: {
-        "macos.toml": {
-          name: "TV",
-          chords: {},
-        },
-      },
       TestFlight: {
         "macos.toml": {
           name: "TestFlight",
-          chords: {},
-        },
-      },
-      TextEdit: {
-        "macos.toml": {
-          name: "TextEdit",
           chords: {},
         },
       },
@@ -866,12 +654,6 @@ var chords = {
       ThermalTrap: {
         "macos.toml": {
           name: "ThermalTrap",
-          chords: {},
-        },
-      },
-      "Ticket-Viewer": {
-        "macos.toml": {
-          name: "Ticket Viewer",
           chords: {},
         },
       },
@@ -905,21 +687,9 @@ var chords = {
           chords: {},
         },
       },
-      VoiceMemos: {
-        "macos.toml": {
-          name: "Voice Memos",
-          chords: {},
-        },
-      },
       VoiceOver: {
         "macos.toml": {
           name: "VoiceOver",
-          chords: {},
-        },
-      },
-      VoiceOverUtility: {
-        "macos.toml": {
-          name: "VoiceOver Utility",
           chords: {},
         },
       },
@@ -951,40 +721,10 @@ var chords = {
           },
         },
       },
-      airport: {
-        airportutility: {
-          "macos.toml": {
-            name: "AirPort Utility",
-            chords: {},
-          },
-        },
-      },
-      appleseed: {
-        FeedbackAssistant: {
-          "macos.toml": {
-            name: "Feedback Assistant",
-            chords: {},
-          },
-        },
-      },
       apps: {
         launcher: {
           "macos.toml": {
             name: "Apps",
-            chords: {},
-          },
-        },
-      },
-      archiveutility: {
-        "macos.toml": {
-          name: "Archive Utility",
-          chords: {},
-        },
-      },
-      audio: {
-        AudioMIDISetup: {
-          "macos.toml": {
-            name: "Audio MIDI Setup",
             chords: {},
           },
         },
@@ -1003,12 +743,6 @@ var chords = {
           chords: {},
         },
       },
-      calculator: {
-        "macos.toml": {
-          name: "Calculator",
-          chords: {},
-        },
-      },
       campo: {
         "macos.toml": {
           name: "Siri AI",
@@ -1021,12 +755,6 @@ var chords = {
             name: "WidgetRenderer_Activities",
             chords: {},
           },
-        },
-      },
-      clock: {
-        "macos.toml": {
-          name: "Clock",
-          chords: {},
         },
       },
       configurator: {
@@ -1103,57 +831,15 @@ var chords = {
           chords: {},
         },
       },
-      findmy: {
-        "macos.toml": {
-          name: "Find My",
-          chords: {},
-        },
-      },
-      freeform: {
-        "macos.toml": {
-          name: "Freeform",
-          chords: {},
-        },
-      },
       gamecenter: {
         "macos.toml": {
           name: "Game Center",
           chords: {},
         },
       },
-      games: {
-        "macos.toml": {
-          name: "Games",
-          chords: {},
-        },
-      },
       garageband10: {
         "macos.toml": {
           name: "GarageBand",
-          chords: {},
-        },
-      },
-      grapher: {
-        "macos.toml": {
-          name: "Grapher",
-          chords: {},
-        },
-      },
-      helpviewer: {
-        "macos.toml": {
-          name: "Tips",
-          chords: {},
-        },
-      },
-      iBooksX: {
-        "macos.toml": {
-          name: "Books",
-          chords: {},
-        },
-      },
-      iCal: {
-        "macos.toml": {
-          name: "Calendar",
           chords: {},
         },
       },
@@ -1201,18 +887,6 @@ var chords = {
           chords: {},
         },
       },
-      journal: {
-        "macos.toml": {
-          name: "Journal",
-          chords: {},
-        },
-      },
-      keychainaccess: {
-        "macos.toml": {
-          name: "Keychain Access",
-          chords: {},
-        },
-      },
       logic10: {
         "macos.toml": {
           name: "Logic Pro",
@@ -1233,12 +907,6 @@ var chords = {
           },
         },
       },
-      mail: {
-        "macos.toml": {
-          name: "Mail",
-          chords: {},
-        },
-      },
       mainstage3: {
         "macos.toml": {
           name: "MainStage",
@@ -1251,12 +919,6 @@ var chords = {
             name: "ProfileHelper",
             chords: {},
           },
-        },
-      },
-      mobilephone: {
-        "macos.toml": {
-          name: "Phone",
-          chords: {},
         },
       },
       motionapp: {
@@ -1279,12 +941,6 @@ var chords = {
           },
         },
       },
-      news: {
-        "macos.toml": {
-          name: "News",
-          chords: {},
-        },
-      },
       notificationcenterui: {
         "macos.toml": {
           name: "NotificationCenter",
@@ -1305,12 +961,6 @@ var chords = {
           },
         },
       },
-      podcasts: {
-        "macos.toml": {
-          name: "Podcasts",
-          chords: {},
-        },
-      },
       print: {
         add: {
           "macos.toml": {
@@ -1319,27 +969,9 @@ var chords = {
           },
         },
       },
-      printcenter: {
-        "macos.toml": {
-          name: "Print Center",
-          chords: {},
-        },
-      },
       rcd: {
         "macos.toml": {
           name: "rcd",
-          chords: {},
-        },
-      },
-      reminders: {
-        "macos.toml": {
-          name: "Reminders",
-          chords: {},
-        },
-      },
-      screencaptureui: {
-        "macos.toml": {
-          name: "screencaptureui",
           chords: {},
         },
       },
@@ -1372,10 +1004,6 @@ var chords = {
             chords: {},
           },
         },
-        "macos.toml": {
-          name: "Shortcuts",
-          chords: {},
-        },
       },
       siri: {
         launcher: {
@@ -1386,12 +1014,6 @@ var chords = {
         },
         "macos.toml": {
           name: "Siri",
-          chords: {},
-        },
-      },
-      stocks: {
-        "macos.toml": {
-          name: "Stocks",
           chords: {},
         },
       },
@@ -1435,12 +1057,6 @@ var chords = {
           },
         },
       },
-      weather: {
-        "macos.toml": {
-          name: "Weather",
-          chords: {},
-        },
-      },
       widgetkit: {
         simulator: {
           "macos.toml": {
@@ -1453,12 +1069,6 @@ var chords = {
         WiFiAgent: {
           "macos.toml": {
             name: "WiFiAgent",
-            chords: {},
-          },
-        },
-        diagnostics: {
-          "macos.toml": {
-            name: "Wireless Diagnostics",
             chords: {},
           },
         },
@@ -1495,7 +1105,6 @@ var package_default = {
   packageManager,
   chords,
 };
-//#endregion
 export {
   categories,
   chords,

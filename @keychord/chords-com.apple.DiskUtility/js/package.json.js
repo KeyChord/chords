@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-com.apple.DiskUtility";
-var displayName = "Disk Utility Chords";
+var displayName = "Disk Utility";
 var version = "0.0.3";
 var description = "Chords for Disk Utility (com.apple.DiskUtility).";
 var categories = ["macOS"];
@@ -607,5 +607,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

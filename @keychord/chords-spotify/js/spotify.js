@@ -1,5 +1,5 @@
 import { onAppLaunch, onAppTerminate, setAppNeedsRelaunch } from "chord";
-//#region src/js/now-playing.ts
+// src/js/now-playing.ts
 function runInPage$2(action, seconds) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
@@ -121,8 +121,7 @@ function buildSpotifyBarJavaScript(action, seconds) {
   }
   return `(${runInPage$2.toString()})(${JSON.stringify(action)}, ${JSON.stringify(target) ?? "undefined"})`;
 }
-//#endregion
-//#region src/js/navigation.ts
+// src/js/navigation.ts
 async function gotoLikedSongs() {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
@@ -185,8 +184,7 @@ async function gotoLikedSongs() {
 function buildSpotifyNavigationJavaScript() {
   return `(${gotoLikedSongs.toString()})()`;
 }
-//#endregion
-//#region src/js/now-playing-view.ts
+// src/js/now-playing-view.ts
 async function runInPage$1(action) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
@@ -320,8 +318,7 @@ function buildSpotifyNowPlayingJavaScript(action) {
     throw new Error(`Unknown Spotify action: ${action}`);
   return `(${runInPage$1.toString()})(${JSON.stringify(action)})`;
 }
-//#endregion
-//#region src/js/page.ts
+// src/js/page.ts
 async function runInPage(action, index) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
@@ -482,8 +479,7 @@ function buildSpotifyJavaScript(action, index) {
     throw new Error("Playlist track number must be a positive safe integer.");
   return `(${runInPage.toString()})(${JSON.stringify(action)}, ${target})`;
 }
-//#endregion
-//#region src/js/spotify/cdp.ts
+// src/js/spotify/cdp.ts
 function isSpotifyTarget(target) {
   if (target.type !== "page" || !target.webSocketDebuggerUrl) return false;
   try {
@@ -544,6 +540,18 @@ function evaluate(target, expression) {
     };
   });
 }
+async function findFocusedTarget(targets) {
+  try {
+    return await Promise.any(
+      targets.map(async (target) => {
+        if (await evaluate(target, "document.hasFocus()")) return target;
+        throw new Error("This Spotify page is not focused.");
+      }),
+    );
+  } catch {
+    return;
+  }
+}
 async function runSpotifyJavaScript(source, port) {
   let targets;
   try {
@@ -559,19 +567,11 @@ async function runSpotifyJavaScript(source, port) {
   }
   if (targets.length === 0)
     throw new Error("Open the Spotify desktop app before using Spotify chords.");
-  let target;
-  if (targets.length === 1) target = targets[0];
-  else
-    for (const candidate of targets)
-      if (await evaluate(candidate, "document.hasFocus()")) {
-        target = candidate;
-        break;
-      }
+  const target = targets.length === 1 ? targets[0] : await findFocusedTarget(targets);
   if (!target) throw new Error("Focus the Spotify app before using Spotify chords.");
   return evaluate(target, source);
 }
-//#endregion
-//#region src/js/spotify/app.ts
+// src/js/spotify/app.ts
 const spotifyBundleId = "com.spotify.client";
 async function run(command, allowedExitCodes = [0]) {
   const child = Bun.spawn(command, {
@@ -654,8 +654,7 @@ function configureSpotifyDebugging(port) {
     });
   })();
 }
-//#endregion
-//#region src/js/spotify.ts
+// src/js/spotify.ts
 function buildHandler(port = 9223) {
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error("The Spotify debugging port must be an integer between 1 and 65535.");
@@ -677,5 +676,4 @@ function buildHandler(port = 9223) {
     return pending;
   };
 }
-//#endregion
 export { buildHandler as default };

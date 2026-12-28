@@ -1,6 +1,6 @@
 // package.json
 var name = "@keychord/chords-monitors";
-var displayName = "Monitor Chords";
+var displayName = "Monitors";
 var version = "0.0.1";
 var description = "Focus monitors by number, order or direction.";
 var categories = ["Window Management"];

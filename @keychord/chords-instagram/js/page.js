@@ -1,4 +1,4 @@
-//#region src/js/page.ts
+// src/js/page.ts
 async function runInPage(action, storyNumber) {
   try {
     if (location.hostname !== "instagram.com" && !location.hostname.endsWith(".instagram.com"))
@@ -52,12 +52,12 @@ async function runInPage(action, storyNumber) {
             '[contenteditable="true"][aria-label="Share a thought..."], textarea[placeholder="Share a thought..."]',
           ) || /\b(New note|Your note)\b/i.test(text(dialog)),
       );
-    const searchInput = () =>
+    const searchInputs = () =>
       [
         ...document.querySelectorAll(
           'input[aria-label="Search input"], input[placeholder="Search"]',
         ),
-      ].find(enabled);
+      ].filter(enabled);
     const click = (element) => {
       element.click();
     };
@@ -241,17 +241,20 @@ async function runInPage(action, storyNumber) {
       );
       const destination =
         navigation instanceof HTMLAnchorElement ? new URL(navigation.href).pathname : void 0;
-      if (
-        !(
-          action === "SEARCH" &&
-          searchInput() &&
-          (location.pathname.startsWith("/explore/") ||
-            searchInput()?.getAttribute("aria-label") === "Search input")
-        )
-      )
-        click(navigation);
+      const previousInputs = action === "SEARCH" ? searchInputs() : [];
+      const openInput = previousInputs.find(
+        (input) =>
+          location.pathname.startsWith("/explore/") ||
+          input.getAttribute("aria-label") === "Search input",
+      );
+      if (!openInput) click(navigation);
       if (action === "SEARCH") {
-        const input = await waitFor(searchInput, "Instagram's Search input is unavailable.");
+        const input =
+          openInput ??
+          (await waitFor(
+            () => searchInputs().find((candidate) => !previousInputs.includes(candidate)),
+            "Instagram's Search input is unavailable.",
+          ));
         input.click();
         input.focus();
         input.select();
@@ -316,5 +319,4 @@ function buildInstagramJavaScript(action, storyNumber) {
   }
   return `(${runInPage.toString()})(${JSON.stringify(action)})`;
 }
-//#endregion
 export { buildInstagramJavaScript };

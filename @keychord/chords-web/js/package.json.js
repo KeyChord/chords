@@ -1,8 +1,8 @@
 // package.json
 var name = "@keychord/chords-web";
-var displayName = "Web Chords";
+var displayName = "Web";
 var version = "0.0.1";
-var description = "Global chords for the active tab in Chrome, Brave, Edge or Arc, such as scrolling.";
+var description = "Global chords that scroll the active tab in Chrome, Brave or Edge on Linux and Windows.";
 var categories = ["Browsers"];
 var repository = {
 	"type": "git",
@@ -10,11 +10,6 @@ var repository = {
 };
 var type = "module";
 var scripts = { "test": "bun test --isolate" };
-var dependencies = {
-	"@improvelabs/rex": "catalog:",
-	"jquery-as-string": "^0.4.0",
-	"outdent": "^0.8.0"
-};
 var devDependencies = {
 	"@keychord/chordtest": "workspace:*",
 	"@keychord/config": "catalog:",
@@ -50,11 +45,6 @@ var chords = {
 				"@input:scroll": ["WEST"]
 			}
 		}
-	},
-	"macos.toml": {
-		"name": "Web chords",
-		"on": { "js": { "file": "web.js" } },
-		"chords": {}
 	},
 	"windows.toml": {
 		"name": "Web chords",
@@ -94,9 +84,8 @@ var package_default = {
 	repository,
 	type,
 	scripts,
-	dependencies,
 	devDependencies,
 	packageManager,
 	chords
 };
-export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };
+export { categories, chords, package_default as default, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

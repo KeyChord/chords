@@ -1,4 +1,4 @@
-//#region src/js/navigation.ts
+// src/js/navigation.ts
 const bundleId = "com.apple.games";
 const menuModule = new URL("@keychord/chords-menu/js/menu.js", import.meta.url);
 const destinations = {
@@ -27,5 +27,4 @@ async function navigate(destination) {
 function buildNavigationHandler() {
 	return navigate;
 }
-//#endregion
 export { buildNavigationHandler as default };

@@ -1,4 +1,4 @@
-//#region src/js/now-playing.ts
+// src/js/now-playing.ts
 function runInPage$2(action, seconds) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
@@ -120,8 +120,7 @@ function buildSpotifyBarJavaScript(action, seconds) {
   }
   return `(${runInPage$2.toString()})(${JSON.stringify(action)}, ${JSON.stringify(target) ?? "undefined"})`;
 }
-//#endregion
-//#region src/js/navigation.ts
+// src/js/navigation.ts
 async function gotoLikedSongs() {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
@@ -184,8 +183,7 @@ async function gotoLikedSongs() {
 function buildSpotifyNavigationJavaScript() {
   return `(${gotoLikedSongs.toString()})()`;
 }
-//#endregion
-//#region src/js/now-playing-view.ts
+// src/js/now-playing-view.ts
 async function runInPage$1(action) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
@@ -319,8 +317,7 @@ function buildSpotifyNowPlayingJavaScript(action) {
     throw new Error(`Unknown Spotify action: ${action}`);
   return `(${runInPage$1.toString()})(${JSON.stringify(action)})`;
 }
-//#endregion
-//#region src/js/page.ts
+// src/js/page.ts
 async function runInPage(action, index) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
@@ -481,5 +478,4 @@ function buildSpotifyJavaScript(action, index) {
     throw new Error("Playlist track number must be a positive safe integer.");
   return `(${runInPage.toString()})(${JSON.stringify(action)}, ${target})`;
 }
-//#endregion
 export { buildSpotifyJavaScript };

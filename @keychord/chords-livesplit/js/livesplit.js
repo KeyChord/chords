@@ -1,4 +1,4 @@
-//#region src/js/livesplit/bridge.ts
+// src/js/livesplit/bridge.ts
 const RESPONSE_TIMEOUT = 5e3;
 const LOAD_TIMEOUT = 6e4;
 async function run(command, timeout = 5e3) {
@@ -125,8 +125,7 @@ async function runLiveSplitJavaScript(body, options) {
 	if (!response.ok) throw new Error(response.error ?? `${options.processName} rejected the command.`);
 	return response.value;
 }
-//#endregion
-//#region src/js/livesplit/page.ts
+// src/js/livesplit/page.ts
 const ACTIONS = ["TOGGLE_MILLISECONDS"];
 async function runInPage(action) {
 	try {
@@ -154,7 +153,7 @@ async function runInPage(action) {
 		if (typeof app.state.menu?.editor?.addComponent === "function") throw new Error("Close LiveSplit One's layout editor before toggling milliseconds.");
 		const isAccuracy = (value) => typeof value === "string" && accuracies.includes(value);
 		const lookup = (node, path) => path.reduce((value, key) => value && typeof value === "object" ? value[key] : void 0, node);
-		const sameField = (a, b) => a.component === b.component && a.type === b.type && a.path.join("\0") === b.path.join("\0");
+		const sameSetting = (a, b) => a.type === b.type && a.path.join("\0") === b.path.join("\0");
 		function accuracyFields(settings) {
 			const fields = [];
 			settings.components.forEach((component, index) => {
@@ -181,10 +180,14 @@ async function runInPage(action) {
 		if (fields.length === 0) throw new Error("The current LiveSplit One layout shows no times with an accuracy setting.");
 		const enable = fields.some((field) => field.value !== "Milliseconds");
 		let saved = [];
-		if (!enable) try {
+		try {
 			const parsed = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
 			if (Array.isArray(parsed)) saved = parsed;
 		} catch {}
+		function savedAccuracy(field) {
+			const position = fields.filter((entry) => sameSetting(entry, field)).indexOf(field);
+			return saved.filter((entry) => sameSetting(entry, field))[position]?.value;
+		}
 		const defaults = /* @__PURE__ */ new Map();
 		function defaultAccuracy(field) {
 			if (!defaults.has(field.type)) {
@@ -200,12 +203,11 @@ async function runInPage(action) {
 		for (const field of fields) {
 			let value = "Milliseconds";
 			if (!enable) {
-				value = saved.find((entry) => sameField(entry, field))?.value;
+				value = savedAccuracy(field);
 				if (!isAccuracy(value)) value = defaultAccuracy(field);
 				if (!isAccuracy(value)) value = "Hundredths";
 			}
-			const component = settings.components[field.component][field.type];
-			const parent = lookup(component, field.path.slice(0, -1));
+			const parent = lookup(settings.components[field.component][field.type], field.path.slice(0, -1));
 			parent[field.path.at(-1)] = value;
 		}
 		const next = Layout.parseJson(settings);
@@ -214,8 +216,13 @@ async function runInPage(action) {
 		app.setLayout(next);
 		await new Promise((resolve) => app.setState({}, resolve));
 		if (!hadUnsavedChanges) await app.saveLayout();
-		if (enable) localStorage.setItem(storageKey, JSON.stringify(fields));
-		else localStorage.removeItem(storageKey);
+		if (enable) {
+			const replaced = fields.map((field) => field.value === "Milliseconds" ? {
+				...field,
+				value: savedAccuracy(field) ?? field.value
+			} : field);
+			localStorage.setItem(storageKey, JSON.stringify(replaced));
+		} else localStorage.removeItem(storageKey);
 		return JSON.stringify({
 			ok: true,
 			milliseconds: enable
@@ -232,8 +239,7 @@ function buildLiveSplitJavaScript(action) {
 	if (!ACTIONS.includes(action)) throw new Error(`Unknown LiveSplit One action: ${action}`);
 	return `return await (${runInPage.toString()})(${JSON.stringify(action)});`;
 }
-//#endregion
-//#region src/js/livesplit.ts
+// src/js/livesplit.ts
 const bridgeLibrary = Bun.fileURLToPath(new URL("../target/aarch64-apple-darwin/livesplit-bridge/livesplit-bridge.dylib", import.meta.url));
 function buildHandler(processName = "LiveSplit One") {
 	if (typeof processName !== "string" || !processName.trim() || processName.includes("/")) throw new Error("The LiveSplit One process name must be a non-empty executable name.");
@@ -252,5 +258,4 @@ function buildHandler(processName = "LiveSplit One") {
 		return pending;
 	};
 }
-//#endregion
 export { buildHandler as default };

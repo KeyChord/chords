@@ -10,77 +10,12 @@ var repository = {
   url: "https://github.com/KeyChord/chords-chromium",
 };
 var type = "module";
-var dependencies = {
-  "chrome-remote-interface": "latest",
-  desm: "latest",
-  "get-port": "latest",
-  "jquery-as-string": "latest",
-  "nano-spawn-compat": "latest",
-};
 var devDependencies = {
   "@keychord/chordtest": "workspace:*",
   "@keychord/config": "catalog:",
-  "@keychord/tsconfig": "catalog:",
-  "@types/chrome-remote-interface": "latest",
-  "bun-types": "latest",
-  dax: "latest",
 };
 var packageManager = "pnpm@12.11.2";
 var chords = {
-  "+web": {
-    google: {
-      com: {
-        "macos.toml": {
-          name: "google.com",
-          on: {
-            js: {
-              file: "chrome.js",
-              args: [],
-            },
-          },
-          chords: {
-            "?r": { name: "Results" },
-            r1: {
-              name: "Result 1",
-              "@input:js": ['$(`div[lang="en"]:has(cite[role="text"])`).eq(0)'],
-            },
-            r2: {
-              name: "Result 2",
-              "@input:js": ['$(`div[lang="en"]:has(cite[role="text"])`).eq(1)'],
-            },
-            r3: {
-              name: "Result 3",
-              "@input:js": ['$(`div[lang="en"]:has(cite[role="text"])`).eq(2)'],
-            },
-            r4: {
-              name: "Result 4",
-              "@input:js": ['$(`div[lang="en"]:has(cite[role="text"])`).eq(3)'],
-            },
-            r5: {
-              name: "Result 5",
-              "@input:js": ['$(`div[lang="en"]:has(cite[role="text"])`).eq(4)'],
-            },
-            r6: {
-              name: "Result 6",
-              "@input:js": ['$(`div[lang="en"]:has(cite[role="text"])`).eq(5)'],
-            },
-            r7: {
-              name: "Result 7",
-              "@input:js": ['$(`div[lang="en"]:has(cite[role="text"])`).eq(6)'],
-            },
-            r8: {
-              name: "Result 8",
-              "@input:js": ['$(`div[lang="en"]:has(cite[role="text"])`).eq(7)'],
-            },
-            r9: {
-              name: "Result 9",
-              "@input:js": ['$(`div[lang="en"]:has(cite[role="text"])`).eq(8)'],
-            },
-          },
-        },
-      },
-    },
-  },
   "base.desktop.toml": {
     name: "Chromium Desktop Shortcuts",
     chords: {
@@ -662,12 +597,6 @@ var chords = {
         },
         "macos.toml": {
           name: "Brave",
-          on: {
-            js: {
-              file: "chrome.js",
-              args: ["/Applications/Brave Browser.app"],
-            },
-          },
           import: [{ file: "base.toml" }],
         },
         "windows.toml": {
@@ -682,24 +611,12 @@ var chords = {
         beta: {
           "macos.toml": {
             name: "Google Chrome Beta",
-            on: {
-              js: {
-                file: "chrome.js",
-                args: ["/Applications/Google Chrome Beta.app"],
-              },
-            },
             import: [{ file: "com/google/Chrome/macos.toml" }],
           },
         },
         canary: {
           "macos.toml": {
             name: "Google Chrome Canary",
-            on: {
-              js: {
-                file: "chrome.js",
-                args: ["/Applications/Google Chrome Canary.app"],
-              },
-            },
             import: [{ file: "com/google/Chrome/macos.toml" }],
           },
         },
@@ -716,12 +633,6 @@ var chords = {
         },
         "macos.toml": {
           name: "Google Chrome",
-          on: {
-            js: {
-              file: "chrome.js",
-              args: ["/Applications/Google Chrome.app"],
-            },
-          },
           import: [{ file: "base.toml" }],
         },
         "windows.toml": {
@@ -746,12 +657,6 @@ var chords = {
         },
         "macos.toml": {
           name: "Microsoft Edge",
-          on: {
-            js: {
-              file: "chrome.js",
-              args: ["/Applications/Microsoft Edge.app"],
-            },
-          },
           import: [{ file: "base.toml" }],
         },
         "windows.toml": {
@@ -770,12 +675,6 @@ var chords = {
         },
         "macos.toml": {
           name: "Opera",
-          on: {
-            js: {
-              file: "chrome.js",
-              args: ["/Applications/Opera.app"],
-            },
-          },
           import: [{ file: "base.toml" }],
         },
         "windows.toml": {
@@ -800,12 +699,6 @@ var chords = {
         },
         "macos.toml": {
           name: "Vivaldi",
-          on: {
-            js: {
-              file: "chrome.js",
-              args: ["/Applications/Vivaldi.app"],
-            },
-          },
           import: [{ file: "base.toml" }],
         },
         "windows.toml": {
@@ -928,7 +821,6 @@ var package_default = {
   categories,
   repository,
   type,
-  dependencies,
   devDependencies,
   packageManager,
   chords,
@@ -937,7 +829,6 @@ export {
   categories,
   chords,
   package_default as default,
-  dependencies,
   description,
   devDependencies,
   displayName,

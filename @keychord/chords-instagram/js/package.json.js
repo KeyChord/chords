@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-instagram";
-var displayName = "Instagram Chords";
+var displayName = "Instagram";
 var version = "0.0.1";
 var description = "Chords for Instagram in Brave.";
 var categories = ["Social"];
@@ -244,7 +244,6 @@ var package_default = {
   packageManager,
   chords,
 };
-//#endregion
 export {
   categories,
   chords,

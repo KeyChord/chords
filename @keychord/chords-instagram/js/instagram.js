@@ -1,5 +1,5 @@
 import { onAppLaunch, onAppTerminate, setAppNeedsRelaunch } from "chord";
-//#region src/js/page.ts
+// src/js/page.ts
 async function runInPage(action, storyNumber) {
   try {
     if (location.hostname !== "instagram.com" && !location.hostname.endsWith(".instagram.com"))
@@ -53,12 +53,12 @@ async function runInPage(action, storyNumber) {
             '[contenteditable="true"][aria-label="Share a thought..."], textarea[placeholder="Share a thought..."]',
           ) || /\b(New note|Your note)\b/i.test(text(dialog)),
       );
-    const searchInput = () =>
+    const searchInputs = () =>
       [
         ...document.querySelectorAll(
           'input[aria-label="Search input"], input[placeholder="Search"]',
         ),
-      ].find(enabled);
+      ].filter(enabled);
     const click = (element) => {
       element.click();
     };
@@ -242,17 +242,20 @@ async function runInPage(action, storyNumber) {
       );
       const destination =
         navigation instanceof HTMLAnchorElement ? new URL(navigation.href).pathname : void 0;
-      if (
-        !(
-          action === "SEARCH" &&
-          searchInput() &&
-          (location.pathname.startsWith("/explore/") ||
-            searchInput()?.getAttribute("aria-label") === "Search input")
-        )
-      )
-        click(navigation);
+      const previousInputs = action === "SEARCH" ? searchInputs() : [];
+      const openInput = previousInputs.find(
+        (input) =>
+          location.pathname.startsWith("/explore/") ||
+          input.getAttribute("aria-label") === "Search input",
+      );
+      if (!openInput) click(navigation);
       if (action === "SEARCH") {
-        const input = await waitFor(searchInput, "Instagram's Search input is unavailable.");
+        const input =
+          openInput ??
+          (await waitFor(
+            () => searchInputs().find((candidate) => !previousInputs.includes(candidate)),
+            "Instagram's Search input is unavailable.",
+          ));
         input.click();
         input.focus();
         input.select();
@@ -317,8 +320,7 @@ function buildInstagramJavaScript(action, storyNumber) {
   }
   return `(${runInPage.toString()})(${JSON.stringify(action)})`;
 }
-//#endregion
-//#region src/js/instagram/cdp.ts
+// src/js/instagram/cdp.ts
 function isInstagramTarget(target) {
   if (target.type !== "page" || !target.webSocketDebuggerUrl) return false;
   try {
@@ -393,6 +395,18 @@ function evaluate(target, expression) {
     };
   });
 }
+async function findFocusedTarget(targets) {
+  try {
+    return await Promise.any(
+      targets.map(async (target) => {
+        if (await evaluate(target, "document.hasFocus()")) return target;
+        throw new Error("This Instagram page is not focused.");
+      }),
+    );
+  } catch {
+    return;
+  }
+}
 async function runInstagramJavaScript(source, port) {
   let targets;
   try {
@@ -407,14 +421,7 @@ async function runInstagramJavaScript(source, port) {
     );
   }
   if (!targets.length) throw new Error("Open the Instagram app before using Instagram chords.");
-  let target = targets.length === 1 ? targets[0] : void 0;
-  if (!target) {
-    for (const candidate of targets)
-      if (await evaluate(candidate, "document.hasFocus()")) {
-        target = candidate;
-        break;
-      }
-  }
+  const target = targets.length === 1 ? targets[0] : await findFocusedTarget(targets);
   if (!target) throw new Error("Focus the Instagram app before using Instagram chords.");
   return evaluate(target, source);
 }
@@ -471,8 +478,7 @@ async function runDesktopInstagramJavaScript(source, port) {
     })()`,
   );
 }
-//#endregion
-//#region src/js/instagram/browser.ts
+// src/js/instagram/browser.ts
 const braveBundleId = "com.brave.Browser";
 async function run(command, allowedExitCodes = [0]) {
   const child = Bun.spawn(command, {
@@ -557,8 +563,7 @@ function configureBraveDebugging(port) {
     });
   })();
 }
-//#endregion
-//#region src/js/instagram.ts
+// src/js/instagram.ts
 const braveAppIds = /* @__PURE__ */ new Set([
   "com.brave.browser",
   "executable.brave",
@@ -592,5 +597,4 @@ function buildHandler(port = 9222, mode = "macos") {
     return pending;
   };
 }
-//#endregion
 export { buildHandler as default };

@@ -1,7 +1,7 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-betterdisplay";
+var displayName = "BetterDisplay";
 var version = "0.0.1";
-var displayName = "BetterDisplay Chords";
 var description = "Set the resolution of the display under the pointer with BetterDisplay.";
 var categories = ["Utilities"];
 var repository = {
@@ -41,8 +41,8 @@ var chords = { "macos.toml": {
 } };
 var package_default = {
 	name,
-	version,
 	displayName,
+	version,
 	description,
 	categories,
 	repository,
@@ -53,5 +53,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

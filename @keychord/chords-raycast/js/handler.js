@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-var __esmSync = (body, result, error) => (deferred) => {
+var __esmSync = (body, result, error, done) => (deferred) => {
+	if (done) return result;
 	if (error) throw error[0];
 	if (body) {
 		var run = body;
@@ -14,6 +15,7 @@ var __esmSync = (body, result, error) => (deferred) => {
 		} finally {
 			body = void 0;
 		}
+		done = 1;
 	} else if (deferred && body === 0) throw new TypeError("A deferred module is evaluating");
 	return result;
 };
@@ -23,7 +25,7 @@ function commandDeeplink(value) {
 	if (url.protocol !== "raycast:" || url.hostname !== "extensions" || url.pathname.split("/").filter(Boolean).length !== 3 || url.username || url.password || url.hash) throw new TypeError("Expected a Raycast command deeplink: raycast://extensions/owner/extension/command");
 	return url.href;
 }
-// ../../node_modules/.pnpm/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/manifest.js
+// ../../node_modules/.bun/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/manifest.js
 function readManifest(document) {
 	const manifest = document;
 	if (!manifest || typeof manifest.generated !== "string" || typeof manifest.package !== "string" || !Array.isArray(manifest.modules) || !Array.isArray(manifest.types)) throw new Error("Expected a Rex manifest from rex-codegen (generated/rex.json)");
@@ -59,7 +61,7 @@ function moduleContract(module) {
 		fingerprints
 	};
 }
-// ../../node_modules/.pnpm/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/index.js
+// ../../node_modules/.bun/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/index.js
 function toPath(location) {
 	return location instanceof URL || location.startsWith("file:") ? fileURLToPath(location) : location;
 }
@@ -318,7 +320,7 @@ async function activateRaycastSearch(query, remainingMs) {
 var native;
 function init_raycast() {
 	return (init_raycast = __esmSync((() => {
-		// ../../node_modules/.pnpm/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/index.js
+		// ../../node_modules/.bun/@improvelabs+rex@0.5.3/node_modules/@improvelabs/rex/src/index.js
 		hosts = /* @__PURE__ */ new Set();
 		onAbort = (signal, cancel) => {
 			const listener = () => cancel(signal.reason);

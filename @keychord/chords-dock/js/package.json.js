@@ -1,6 +1,6 @@
 // package.json
 var name = "@keychord/chords-dock";
-var displayName = "Dock Chords";
+var displayName = "Dock";
 var version = "0.0.2";
 var description = "Open and switch apps from the macOS Dock, GNOME Dash, or Windows taskbar.";
 var categories = ["macOS"];

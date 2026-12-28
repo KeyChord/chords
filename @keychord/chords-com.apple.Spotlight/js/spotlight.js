@@ -1,6 +1,6 @@
 import { tap } from "chord";
 // src/js/utils/native.ts
-const native = async () => (await import("./spotlight-eaa9dfae.js")).loadSpotlight();
+const native = async () => (await import("./spotlight-6e15aced.js")).loadSpotlight();
 /** Whether this Mac has the Spotlight panel the launcher drives (macOS 27's Siri AI app). */
 async function isSpotlightSupported() {
 	return (await native()).isSupported();

@@ -1,7 +1,7 @@
 import { tap } from "chord";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
-// ../../node_modules/.pnpm/js-yaml@5.6.0/node_modules/js-yaml/dist/js-yaml.mjs
+// ../../node_modules/.bun/js-yaml@5.6.0/node_modules/js-yaml/dist/js-yaml.mjs
 /*! js-yaml 5.6.0 https://github.com/nodeca/js-yaml @license MIT */
 /**
  * Returned by a scalar resolver when the source does not match its tag.

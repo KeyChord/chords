@@ -17,7 +17,7 @@ function modifierShortcut(sequence) {
 function buildKeysHandler() {
 	return function keys(sequence) {
 		const shortcut = modifierShortcut(sequence);
-		if (shortcut.split("+").includes("fn")) return import("./keys-f2117338.js").then(({ loadKeys }) => loadKeys().tapWithFunctionKey(shortcut));
+		if (shortcut.split("+").includes("fn")) return import("./keys-fc97f2f1.js").then(({ loadKeys }) => loadKeys().tapWithFunctionKey(shortcut));
 		tap(shortcut);
 	};
 }

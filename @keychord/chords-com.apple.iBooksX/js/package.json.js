@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-com.apple.iBooksX";
-var displayName = "Books Chords";
+var displayName = "Books";
 var version = "0.0.3";
 var description = "Chords for Books (com.apple.iBooksX).";
 var categories = ["macOS"];
@@ -624,5 +624,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

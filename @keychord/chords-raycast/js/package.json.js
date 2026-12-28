@@ -1,6 +1,6 @@
 // package.json
 var name = "@keychord/chords-raycast";
-var displayName = "Raycast Chords";
+var displayName = "Raycast";
 var version = "0.0.1";
 var description = "Chords for Raycast: open a query's first result and move through results, pages and sections.";
 var categories = ["Utilities"];

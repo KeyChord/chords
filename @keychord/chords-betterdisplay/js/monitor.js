@@ -1,18 +1,20 @@
-//#region \0rolldown/runtime.js
+// \0rolldown/runtime.js
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod), cb = null), mod.exports);
+var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
 var __copyProps = (to, from, except, desc) => {
-	if (from && typeof from === "object" || typeof from === "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
-		key = keys[i];
-		if (!__hasOwnProp.call(to, key) && key !== except) __defProp(to, key, {
-			get: ((k) => from[k]).bind(null, key),
-			enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
-		});
+	if (from && typeof from === "object" || typeof from === "function") {
+		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+			desc = __getOwnPropDesc(from, key);
+			__defProp(to, key, {
+				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+				enumerable: !desc || desc.enumerable
+			});
+		}
 	}
 	return to;
 };
@@ -20,8 +22,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 	value: mod,
 	enumerable: true
 }) : target, mod));
-//#endregion
-//#region ../../node_modules/.pnpm/p-wait-for@6.0.0/node_modules/p-wait-for/index.js
+// ../../node_modules/.bun/p-wait-for@6.0.0/node_modules/p-wait-for/index.js
 const resolveValue = Symbol("resolveValue");
 const sleep = (ms, signal) => new Promise((resolve, reject) => {
 	if (signal?.aborted) {
@@ -84,21 +85,18 @@ var TimeoutError = class extends Error {
 		this.name = "TimeoutError";
 	}
 };
-//#endregion
-//#region ../../node_modules/.pnpm/uuid@14.0.3/node_modules/uuid/dist-node/stringify.js
+// ../../node_modules/.bun/uuid@14.0.3/node_modules/uuid/dist-node/stringify.js
 const byteToHex = [];
 for (let i = 0; i < 256; ++i) byteToHex.push((i + 256).toString(16).slice(1));
 function unsafeStringify(arr, offset = 0) {
 	return (byteToHex[arr[offset + 0]] + byteToHex[arr[offset + 1]] + byteToHex[arr[offset + 2]] + byteToHex[arr[offset + 3]] + "-" + byteToHex[arr[offset + 4]] + byteToHex[arr[offset + 5]] + "-" + byteToHex[arr[offset + 6]] + byteToHex[arr[offset + 7]] + "-" + byteToHex[arr[offset + 8]] + byteToHex[arr[offset + 9]] + "-" + byteToHex[arr[offset + 10]] + byteToHex[arr[offset + 11]] + byteToHex[arr[offset + 12]] + byteToHex[arr[offset + 13]] + byteToHex[arr[offset + 14]] + byteToHex[arr[offset + 15]]).toLowerCase();
 }
-//#endregion
-//#region ../../node_modules/.pnpm/uuid@14.0.3/node_modules/uuid/dist-node/rng.js
+// ../../node_modules/.bun/uuid@14.0.3/node_modules/uuid/dist-node/rng.js
 const rnds8 = /* @__PURE__ */ new Uint8Array(16);
 function rng() {
 	return crypto.getRandomValues(rnds8);
 }
-//#endregion
-//#region ../../node_modules/.pnpm/uuid@14.0.3/node_modules/uuid/dist-node/v4.js
+// ../../node_modules/.bun/uuid@14.0.3/node_modules/uuid/dist-node/v4.js
 function v4(options, buf, offset) {
 	if (!buf && !options && crypto.randomUUID) return crypto.randomUUID();
 	return _v4(options, buf, offset);
@@ -117,8 +115,7 @@ function _v4(options, buf, offset) {
 	}
 	return unsafeStringify(rnds);
 }
-//#endregion
-//#region ../../node_modules/.pnpm/validator@13.15.35/node_modules/validator/lib/util/assertString.js
+// ../../node_modules/.bun/validator@13.15.35/node_modules/validator/lib/util/assertString.js
 var require_assertString = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.default = assertString;
@@ -129,8 +126,7 @@ var require_assertString = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = exports.default;
 	module.exports.default = exports.default;
 }));
-//#endregion
-//#region src/js/monitor.ts
+// src/js/monitor.ts
 var import_isUUID = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((exports, module) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.default = isUUID;
@@ -462,5 +458,4 @@ function createMonitorHandler(command) {
 function buildMonitorHandler() {
 	return createMonitorHandler(createBetterDisplayCommand());
 }
-//#endregion
 export { BetterDisplayError, createBetterDisplayCommand, createMonitorHandler, buildMonitorHandler as default, parseMonitorResolution };

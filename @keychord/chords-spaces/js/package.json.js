@@ -1,6 +1,6 @@
 // package.json
 var name = "@keychord/chords-spaces";
-var displayName = "Spaces Chords";
+var displayName = "Spaces";
 var version = "0.0.2";
 var description = "Navigate macOS Spaces, Linux workspaces, and Windows virtual desktops.";
 var categories = ["Window Management"];

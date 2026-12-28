@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-com.apple.MobileSMS";
-var displayName = "Messages Chords";
+var displayName = "Messages";
 var version = "0.0.3";
 var description = "Chords for Messages (com.apple.MobileSMS).";
 var categories = ["macOS"];
@@ -528,7 +528,7 @@ var chords = {
 			},
 			"ga": {
 				"name": "Goto: All Messages",
-				"@input:menu": ["BY_PATH", ["View", "Messages"]]
+				"@input:menu": ["BY_FIRST_PATH", [["View", "Messages"], ["View", "All Messages"]]]
 			},
 			"gk": {
 				"name": "Goto: Known Senders",
@@ -576,5 +576,4 @@ var package_default = {
 	packageManager,
 	chords
 };
-//#endregion
 export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };

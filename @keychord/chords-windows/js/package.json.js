@@ -1,6 +1,6 @@
 // package.json
 var name = "@keychord/chords-windows";
-var displayName = "Window Chords";
+var displayName = "Windows";
 var version = "0.0.2";
 var description = "Resize, minimize, hide and quit the focused window or app, or move it to another Space.";
 var categories = ["Window Management"];

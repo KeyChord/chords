@@ -1,5 +1,5 @@
 import { dlopen } from "bun:ffi";
-//#region src/js/systempreferences.ts
+// src/js/systempreferences.ts
 function buildAppearanceHandler() {
   return function setAppearance(mode) {
     if (mode !== "AUTO" && mode !== "DARK" && mode !== "LIGHT")
@@ -22,5 +22,4 @@ function buildAppearanceHandler() {
     }
   };
 }
-//#endregion
 export { buildAppearanceHandler as default };

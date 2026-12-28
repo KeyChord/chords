@@ -449,23 +449,23 @@ var chords = {
             },
             sl: {
               name: "Split: Left",
-              shortcut: "ctrl+k ctrl+backslash",
+              "@input:command": ["workbench.action.splitEditorLeft"],
             },
             sr: {
               name: "Split: Right",
-              shortcut: "ctrl+k ctrl+backslash",
+              "@input:command": ["workbench.action.splitEditorRight"],
             },
             su: {
               name: "Split Up",
-              shortcut: "ctrl+k ctrl+backslash",
+              "@input:command": ["workbench.action.splitEditorUp"],
             },
             sd: {
               name: "Split: Down",
-              shortcut: "ctrl+k ctrl+backslash",
+              "@input:command": ["workbench.action.splitEditorDown"],
             },
             so: {
               name: "Split: Orthogonal",
-              shortcut: "ctrl+k ctrl+backslash",
+              "@input:command": ["workbench.action.splitEditorOrthogonal"],
             },
             si: {
               name: "Split: Inner",
@@ -1092,30 +1092,16 @@ var chords = {
           on: { command: { file: "vscode-command.js" } },
           chords: {
             "?f": { name: "Find / File" },
-            "f[": [
-              {
-                name: "Find Previous",
-                "@input:command": ["workbench.action.browser.findPrevious"],
-                shortcut: "shift+cmd+g",
-              },
-              {
-                name: "workbench.action.terminal.findPrevious",
-                "@input:command": ["workbench.action.terminal.findPrevious"],
-                shortcut: "shift+f3",
-              },
-            ],
-            "f]": [
-              {
-                name: "Find Next",
-                "@input:command": ["workbench.action.browser.findNext"],
-                shortcut: "cmd+g",
-              },
-              {
-                name: "workbench.action.terminal.findNext",
-                "@input:command": ["workbench.action.terminal.findNext"],
-                shortcut: "f3",
-              },
-            ],
+            "f[": {
+              name: "Find Previous",
+              "@input:command": ["workbench.action.browser.findPrevious"],
+              shortcut: "shift+cmd+g",
+            },
+            "f]": {
+              name: "Find Next",
+              "@input:command": ["workbench.action.browser.findNext"],
+              shortcut: "cmd+g",
+            },
             fr: {
               name: "Find and Replace",
               "@input:command": ["editor.action.startFindReplaceAction"],
@@ -1171,9 +1157,8 @@ var chords = {
               shortcut: "cmd+n",
             },
             ft: {
-              name: "File: Trash",
-              "@input:command": ["deleteFile"],
-              shortcut: "alt+cmd+backspace",
+              name: "File: Move to Trash",
+              "@input:command": ["moveFileToTrash"],
             },
             fm: {
               name: "File: Format",
@@ -1314,12 +1299,10 @@ var chords = {
             hb: {
               name: "History: Back",
               "@input:command": ["workbench.action.navigateBack"],
-              shortcut: "BrowserBack",
             },
             hf: {
               name: "History: Forward",
               "@input:command": ["workbench.action.navigateForward"],
-              shortcut: "BrowserForward",
             },
             "?p": { name: "Panel" },
             pa: {
@@ -1587,11 +1570,11 @@ var chords = {
             },
             tn: {
               name: "workbench.action.terminal.new",
-              "@input:command": ['workbench.action.terminal.new", shortcut = "ctrl+shift+`'],
+              "@input:command": ["workbench.action.terminal.new"],
             },
             tt: {
               name: "Terminal: Toggle",
-              "@input:command": ['workbench.action.terminal.toggleTerminal`", shortcut = "ctrl+'],
+              "@input:command": ["workbench.action.terminal.toggleTerminal"],
             },
             tl: {
               name: "Terminal: Link Open",
@@ -1821,9 +1804,7 @@ var chords = {
             },
             wt: {
               name: "Window: Terminal",
-              "@input:command": [
-                'workbench.action.terminal.newInNewWindow`", shortcut = "ctrl+shift+alt+',
-              ],
+              "@input:command": ["workbench.action.terminal.newInNewWindow"],
             },
             "?z": { name: "Zoom / Zen" },
             zf: {
@@ -1884,7 +1865,7 @@ var chords = {
             },
             dd: {
               name: "Debug: Debug",
-              "@input:command": ["Debug"],
+              "@input:command": ["workbench.action.debug.selectandstart"],
             },
             ds: {
               name: "Debug: Start",
@@ -2311,7 +2292,7 @@ var chords = {
               shortcut: "alt+h",
             },
             qs: {
-              name: "QA: Show Recent Output",
+              name: "QA: Run Tests Again",
               "@input:command": ["testing.reRunLastRun"],
               shortcut: "cmd+; l",
             },
@@ -2834,23 +2815,23 @@ var chords = {
             },
             sl: {
               name: "Split: Left",
-              shortcut: "ctrl+k ctrl+backslash",
+              "@input:command": ["workbench.action.splitEditorLeft"],
             },
             sr: {
               name: "Split: Right",
-              shortcut: "ctrl+k ctrl+backslash",
+              "@input:command": ["workbench.action.splitEditorRight"],
             },
             su: {
               name: "Split Up",
-              shortcut: "ctrl+k ctrl+backslash",
+              "@input:command": ["workbench.action.splitEditorUp"],
             },
             sd: {
               name: "Split: Down",
-              shortcut: "ctrl+k ctrl+backslash",
+              "@input:command": ["workbench.action.splitEditorDown"],
             },
             so: {
               name: "Split: Orthogonal",
-              shortcut: "ctrl+k ctrl+backslash",
+              "@input:command": ["workbench.action.splitEditorOrthogonal"],
             },
             si: {
               name: "Split: Inner",

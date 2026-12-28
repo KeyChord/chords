@@ -1,6 +1,6 @@
-//#region package.json
+// package.json
 var name = "@keychord/chords-com.apple.systempreferences";
-var displayName = "System Preferences Chords";
+var displayName = "System Preferences";
 var version = "0.0.1";
 var description = "Open system settings panels on macOS, GNOME on Linux, and Windows.";
 var categories = ["macOS"];
@@ -421,7 +421,6 @@ var package_default = {
   packageManager,
   chords,
 };
-//#endregion
 export {
   categories,
   chords,
