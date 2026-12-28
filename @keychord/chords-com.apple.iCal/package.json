@@ -3,9 +3,6 @@
   "displayName": "Calendar",
   "version": "0.0.3",
   "description": "Chords for Calendar (com.apple.iCal).",
-  "categories": [
-    "macOS"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-com.apple.iCal"
@@ -20,6 +17,5 @@
   "devDependencies": {
     "@keychord/chordtest": "workspace:*",
     "@keychord/config": "catalog:"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

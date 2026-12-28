@@ -3,9 +3,6 @@
   "displayName": "Desk View",
   "version": "0.0.3",
   "description": "Chords for Desk View (com.apple.DeskCam).",
-  "categories": [
-    "macOS"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-com.apple.DeskCam"
@@ -20,6 +17,5 @@
   "devDependencies": {
     "@keychord/chordtest": "workspace:*",
     "@keychord/config": "catalog:"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

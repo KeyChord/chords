@@ -3,9 +3,6 @@
   "displayName": "YouTube",
   "version": "0.0.1",
   "description": "Chords for YouTube in a Chromium browser or Brave web app.",
-  "categories": [
-    "Media"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-youtube"
@@ -20,6 +17,5 @@
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "^1.4.3",
     "happy-dom": "^21.0.1"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

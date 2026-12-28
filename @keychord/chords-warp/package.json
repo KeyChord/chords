@@ -3,9 +3,6 @@
   "displayName": "Warp",
   "version": "0.0.2",
   "description": "Chords for the Warp terminal.",
-  "categories": [
-    "Terminals"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-warp"
@@ -22,6 +19,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/js-yaml": "latest"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

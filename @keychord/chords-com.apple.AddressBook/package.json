@@ -3,9 +3,6 @@
   "displayName": "Contacts",
   "version": "0.0.3",
   "description": "Chords for Contacts (com.apple.AddressBook).",
-  "categories": [
-    "macOS"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-com.apple.AddressBook"
@@ -20,6 +17,5 @@
   "devDependencies": {
     "@keychord/chordtest": "workspace:*",
     "@keychord/config": "catalog:"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

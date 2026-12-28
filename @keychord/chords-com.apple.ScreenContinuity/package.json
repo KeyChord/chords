@@ -3,9 +3,6 @@
   "displayName": "iPhone Mirroring",
   "version": "0.0.1",
   "description": "Chords for iPhone Mirroring (com.apple.ScreenContinuity).",
-  "categories": [
-    "macOS"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-com.apple.ScreenContinuity"
@@ -24,6 +21,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "latest"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

@@ -3,9 +3,6 @@
   "displayName": "TextEdit",
   "version": "0.0.2",
   "description": "Chords for TextEdit (com.apple.TextEdit).",
-  "categories": [
-    "macOS"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-com.apple.TextEdit"
@@ -20,6 +17,5 @@
   "devDependencies": {
     "@keychord/chordtest": "workspace:*",
     "@keychord/config": "catalog:"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

@@ -7,7 +7,6 @@
   },
   "type": "module",
   "imports": {
-    "#sync-cli": "./_sync-mirrors.ts",
     "#sync-mirrors-command": "./sync-mirrors-command.ts",
     "#sync-mirrors": "./sync-mirrors.ts"
   },
@@ -18,7 +17,6 @@
   },
   "devDependencies": {
     "@chord/com.npmjs.types__node": "workspace:*",
-    "@chord/com.npmjs.vite-plus": "workspace:*",
     "@github-actions-workflow-ts/lib": "^2.6.1"
   },
   "engines": {

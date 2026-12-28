@@ -3,9 +3,6 @@
   "displayName": "Modifiers",
   "version": "0.0.2",
   "description": "Global chords that press a keyboard shortcut in whichever app is focused.",
-  "categories": [
-    "Input"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-modifiers"
@@ -25,6 +22,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "latest"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

@@ -3,9 +3,6 @@
   "displayName": "Web",
   "version": "0.0.1",
   "description": "Global chords that scroll the active tab in Chrome, Brave or Edge on Linux and Windows.",
-  "categories": [
-    "Browsers"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-web"
@@ -19,6 +16,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "latest"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

@@ -3,9 +3,6 @@
   "displayName": "Navigation",
   "version": "0.0.1",
   "description": "Go back, continue, dismiss dialogs and press numbered options in whichever app is focused, through Accessibility.",
-  "categories": [
-    "Input"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-navigation"
@@ -23,6 +20,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "latest"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

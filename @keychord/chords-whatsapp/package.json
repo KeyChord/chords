@@ -3,9 +3,6 @@
   "displayName": "WhatsApp",
   "version": "0.0.1",
   "description": "Chords for WhatsApp on macOS, Windows, and Linux X11.",
-  "categories": [
-    "Social"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-whatsapp"
@@ -22,6 +19,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "latest"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

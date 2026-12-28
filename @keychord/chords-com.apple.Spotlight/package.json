@@ -3,17 +3,11 @@
   "displayName": "Spotlight",
   "version": "0.0.2",
   "description": "Chord's built-in launcher: `/<query>` opens Spotlight's top result for the query.",
-  "categories": [
-    "macOS"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-com.apple.Spotlight"
   },
   "type": "module",
-  "imports": {
-    "#/*": "./src/js/*"
-  },
   "scripts": {
     "test": "bun test --isolate"
   },
@@ -25,6 +19,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "latest"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

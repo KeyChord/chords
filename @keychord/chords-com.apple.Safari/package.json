@@ -3,9 +3,6 @@
   "displayName": "Safari",
   "version": "0.0.2",
   "description": "Chords for Safari (com.apple.Safari).",
-  "categories": [
-    "macOS"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-com.apple.Safari"
@@ -26,6 +23,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "latest"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

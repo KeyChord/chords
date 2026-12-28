@@ -3,9 +3,6 @@
   "displayName": "Windows",
   "version": "0.0.2",
   "description": "Resize, minimize, hide and quit the focused window or app, or move it to another Space.",
-  "categories": [
-    "Window Management"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-windows"
@@ -22,6 +19,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "latest"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

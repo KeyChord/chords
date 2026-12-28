@@ -3,9 +3,6 @@
   "displayName": "JetBrains",
   "version": "0.0.1",
   "description": "Chords for JetBrains IDEs, including IntelliJ IDEA, PyCharm, GoLand, WebStorm and RustRover.",
-  "categories": [
-    "Editors"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-jetbrains"
@@ -15,7 +12,6 @@
     "test": "bun test --isolate"
   },
   "dependencies": {
-    "nano-spawn-compat": "latest",
     "outdent": "latest"
   },
   "devDependencies": {
@@ -23,6 +19,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "^1.4.3"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

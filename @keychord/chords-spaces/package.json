@@ -3,9 +3,6 @@
   "displayName": "Spaces",
   "version": "0.0.2",
   "description": "Navigate macOS Spaces, Linux workspaces, and Windows virtual desktops.",
-  "categories": [
-    "Window Management"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-spaces"
@@ -22,6 +19,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "^1.4.3"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

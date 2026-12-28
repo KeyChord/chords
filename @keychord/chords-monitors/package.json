@@ -3,9 +3,6 @@
   "displayName": "Monitors",
   "version": "0.0.1",
   "description": "Focus monitors by number, order or direction.",
-  "categories": [
-    "Window Management"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-monitors"
@@ -22,6 +19,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "latest"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

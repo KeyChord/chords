@@ -3,7 +3,6 @@
   "workspaces": {
     "packages": [
       "@keychord/*",
-      "packages/*",
       "packages/com/npmjs/*",
       "packages/dev/improve/chords/configs/*",
       "packages/dev/improve/chords/configs/mirrors/*"

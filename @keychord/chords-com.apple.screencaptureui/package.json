@@ -3,10 +3,6 @@
   "displayName": "Screenshot",
   "version": "0.0.2",
   "description": "Chords for Screenshot on macOS and Snipping Tool on Windows.",
-  "categories": [
-    "Windows",
-    "macOS"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-com.apple.screencaptureui"
@@ -21,6 +17,5 @@
   "devDependencies": {
     "@keychord/chordtest": "workspace:*",
     "@keychord/config": "catalog:"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

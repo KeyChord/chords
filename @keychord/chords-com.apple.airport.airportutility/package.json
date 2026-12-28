@@ -3,9 +3,6 @@
   "displayName": "AirPort Utility",
   "version": "0.0.3",
   "description": "Chords for AirPort Utility (com.apple.airport.airportutility).",
-  "categories": [
-    "macOS"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-com.apple.airport.airportutility"
@@ -20,6 +17,5 @@
   "devDependencies": {
     "@keychord/chordtest": "workspace:*",
     "@keychord/config": "catalog:"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

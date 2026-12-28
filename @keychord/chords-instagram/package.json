@@ -3,9 +3,6 @@
   "displayName": "Instagram",
   "version": "0.0.1",
   "description": "Chords for Instagram in Brave.",
-  "categories": [
-    "Social"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-instagram"
@@ -19,8 +16,6 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "^1.4.3",
-    "@types/node": "26.6.5",
     "happy-dom": "^21.0.1"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

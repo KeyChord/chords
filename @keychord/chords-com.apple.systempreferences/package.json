@@ -3,9 +3,6 @@
   "displayName": "System Preferences",
   "version": "0.0.1",
   "description": "Open system settings panels on macOS, GNOME on Linux, and Windows.",
-  "categories": [
-    "macOS"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-com.apple.systempreferences"
@@ -19,6 +16,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "latest"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

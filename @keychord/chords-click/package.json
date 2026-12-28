@@ -3,9 +3,6 @@
   "displayName": "Click",
   "version": "0.0.2",
   "description": "Mouse clicks, drags and pointer moves by coordinates, in the focused window or on the screen.",
-  "categories": [
-    "Input"
-  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/KeyChord/chords-click"
@@ -23,6 +20,5 @@
     "@keychord/config": "catalog:",
     "@keychord/tsconfig": "catalog:",
     "@types/bun": "latest"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }
