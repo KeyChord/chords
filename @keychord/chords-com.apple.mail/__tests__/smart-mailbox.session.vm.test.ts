@@ -4,29 +4,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
   runCommand,
   waitFor,
   withChordPackage,
   withMacOSProbe,
   type AXNode,
-  type MacOSProbe,
 } from "@keychord/chordtest";
 
 const mail = "com.apple.mail";
 const settings = "com.apple.systempreferences";
 const profileName = "Chordtest Local IMAP";
-
-function matching(node: AXNode, label: string) {
-  return [node.title, node.description, node.value].includes(label);
-}
-
-async function click(probe: MacOSProbe, node: AXNode, twice = false) {
-  const [x, y] = node.position!;
-  const [width, height] = node.size!;
-  if (twice) await probe.doubleClickPoint(x + width / 2, y + height / 2);
-  else await probe.clickPoint(x + width / 2, y + height / 2);
-}
 
 function localMailbox(commands: Set<string>) {
   return Bun.listen({
@@ -171,11 +160,11 @@ test.skipIf(!macOSUITestsEnabled)(
                 (node) =>
                   node.role === "AXButton" &&
                   node.enabled &&
-                  matching(node, "OK") &&
+                  hasLabel(node, "OK") &&
                   knownControl(node),
               );
               if (acknowledge) {
-                await click(probe, acknowledge);
+                await probe.clickNode(acknowledge);
                 await Bun.sleep(400);
                 return;
               }
@@ -194,18 +183,20 @@ test.skipIf(!macOSUITestsEnabled)(
               node.role === "AXButton" &&
               node.enabled &&
               knownControl(node) &&
-              ["Install", "Install…"].some((label) => matching(node, label)),
+              ["Install", "Install…"].some((label) => hasLabel(node, label)),
           );
-          const staged = nodes.find((node) => matching(node, profileName) && knownControl(node));
+          const staged = nodes.find((node) => hasLabel(node, profileName) && knownControl(node));
           const pendingReview = nodes.some((node) =>
-            matching(node, "Profile not installed. Double-click to review."),
+            hasLabel(node, "Profile not installed. Double-click to review."),
           );
           if ((await probe.front()) !== settings) return;
           if (install && openedReview) {
-            await click(probe, install);
+            await probe.clickNode(install);
             await Bun.sleep(500);
           } else if (staged && pendingReview) {
-            await click(probe, staged, true);
+            const [x, y] = staged.position!;
+            const [width, height] = staged.size!;
+            await probe.doubleClickPoint(x + width / 2, y + height / 2);
             openedReview = true;
             await Bun.sleep(500);
           }
@@ -217,7 +208,7 @@ test.skipIf(!macOSUITestsEnabled)(
           const item = await waitFor(async () => {
             const windows = await probe.windows(mail, 10).catch(() => []);
             const controls = flattenAX(windows);
-            if (controls.some((node) => matching(node, "Mail Privacy Protection"))) {
+            if (controls.some((node) => hasLabel(node, "Mail Privacy Protection"))) {
               const namedProtect = controls.find(
                 (node) =>
                   typeof (node.title ?? node.description ?? node.value) === "string" &&
@@ -259,11 +250,11 @@ test.skipIf(!macOSUITestsEnabled)(
                 (node) =>
                   node.role === "AXButton" &&
                   node.enabled !== false &&
-                  matching(node, "Continue") &&
+                  hasLabel(node, "Continue") &&
                   knownControl(node),
               );
               if (button) {
-                await click(probe, button);
+                await probe.clickNode(button);
                 await Bun.sleep(500);
               }
               return;
@@ -278,8 +269,8 @@ test.skipIf(!macOSUITestsEnabled)(
           const composer = async () =>
             flattenAX(await probe.windows(mail, 12)).find(
               (node) =>
-                matching(node, "Smart Mailbox Name:") ||
-                (node.role === "AXWindow" && matching(node, "New Smart Mailbox")),
+                hasLabel(node, "Smart Mailbox Name:") ||
+                (node.role === "AXWindow" && hasLabel(node, "New Smart Mailbox")),
             );
           expect(await composer()).toBeUndefined();
           try {

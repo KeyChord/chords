@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
+  pickAX,
   waitFor,
   withChordPackage,
   withMacOSProbe,
@@ -9,12 +11,11 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { collectFailures, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.journal";
 const entryText = "chord";
 const escape = 53;
-const label = (node: AXNode, text: string) =>
-  [node.title, node.description, node.value].includes(text);
 
 class Journal {
   constructor(
@@ -35,14 +36,11 @@ class Journal {
           node.role === "AXButton" &&
           node.enabled &&
           ["Continue", "Get Started", "Not Now", "Not now", "Skip"].some((text) =>
-            label(node, text),
+            hasLabel(node, text),
           ),
       );
       if (button?.position && button.size) {
-        await this.probe.clickPoint(
-          button.position[0] + button.size[0] / 2,
-          button.position[1] + button.size[1] / 2,
-        );
+        await this.probe.clickNode(button);
         return;
       }
       const window = (await this.probe.windows(bundleId)).find(({ title }) =>
@@ -67,13 +65,10 @@ class Journal {
       );
       if (onboarding) {
         const next = flattenAX([onboarding]).find(
-          (node) => node.role === "AXButton" && label(node, "Continue") && node.enabled !== false,
+          (node) =>
+            node.role === "AXButton" && hasLabel(node, "Continue") && node.enabled !== false,
         );
-        if (next?.position && next.size) {
-          const [x, y] = next.position;
-          const [width, height] = next.size;
-          await this.probe.clickPoint(x + width / 2, y + height / 2);
-        }
+        if (next?.position && next.size) await this.probe.clickNode(next);
         return;
       }
       return nodes.find(
@@ -83,10 +78,7 @@ class Journal {
     }, 12_000);
     const focused = await this.probe.focus(bundleId);
     if (focused.role !== "AXTextArea" || focused.description !== "Journal Text") {
-      await this.probe.clickPoint(
-        field.position![0] + field.size![0] / 2,
-        field.position![1] + field.size![1] / 2,
-      );
+      await this.probe.clickNode(field);
     }
     return waitFor(async () => {
       const node = await this.probe.focus(bundleId);
@@ -97,8 +89,8 @@ class Journal {
   async entry() {
     return waitFor(async () => {
       const nodes = await this.nodes();
-      if (nodes.some((node) => node.role === "AXButton" && label(node, "Done"))) return;
-      return nodes.find((node) => label(node, entryText) && node.position && node.size);
+      if (nodes.some((node) => node.role === "AXButton" && hasLabel(node, "Done"))) return;
+      return nodes.find((node) => hasLabel(node, entryText) && node.position && node.size);
     }).catch(async (cause) => {
       const visible = (await this.nodes()).filter(({ role }) =>
         ["AXStaticText", "AXHeading", "AXTextField", "AXTextArea"].includes(role ?? ""),
@@ -107,10 +99,10 @@ class Journal {
     });
   }
 
-  async selectEntry(path = ["Entry", "Edit Entry"]) {
+  async selectEntry() {
     const entry = await this.entry();
     const actionEnabled = async () =>
-      (await this.probe.menu(bundleId, ...path)).enabled || undefined;
+      (await this.probe.menu(bundleId, "Entry", "Edit Entry")).enabled || undefined;
     if (await actionEnabled()) return;
     await this.probe.selectRow(bundleId, entryText).catch(() => {});
     if (await actionEnabled()) return;
@@ -121,30 +113,19 @@ class Journal {
             ["AXRow", "AXCell", "AXButton", "AXGroup"].includes(node.role ?? "") &&
             node.position &&
             node.size?.every((dimension) => dimension > 0) &&
-            flattenAX([node]).some((child) => label(child, entryText)),
+            flattenAX([node]).some((child) => hasLabel(child, entryText)),
         )
         .sort((a, b) => a.size![0] * a.size![1] - b.size![0] * b.size![1])[0] ?? entry;
-    const [x, y] = cell.position!;
-    const [width, height] = cell.size!;
-    await this.probe.clickPoint(x + width / 2, y + height / 2);
+    await this.probe.clickNode(cell);
     await waitFor(actionEnabled, 8_000).catch(async (cause) => {
       throw new Error(
-        "The saved Journal entry did not enable " +
-          path.join(" > ") +
-          ": " +
+        "The saved Journal entry did not enable Entry > Edit Entry: " +
           JSON.stringify({
             row: { role: cell.role, id: cell.id, position: cell.position, size: cell.size },
             focus: await this.probe.focus(bundleId),
             controls: (await this.nodes())
-              .filter((node) => node.role === "AXButton" || label(node, entryText))
-              .map(({ role, title, description, id, position, size }) => ({
-                role,
-                title,
-                description,
-                id,
-                position,
-                size,
-              }))
+              .filter((node) => node.role === "AXButton" || hasLabel(node, entryText))
+              .map(pickAX("role", "title", "description", "id", "position", "size"))
               .slice(0, 30),
           }),
         { cause },
@@ -154,12 +135,10 @@ class Journal {
 
   async closeDialog() {
     const cancel = (await this.nodes()).find(
-      (node) => node.role === "AXButton" && node.enabled && label(node, "Cancel"),
+      (node) => node.role === "AXButton" && node.enabled && hasLabel(node, "Cancel"),
     );
     if (cancel?.position && cancel.size) {
-      const [x, y] = cancel.position;
-      const [width, height] = cancel.size;
-      await this.probe.clickPoint(x + width / 2, y + height / 2);
+      await this.probe.clickNode(cancel);
     } else {
       await this.probe.key(escape);
     }
@@ -171,9 +150,7 @@ class Journal {
   async entryList() {
     const back = await this.probe.windowElement(bundleId, "BackButton", "AXButton");
     if (back?.enabled && back.position && back.size) {
-      const [x, y] = back.position;
-      const [width, height] = back.size;
-      await this.probe.clickPoint(x + width / 2, y + height / 2);
+      await this.probe.clickNode(back);
       await waitFor(
         async () =>
           !(await this.probe.windowElement(bundleId, "BackButton", "AXButton")) || undefined,
@@ -189,7 +166,7 @@ class Journal {
     await waitFor(async () => {
       const menu = await this.probe.menu(bundleId, "View", name).catch(() => undefined);
       if (menu?.mark) return true;
-      return (await this.nodes()).find((node) => label(node, name) && selected(node));
+      return (await this.nodes()).find((node) => hasLabel(node, name) && selected(node));
     });
   }
 
@@ -204,21 +181,13 @@ class Journal {
           node.size?.every((dimension) => dimension > 0),
       ),
     );
-    const [x, y] = target.position!;
-    const [width, height] = target.size!;
-    await this.probe.clickPoint(x + width / 2, y + height / 2);
+    await this.probe.clickNode(target);
     await this.section(name);
   }
 
   async panel(sequence: string, expression: RegExp) {
     const shown = async () =>
-      (await this.nodes()).find(
-        (node) =>
-          node.role !== "AXButton" &&
-          [node.title, node.description, node.value].some(
-            (value) => typeof value === "string" && expression.test(value),
-          ),
-      );
+      (await this.nodes()).find((node) => node.role !== "AXButton" && hasLabel(node, expression));
     expect(await shown()).toBeUndefined();
     try {
       await this.app.runChecked(sequence);
@@ -241,8 +210,7 @@ const cases: Record<string, (journal: Journal) => Promise<void>> = {
     const typed = async () => (await probe.focus(bundleId)).value === entryText || undefined;
     await probe.typeText(entryText);
     if (!(await waitFor(typed, 1_500).catch(() => undefined))) {
-      const copy = Bun.spawn(["/usr/bin/pbcopy"], { stdin: new Blob([entryText]) });
-      expect(await copy.exited).toBe(0);
+      await probe.copyText(entryText);
       if ((await probe.focus(bundleId)).value) await probe.press(bundleId, "Edit", "Select All");
       await probe.press(bundleId, "Edit", "Paste");
     }
@@ -267,7 +235,7 @@ const cases: Record<string, (journal: Journal) => Promise<void>> = {
         return (
           /^(Journal )?Settings$/.test(window.title ?? "") ||
           ["General", "Notifications"].every((heading) =>
-            items.some((item) => item.role === "AXButton" && label(item, heading)),
+            items.some((item) => item.role === "AXButton" && hasLabel(item, heading)),
           )
         );
       });
@@ -343,11 +311,11 @@ const cases: Record<string, (journal: Journal) => Promise<void>> = {
     const confirm = await waitFor(async () => {
       const nodes = await journal.nodes();
       const deleteLabel = nodes.find(
-        (node) => node.role === "AXButton" && label(node, "Delete Entry"),
+        (node) => node.role === "AXButton" && hasLabel(node, "Delete Entry"),
       );
       if (deleteLabel) return deleteLabel;
-      return nodes.some((node) => label(node, "Delete Entry?"))
-        ? nodes.find((node) => node.role === "AXButton" && label(node, "Delete"))
+      return nodes.some((node) => hasLabel(node, "Delete Entry?"))
+        ? nodes.find((node) => node.role === "AXButton" && hasLabel(node, "Delete"))
         : undefined;
     });
     await journal.probe.pressControl(
@@ -356,7 +324,7 @@ const cases: Record<string, (journal: Journal) => Promise<void>> = {
       confirm.title ?? confirm.description ?? "Delete Entry",
     );
     await waitFor(async () =>
-      (await journal.nodes()).some((node) => label(node, entryText)) ? undefined : true,
+      (await journal.nodes()).some((node) => hasLabel(node, entryText)) ? undefined : true,
     );
     await waitFor(async () =>
       (await journal.nodes()).find(
@@ -385,9 +353,9 @@ const cases: Record<string, (journal: Journal) => Promise<void>> = {
     await waitFor(async () => {
       const nodes = await journal.nodes();
       return (
-        (!nodes.some((node) => label(node, entryText)) &&
+        (!nodes.some((node) => hasLabel(node, entryText)) &&
           ["No Entries", "To add an entry, click the plus button."].every((title) =>
-            nodes.some((node) => node.role === "AXStaticText" && label(node, title)),
+            nodes.some((node) => node.role === "AXStaticText" && hasLabel(node, title)),
           )) ||
         undefined
       );
@@ -432,39 +400,23 @@ const cases: Record<string, (journal: Journal) => Promise<void>> = {
   },
 };
 
-test("every Journal binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/journal/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Journal chords manage a local entry and switch the app's views",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         const journal = new Journal(app, probe);
         await journal.ready();
-        const failures: string[] = [];
+        const { check, finish } = collectFailures("Journal");
         for (const [sequence, run] of Object.entries(cases)) {
-          try {
+          await check(sequence, async () => {
             if ((await probe.front()) !== bundleId) await probe.activate(bundleId);
             await run(journal);
-            console.log(`Journal ${sequence} passed`);
-          } catch (error) {
-            failures.push(`Journal ${sequence}: ${error}`);
-          }
+          });
         }
-        if (failures.length) throw new Error(failures.join("\n"));
+        finish();
       }),
     );
   },

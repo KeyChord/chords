@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
+  pickAX,
   runCommand,
   waitFor,
   withChordPackage,
@@ -12,6 +14,7 @@ import {
   type AXNode,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { expectMenuToggle, testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.keychainaccess";
 const ticketViewer = "com.apple.Ticket-Viewer";
@@ -41,7 +44,7 @@ async function dismissPasswordPrompt(probe: MacOSProbe) {
     ({ role, title }) => role === "AXButton" && title === "Open Keychain Access",
   );
   if (!open?.position || !open.size) return false;
-  await probe.clickPoint(open.position[0] + open.size[0] / 2, open.position[1] + open.size[1] / 2);
+  await probe.clickNode(open);
   return true;
 }
 
@@ -66,35 +69,21 @@ async function readyViewer(probe: MacOSProbe) {
   );
 }
 
-test("every Keychain Access binding has a behavior case", async () => {
-  const file = Bun.file(new URL("../chords/com/apple/keychainaccess/macos.toml", import.meta.url));
-  const definition = Bun.TOML.parse(await file.text()) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(
-    [
-      ...Object.keys(fileDialogs),
-      ...Object.keys(toggles),
-      ...Object.keys(sortTitles),
-      "gf",
-      "gv",
-      "gt",
-      "gc",
-      "gi",
-      "fe",
-    ].sort(),
-  );
-});
+testBindingCoverage(import.meta.url, [
+  ...Object.keys(fileDialogs),
+  ...Object.keys(toggles),
+  ...Object.keys(sortTitles),
+  "gf",
+  "gv",
+  "gt",
+  "gc",
+  "gi",
+  "fe",
+]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Keychain Access opens its command dialogs, focuses search, and changes the viewer",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     for (const key of [
       "User Has Acknowledged Passwords App Dialog",
       "User Has Acknowledged Passwords App Dialog For New Item",
@@ -150,11 +139,9 @@ test.skipIf(!macOSUITestsEnabled)(
           } finally {
             const cancel = await button("Cancel");
             if (cancel?.position && cancel.size) {
-              await probe.pressControl(bundleId, "AXButton", "Cancel").catch(async () => {
-                const [x, y] = cancel.position!;
-                const [width, height] = cancel.size!;
-                await probe.clickPoint(x + width / 2, y + height / 2);
-              });
+              await probe
+                .pressControl(bundleId, "AXButton", "Cancel")
+                .catch(() => probe.clickNode(cancel));
               await waitFor(async () => !(await button(...titles)) || undefined, 8_000).catch(
                 async (cause) => {
                   const focused = await probe.window(bundleId);
@@ -187,20 +174,9 @@ test.skipIf(!macOSUITestsEnabled)(
         await app.runChecked("gf");
         await waitFor(async () => ((await focus()) ? true : undefined));
 
-        const viewMenu = async () => flattenAX([await probe.menu(bundleId, "View")]);
         for (const [sequence, suffix] of Object.entries(toggles)) {
-          const item = async () =>
-            (await viewMenu()).find(
-              (node) => node.title === "Show " + suffix || node.title === "Hide " + suffix,
-            );
-          const initial = await waitFor(item);
-          await app.runChecked(sequence);
-          await waitFor(async () => {
-            const current = await item();
-            return current && current.title !== initial.title ? current : undefined;
-          });
-          await app.runChecked(sequence);
-          await waitFor(async () => ((await item())?.title === initial.title ? true : undefined));
+          const title = new RegExp(`^(Show|Hide) ${suffix}$`);
+          await expectMenuToggle(app, probe, bundleId, sequence, "View", title);
         }
 
         expect(await probe.front()).toBe(bundleId);
@@ -222,10 +198,6 @@ test.skipIf(!macOSUITestsEnabled)(
 test.skipIf(!macOSUITestsEnabled)(
   "Keychain Access inspects and offers export for a disposable certificate",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     const scratch = await mkdtemp(join(tmpdir(), "chordtest-keychain-"));
     const keychain = join(scratch, "Chordtest.keychain-db");
     const item = "Chordtest Certificate";
@@ -289,20 +261,13 @@ test.skipIf(!macOSUITestsEnabled)(
             ).catch(async (cause) => {
               const labels = (await keychains())
                 .filter(({ role }) => ["AXOutline", "AXCell", "AXStaticText"].includes(role ?? ""))
-                .map(({ role, title, description, value }) => ({
-                  role,
-                  title,
-                  description,
-                  value,
-                }));
+                .map(pickAX("role", "title", "description", "value"));
               throw new Error(
                 "The disposable keychain did not appear: " + JSON.stringify(labels.slice(0, 35)),
                 { cause },
               );
             });
-            const [keychainX, keychainY] = fixtureKeychain.position!;
-            const [keychainWidth, keychainHeight] = fixtureKeychain.size!;
-            await probe.clickPoint(keychainX + keychainWidth / 2, keychainY + keychainHeight / 2);
+            await probe.clickNode(fixtureKeychain);
             const selected = await fixtureRow();
             if (selected && !selected.selected) {
               const keychainLabel = [
@@ -324,18 +289,12 @@ test.skipIf(!macOSUITestsEnabled)(
               const category = (await keychains()).find(
                 (node) =>
                   ["AXRadioButton", "AXButton", "AXTab"].includes(node.role ?? "") &&
-                  [node.title, node.description, node.value].includes("Certificates") &&
+                  hasLabel(node, "Certificates") &&
                   node.position &&
                   node.size,
               );
-              if (category && !category.selected && category.value !== 1) {
-                const [categoryX, categoryY] = category.position!;
-                const [categoryWidth, categoryHeight] = category.size!;
-                await probe.clickPoint(
-                  categoryX + categoryWidth / 2,
-                  categoryY + categoryHeight / 2,
-                );
-              }
+              if (category && !category.selected && category.value !== 1)
+                await probe.clickNode(category);
             }
             const cell = await waitFor(findCertificate, 12_000).catch(async (cause) => {
               const labels = (await keychains()).filter(
@@ -355,9 +314,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 { cause },
               );
             });
-            const [x, y] = cell.position!;
-            const [width, height] = cell.size!;
-            await probe.clickPoint(x + width / 2, y + height / 2);
+            await probe.clickNode(cell);
             const itemInfoEnabled = async () =>
               (await probe.menu(bundleId, "File", "Get Info")).enabled || undefined;
             if (!(await itemInfoEnabled())) {
@@ -434,11 +391,7 @@ test.skipIf(!macOSUITestsEnabled)(
                 async (cause) => {
                   const state = {
                     menu: await Promise.all(titles.map(sortItem)),
-                    columns: (await columns()).map(({ title, description, sortDirection }) => ({
-                      title,
-                      description,
-                      sortDirection,
-                    })),
+                    columns: (await columns()).map(pickAX("title", "description", "sortDirection")),
                   };
                   throw new Error(
                     `Keychain Access did not sort by ${title}: ${JSON.stringify(state)}`,

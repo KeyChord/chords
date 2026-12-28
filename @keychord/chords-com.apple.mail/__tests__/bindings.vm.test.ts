@@ -1,21 +1,20 @@
 import { expect, test } from "bun:test";
 import {
   flattenAX,
+  hasLabel,
   macOSUITestsEnabled,
   waitFor,
   withChordPackage,
   withMacOSProbe,
-  type AXNode,
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 const mail = "com.apple.mail";
 const command = 1 << 20;
 const escape = 53;
 const closeWindow = 13;
-const hasLabel = (node: AXNode, label: string) =>
-  [node.title, node.description, node.value].includes(label);
 
 const dialogs = {
   "g,": { path: ["Mail", "Settings…"], label: "Default email reader:", dismiss: closeWindow },
@@ -51,28 +50,18 @@ const unavailableItems = {
   md: ["Edit", "Delete"],
 } as const;
 
-test("every Mail binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/mail/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  const cases = [
-    "j/",
-    "nb",
-    "ns", // Covered in the configured account session.
-    "nw",
-    "vm",
-    ...Object.keys(dialogs),
-    ...Object.keys(showHideItems),
-    ...Object.keys(markedItems),
-    ...Object.keys(sortItems),
-    ...Object.keys(unavailableItems),
-  ];
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(cases.sort());
-});
+testBindingCoverage(import.meta.url, [
+  "j/",
+  "nb",
+  "ns", // Covered in the configured account session.
+  "nw",
+  "vm",
+  ...Object.keys(dialogs),
+  ...Object.keys(showHideItems),
+  ...Object.keys(markedItems),
+  ...Object.keys(sortItems),
+  ...Object.keys(unavailableItems),
+]);
 
 async function openViewer(probe: MacOSProbe) {
   await probe.activate(mail);
@@ -89,9 +78,7 @@ async function openViewer(probe: MacOSProbe) {
         (node) => node.role === "AXButton" && hasLabel(node, "Continue"),
       );
       if (button?.position && button.size) {
-        const [x, y] = button.position;
-        const [width, height] = button.size;
-        await probe.clickPoint(x + width / 2, y + height / 2);
+        await probe.clickNode(button);
         return;
       }
     }
@@ -120,10 +107,6 @@ test.skipIf(!macOSUITestsEnabled)(
   async () => {
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
-        console.log(
-          "guest macOS",
-          Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-        );
         await openViewer(probe);
         const windowNodes = async () =>
           flattenAX([await probe.window(mail, 10), ...(await probe.windows(mail, 10))]);
@@ -243,10 +226,6 @@ test.skipIf(!macOSUITestsEnabled)(
   async () => {
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
-        console.log(
-          "guest macOS",
-          Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-        );
         await openViewer(probe);
         const viewMenu = async () => flattenAX([await probe.menu(mail, "View")]);
         for (const [sequence, labels] of Object.entries(showHideItems)) {
@@ -329,10 +308,6 @@ test.skipIf(!macOSUITestsEnabled)(
   async () => {
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
-        console.log(
-          "guest macOS",
-          Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-        );
         await openViewer(probe);
         for (const [sequence, path] of Object.entries(unavailableItems)) {
           expect(await expectDisabled(app, probe, sequence, path)).toBe(true);
