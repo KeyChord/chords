@@ -722,7 +722,7 @@ file = 'vscode-command.js'
 'qh' = { name = 'QA: History', '@input:command' = [
   'testing.toggleTestingPeekHistory',
 ], shortcut = 'alt+h' }
-'qs' = { name = 'QA: Show Recent Output', '@input:command' = [
+'qs' = { name = 'QA: Run Tests Again', '@input:command' = [
   'testing.reRunLastRun',
 ], shortcut = 'cmd+; l' }
 '?qc' = { name = 'QA Coverage' }
