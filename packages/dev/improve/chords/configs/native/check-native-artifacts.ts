@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { execaSync } from "@chord/com.npmjs.execa";
@@ -48,6 +48,17 @@ function checkModuleNamesAreUnique(root: string, run: Run): number {
   return 0;
 }
 
+/**
+ * The `target/` file that a committed add-on is a copy of. `vp pack` bundles each add-on under
+ * `js/native/` with a content hash in its name, and copies a vendored package's add-ons under the
+ * vendoring package's `js/` and `target/`, which moon doesn't rebuild.
+ */
+function builtAddonOf(addon: string): string {
+  return addon
+    .replace(/^.*\/(?:js|target)\/(?=@keychord\/)/, "")
+    .replace(/\/js\/native\/(.+)-[0-9a-f]{12}\.node$/, "/target/$1.node");
+}
+
 export function checkNativeArtifacts(): number {
   if (process.platform !== "darwin") {
     console.log("[native-check] not macOS, skipping native artifact check");
@@ -74,7 +85,14 @@ export function checkNativeArtifacts(): number {
   // removing otool's first line, which contains the input filename.
   const codeOf = (path: string) =>
     run("otool", ["-tV", path]).stdout.split("\n").slice(1).join("\n");
-  const snapshots = new Map<string, { code: string; original: Buffer }>();
+  const committedCode = new Map<string, string>();
+  // A rebuild replaces all of a package's js/ and target/, and its js/ files name the hashed addons.
+  const outputs = new Set(
+    addons.flatMap((addon) => {
+      const owner = builtAddonOf(addon).split("/target/")[0];
+      return [`${owner}/js`, `${owner}/target`];
+    }),
+  );
 
   try {
     for (const addon of addons) {
@@ -85,12 +103,17 @@ export function checkNativeArtifacts(): number {
       if (committed.failed) continue; // Newly added addons have no HEAD version.
       const path = join(temporary, "committed.node");
       writeFileSync(path, committed.stdout);
-      snapshots.set(addon, { code: codeOf(path), original: readFileSync(join(root, addon)) });
+      committedCode.set(addon, codeOf(path));
     }
+    for (const output of outputs)
+      cpSync(join(root, output), join(temporary, output), { recursive: true });
 
     run("moon", ["run", ":build-native"], { stdio: "inherit" });
-    const stale = [...snapshots]
-      .filter(([addon, before]) => codeOf(addon) !== before.code)
+    const rebuiltCode = new Map<string, string | undefined>();
+    for (const built of new Set([...committedCode.keys()].map(builtAddonOf)))
+      rebuiltCode.set(built, existsSync(join(root, built)) ? codeOf(built) : undefined);
+    const stale = [...committedCode]
+      .filter(([addon, code]) => rebuiltCode.get(builtAddonOf(addon)) !== code)
       .map(([addon]) => addon);
     if (stale.length) {
       console.error(
@@ -100,14 +123,16 @@ export function checkNativeArtifacts(): number {
         `Rebuilding produced different machine code for:\n${stale.map((addon) => `  ${addon}`).join("\n")}`,
       );
       console.error(
-        "Stage the rebuilt artifacts and commit again:\n    git add @keychord/*/target",
+        "Rebuild the packages that vendor them too, then commit the results:\n    vp run build\n    git add @keychord/*/js @keychord/*/target",
       );
       return 1;
     }
 
-    // Restore only the checked addons to their pre-check bytes, preserving any
-    // local edits and leaving other target files untouched.
-    for (const [addon, { original }] of snapshots) writeFileSync(join(root, addon), original);
+    // Put back the pre-check files, preserving any local edits.
+    for (const output of outputs) {
+      rmSync(join(root, output), { recursive: true });
+      cpSync(join(temporary, output), join(root, output), { recursive: true });
+    }
     console.log("[native-check] native artifacts are up to date");
     return 0;
   } finally {
