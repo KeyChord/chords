@@ -206,7 +206,7 @@ function openNodeHalf(path) {
 	return native;
 }
 // \0keychord-native:safari
-const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/safari/safari-3f2a83b860e0.node", import.meta.url).href };
+const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/safari/safari-99f9dcd9de04.node", import.meta.url).href };
 const nativeTarget = process.platform + "-" + process.arch;
 const nativeFile = nativeFiles[nativeTarget];
 if (!nativeFile) throw new Error("[chord-native] safari has no add-on for " + nativeTarget);
@@ -250,46 +250,30 @@ function loadSafari() {
 /**
 * Safari handler for Chord's Bun runtime.
 *
-* Bun handles the small amount of `defaults`/application lifecycle work. Safari and the
-* Accessibility API are driven in-process by `Sources/KeychordChordsComAppleNativeSafari/safari.swift`, compiled by
-* `@keychord/config` to `target/<triple>/safari/safari.node`.
+* Bun handles the `defaults` lookup. Safari and the Accessibility API are driven in-process by
+* `Sources/KeychordChordsComAppleNativeSafari/safari.swift`,
+* compiled by `@keychord/config` to `target/<triple>/safari/safari.node`.
 */
-const safariDomain = "com.apple.Safari";
 function runSafariJavaScript(source) {
 	loadSafari().runJavaScript(source);
 }
-async function readBooleanDefault(domain, key) {
-	const result = await runCommand([
+async function allowsJavaScriptFromAppleEvents() {
+	const subprocess = Bun.spawn([
 		"/usr/bin/defaults",
 		"read",
-		domain,
-		key
-	], true);
-	return result.exitCode === 0 && result.stdout.trim() === "1";
-}
-async function runCommand(command, allowFailure = false) {
-	const subprocess = Bun.spawn(command, {
+		"com.apple.Safari",
+		"AllowJavaScriptFromAppleEvents"
+	], {
 		stdin: "ignore",
 		stdout: "pipe",
-		stderr: "pipe"
+		stderr: "ignore"
 	});
-	const [exitCode, stdout, stderr] = await Promise.all([
-		subprocess.exited,
-		new Response(subprocess.stdout).text(),
-		new Response(subprocess.stderr).text()
-	]);
-	if (exitCode !== 0 && !allowFailure) {
-		const detail = stderr.trim();
-		throw new Error(`Command failed with exit code ${exitCode}: ${command.join(" ")}${detail ? `\n${detail}` : ""}`);
-	}
-	return {
-		exitCode,
-		stdout
-	};
+	const [exitCode, stdout] = await Promise.all([subprocess.exited, new Response(subprocess.stdout).text()]);
+	return exitCode === 0 && stdout.trim() === "1";
 }
 function buildSafariHandler() {
 	return async function safari() {
-		if (!await readBooleanDefault(safariDomain, "AllowJavaScriptFromAppleEvents")) {
+		if (!await allowsJavaScriptFromAppleEvents()) {
 			await loadSafari().openDeveloperSettings();
 			return;
 		}

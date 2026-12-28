@@ -216,9 +216,7 @@ async function managedScreens(command) {
 		"--identifiers"
 	]);
 	if (!output) return [];
-	const entries = JSON.parse(output.startsWith("[") ? output : `[${output}]`);
-	if (!Array.isArray(entries)) throw new Error("Invalid BetterDisplay virtual-screen list");
-	return entries.flatMap((entry) => {
+	return JSON.parse(output.startsWith("[") ? output : `[${output}]`).flatMap((entry) => {
 		const target = typeof entry?.name === "string" && managedTarget(entry.name);
 		return target && entry.deviceType === "VirtualScreen" && /^[1-9]\d*$/.test(entry.tagID) ? [{
 			tagID: entry.tagID,

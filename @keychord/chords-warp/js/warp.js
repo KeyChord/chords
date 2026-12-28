@@ -3116,7 +3116,7 @@ function configuredShortcut(binding) {
     })
     .join(" ");
 }
-function configuredWarpHandler(keybindingsPath) {
+function buildWarpHandler(keybindingsPath = configuredKeybindingsPath()) {
   return async function command(action, defaultShortcut) {
     const documents = loadAll(
       await Bun.file(keybindingsPath)
@@ -3146,10 +3146,6 @@ function configuredWarpHandler(keybindingsPath) {
           : configuredShortcut(binding);
     if (!shortcut) throw new Error(`Assign a keyboard shortcut to ${action} in Warp's settings.`);
     await tap(shortcut);
-    return true;
   };
-}
-function buildWarpHandler(keybindingsPath = configuredKeybindingsPath()) {
-  return configuredWarpHandler(keybindingsPath);
 }
 export { buildWarpHandler as default };

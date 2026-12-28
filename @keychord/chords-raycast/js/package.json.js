@@ -3,30 +3,19 @@ var name = "@keychord/chords-raycast";
 var displayName = "Raycast";
 var version = "0.0.1";
 var description = "Chords for Raycast: open a query's first result and move through results, pages and sections.";
-var categories = ["Utilities"];
 var repository = {
 	"type": "git",
 	"url": "https://github.com/KeyChord/chords-raycast"
 };
 var type = "module";
-var imports = { "#/*": "./src/js/*" };
 var scripts = { "test": "bun test --isolate" };
-var dependencies = {
-	"@improvelabs/rex": "catalog:",
-	"array-uniq": "latest",
-	"brace-expansion": "latest",
-	"js-yaml": "latest",
-	"just-zip-it": "latest"
-};
+var dependencies = { "@improvelabs/rex": "catalog:" };
 var devDependencies = {
 	"@keychord/chordtest": "workspace:*",
 	"@keychord/config": "catalog:",
 	"@keychord/tsconfig": "catalog:",
-	"@types/bun": "latest",
-	"@types/js-yaml": "latest",
-	"@types/node": "26.6.5"
+	"@types/bun": "latest"
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
 	"com": { "raycast": {
 		"macos": { "macos.toml": {
@@ -155,14 +144,11 @@ var package_default = {
 	displayName,
 	version,
 	description,
-	categories,
 	repository,
 	type,
-	imports,
 	scripts,
 	dependencies,
 	devDependencies,
-	packageManager,
 	chords
 };
-export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, imports, name, packageManager, repository, scripts, type, version };
+export { chords, package_default as default, dependencies, description, devDependencies, displayName, name, repository, scripts, type, version };

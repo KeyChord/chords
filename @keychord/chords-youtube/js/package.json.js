@@ -3,7 +3,6 @@ var name = "@keychord/chords-youtube";
 var displayName = "YouTube";
 var version = "0.0.1";
 var description = "Chords for YouTube in a Chromium browser or Brave web app.";
-var categories = ["Media"];
 var repository = {
   type: "git",
   url: "https://github.com/KeyChord/chords-youtube",
@@ -11,13 +10,13 @@ var repository = {
 var type = "module";
 var scripts = { test: "bun test --isolate" };
 var devDependencies = {
+  "@chord/dev.improve.chords.devtools": "workspace:*",
   "@keychord/chordtest": "workspace:*",
   "@keychord/config": "catalog:",
   "@keychord/tsconfig": "catalog:",
   "@types/bun": "^1.4.3",
   "happy-dom": "^21.0.1",
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
   com: {
     brave: {
@@ -205,23 +204,19 @@ var package_default = {
   displayName,
   version,
   description,
-  categories,
   repository,
   type,
   scripts,
   devDependencies,
-  packageManager,
   chords,
 };
 export {
-  categories,
   chords,
   package_default as default,
   description,
   devDependencies,
   displayName,
   name,
-  packageManager,
   repository,
   scripts,
   type,

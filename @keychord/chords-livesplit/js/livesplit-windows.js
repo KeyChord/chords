@@ -1,3 +1,41 @@
+// ../../packages/dev/improve/chords/devtools/evaluate.ts
+/** Runs an expression in the page behind a DevTools endpoint and returns its value. */
+function evaluateInPage(endpoint, expression, options) {
+	return new Promise((resolve, reject) => {
+		const socket = new WebSocket(endpoint);
+		const finish = (error, value) => {
+			clearTimeout(timer);
+			socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
+			socket.close();
+			if (error) reject(error);
+			else resolve(value);
+		};
+		const timer = setTimeout(() => finish(new Error(options.unresponsive)), options.timeout ?? 5e3);
+		socket.onopen = () => socket.send(JSON.stringify({
+			id: 1,
+			method: "Runtime.evaluate",
+			params: {
+				expression,
+				returnByValue: true,
+				awaitPromise: true,
+				userGesture: options.userGesture
+			}
+		}));
+		socket.onerror = () => finish(new Error(options.unreachable));
+		socket.onclose = () => finish(new Error(options.closed));
+		socket.onmessage = (event) => {
+			try {
+				const message = JSON.parse(String(event.data));
+				if (message.id !== 1) return;
+				const exception = message.result?.exceptionDetails;
+				if (message.error || exception) finish(new Error(message.error?.message ?? exception?.exception?.description ?? exception?.text));
+				else finish(void 0, message.result?.result?.value);
+			} catch (error) {
+				finish(error);
+			}
+		};
+	});
+}
 // src/js/livesplit/devtools.ts
 const WEB_ORIGIN = "https://one.livesplit.org";
 function connectionName(target) {
@@ -13,44 +51,13 @@ function getSocketURL(target, endpoint, mode) {
 	} catch {}
 }
 function evaluate(url, body, mode) {
-	return new Promise((resolve, reject) => {
-		const socket = new WebSocket(url);
-		const finish = (error, value) => {
-			clearTimeout(timeout);
-			socket.onopen = socket.onerror = socket.onmessage = socket.onclose = null;
-			socket.close();
-			if (error) reject(error);
-			else resolve(value);
-		};
-		const connection = connectionName(mode);
-		const timeout = setTimeout(() => finish(/* @__PURE__ */ new Error(`LiveSplit One did not respond to the ${connection} command.`)), 5e3);
-		const guard = mode === "chromium" ? `if (location.origin !== ${JSON.stringify(WEB_ORIGIN)} || !document.hasFocus()) {
+	const connection = connectionName(mode);
+	return evaluateInPage(url, `(async () => { ${mode === "chromium" ? `if (location.origin !== ${JSON.stringify(WEB_ORIGIN)} || !document.hasFocus()) {
           throw new Error("Focus the LiveSplit One timer window before using this chord.");
-        }` : "";
-		socket.onopen = () => {
-			socket.send(JSON.stringify({
-				id: 1,
-				method: "Runtime.evaluate",
-				params: {
-					expression: `(async () => { ${guard} ${body}\n })()`,
-					awaitPromise: true,
-					returnByValue: true
-				}
-			}));
-		};
-		socket.onerror = () => finish(/* @__PURE__ */ new Error(`Could not connect to LiveSplit One's ${connection}.`));
-		socket.onclose = () => finish(/* @__PURE__ */ new Error("LiveSplit One closed before the command completed."));
-		socket.onmessage = (event) => {
-			try {
-				const message = JSON.parse(String(event.data));
-				if (message.id !== 1) return;
-				const exception = message.result?.exceptionDetails;
-				if (message.error || exception) finish(new Error(message.error?.message ?? exception?.exception?.description ?? exception?.text));
-				else finish(void 0, message.result?.result?.value);
-			} catch (error) {
-				finish(error);
-			}
-		};
+        }` : ""} ${body}\n })()`, {
+		unresponsive: `LiveSplit One did not respond to the ${connection} command.`,
+		unreachable: `Could not connect to LiveSplit One's ${connection}.`,
+		closed: "LiveSplit One closed before the command completed."
 	});
 }
 async function runLiveSplitDevTools(body, port, mode) {
@@ -79,9 +86,8 @@ async function runLiveSplitDevTools(body, port, mode) {
 }
 // src/js/livesplit/page.ts
 const ACTIONS = ["TOGGLE_MILLISECONDS"];
-async function runInPage(action) {
+async function runInPage() {
 	try {
-		if (action !== "TOGGLE_MILLISECONDS") throw new Error(`Unknown LiveSplit One action: ${String(action)}`);
 		const accuracies = [
 			"Seconds",
 			"Tenths",
@@ -189,15 +195,15 @@ async function runInPage(action) {
 /** Returns the body of an async function, as WKWebView's callAsyncJavaScript expects. */
 function buildLiveSplitJavaScript(action) {
 	if (!ACTIONS.includes(action)) throw new Error(`Unknown LiveSplit One action: ${action}`);
-	return `return await (${runInPage.toString()})(${JSON.stringify(action)});`;
+	return `return await (${runInPage.toString()})();`;
 }
-// src/js/livesplit/devtools-handler.ts
-function buildDevToolsHandler(port, mode) {
-	if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("The LiveSplit One debugging port must be an integer between 1 and 65535.");
+// src/js/livesplit/queue.ts
+/** Finishes each command, including connecting, before the next one reads the layout. */
+function buildActionQueue(run) {
 	let previous = Promise.resolve();
 	return function handler(action) {
 		const pending = previous.then(async () => {
-			const value = await runLiveSplitDevTools(buildLiveSplitJavaScript(action), port, mode);
+			const value = await run(buildLiveSplitJavaScript(action));
 			const result = JSON.parse(String(value));
 			if (result.ok !== true) throw new Error(result.error ?? "LiveSplit One action failed.");
 			return true;
@@ -205,6 +211,11 @@ function buildDevToolsHandler(port, mode) {
 		previous = pending.catch(() => void 0);
 		return pending;
 	};
+}
+// src/js/livesplit/devtools-handler.ts
+function buildDevToolsHandler(port, mode) {
+	if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("The LiveSplit One debugging port must be an integer between 1 and 65535.");
+	return buildActionQueue((body) => runLiveSplitDevTools(body, port, mode));
 }
 // src/js/livesplit-windows.ts
 function buildHandler(port = 9422) {

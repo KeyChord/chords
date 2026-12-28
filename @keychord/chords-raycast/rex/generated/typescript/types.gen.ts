@@ -4,7 +4,6 @@
 export type RaycastState = {
   /** Raycast's when it has the keyboard, otherwise the app in front. */
   bundleId: string | null;
-  frontmostBundleId: string | null;
   role: string | null;
   placeholder: string | null;
   description: string | null;

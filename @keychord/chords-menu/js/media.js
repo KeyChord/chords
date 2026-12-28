@@ -206,7 +206,7 @@ function openNodeHalf(path) {
 	return native;
 }
 // \0keychord-native:menu
-const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/menu/menu-ef21a1d21890.node", import.meta.url).href };
+const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/menu/menu-8276eedae0f2.node", import.meta.url).href };
 const nativeTarget = process.platform + "-" + process.arch;
 const nativeFile = nativeFiles[nativeTarget];
 if (!nativeFile) throw new Error("[chord-native] menu has no add-on for " + nativeTarget);

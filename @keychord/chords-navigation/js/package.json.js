@@ -3,7 +3,6 @@ var name = "@keychord/chords-navigation";
 var displayName = "Navigation";
 var version = "0.0.1";
 var description = "Go back, continue, dismiss dialogs and press numbered options in whichever app is focused, through Accessibility.";
-var categories = ["Input"];
 var repository = {
 	"type": "git",
 	"url": "https://github.com/KeyChord/chords-navigation"
@@ -18,7 +17,6 @@ var devDependencies = {
 	"@keychord/tsconfig": "catalog:",
 	"@types/bun": "latest"
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
 	"linux.toml": {
 		"name": "Navigation",
@@ -100,13 +98,11 @@ var package_default = {
 	displayName,
 	version,
 	description,
-	categories,
 	repository,
 	type,
 	scripts,
 	dependencies,
 	devDependencies,
-	packageManager,
 	chords
 };
-export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };
+export { chords, package_default as default, dependencies, description, devDependencies, displayName, name, repository, scripts, type, version };

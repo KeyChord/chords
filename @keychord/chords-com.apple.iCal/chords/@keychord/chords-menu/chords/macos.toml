@@ -5,7 +5,6 @@ chord = '>=0.3.0'
 
 [on.menu]
 file = 'menu.js'
-args = []
 
 [on.tray]
 file = 'tray.js'
@@ -34,7 +33,6 @@ file = 'media.js'
 
 '<>/(.+)' = { name = 'Menu Bar: Search $1', '@input:menu' = ['SEARCH', '$1'] }
 
-
 '?<>0' = { name = 'Menu Bar: Apple Logo' }
 '?<>"1-9"' = { name = 'Tray: Select Icon' }
 '?<>-' = { name = 'Menu Bar: Notch / Tray From Right' }
@@ -48,10 +46,7 @@ file = 'media.js'
 '<>([\[\]]?-?(?:0|[1-9][0-9]*)[lr]?[\[\]]*[.,]?)' = { name = 'Menu Bar: Select / Click Item', '@keydown:select' = [
   'KEYDOWN',
   '$1',
-], '@input:select' = [
-  'INPUT',
-  '$1',
-] }
+], '@input:select' = ['INPUT', '$1'] }
 
 # Completing the bare minus clicks the notch; typing a negative index only previews that item.
 '<>-' = { name = 'Menu Bar: Click Notch', '@input:tray' = ['NOTCH'] }
@@ -142,139 +137,72 @@ file = 'media.js'
 '<>wm' = { name = 'Window: Minimize', shortcut = 'cmd+m' }
 '<>wl' = { name = 'Window Menu: Left', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Left',
-  ],
+  ['Window', 'Move & Resize', 'Left'],
 ] }
 '<>wr' = { name = 'Window Menu: Right', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Right',
-  ],
+  ['Window', 'Move & Resize', 'Right'],
 ] }
 '<>wt' = { name = 'Window Menu: Top', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Top',
-  ],
+  ['Window', 'Move & Resize', 'Top'],
 ] }
 '<>wb' = { name = 'Window Menu: Bottom', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Bottom',
-  ],
+  ['Window', 'Move & Resize', 'Bottom'],
 ] }
 '<>wtl' = { name = 'Window Menu: Top Left', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Top Left',
-  ],
+  ['Window', 'Move & Resize', 'Top Left'],
 ] }
 '<>wtr' = { name = 'Window Menu: Top Right', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Top Right',
-  ],
+  ['Window', 'Move & Resize', 'Top Right'],
 ] }
 '<>wbl' = { name = 'Window Menu: Bottom Left', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Bottom Left',
-  ],
+  ['Window', 'Move & Resize', 'Bottom Left'],
 ] }
 '<>wbr' = { name = 'Window Menu: Bottom Right', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Bottom Right',
-  ],
+  ['Window', 'Move & Resize', 'Bottom Right'],
 ] }
 '<>wlr' = { name = 'Window Menu: Left & Right', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Left & Right',
-  ],
+  ['Window', 'Move & Resize', 'Left & Right'],
 ] }
 '<>wrl' = { name = 'Window Menu: Right & Left', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Right & Left',
-  ],
+  ['Window', 'Move & Resize', 'Right & Left'],
 ] }
 '<>wtb' = { name = 'Window Menu: Top & Bottom', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Top & Bottom',
-  ],
+  ['Window', 'Move & Resize', 'Top & Bottom'],
 ] }
 '<>wbt' = { name = 'Window Menu: Bottom & Top', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Bottom & Top',
-  ],
+  ['Window', 'Move & Resize', 'Bottom & Top'],
 ] }
 '<>wx' = { name = 'Window Menu: Quarters', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Quarters',
-  ],
+  ['Window', 'Move & Resize', 'Quarters'],
 ] }
 '<>wo' = { name = 'Window Menu: Return to Previous Size', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Move & Resize',
-    'Return to Previous Size',
-  ],
+  ['Window', 'Move & Resize', 'Return to Previous Size'],
 ] }
 '<>wz' = { name = 'Window Menu: Zoom', '@input:menu' = ['BY_PATH', ['Window', 'Zoom']] }
 '<>wf' = { name = 'Window Menu: Fill', '@input:menu' = ['BY_PATH', ['Window', 'Fill']] }
 '<>wc' = { name = 'Window Menu: Center', '@input:menu' = ['BY_PATH', ['Window', 'Center']] }
 '<>wfl' = { name = 'Window Menu: Left of Screen', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Full Screen Tile',
-    'Left of Screen',
-  ],
+  ['Window', 'Full Screen Tile', 'Left of Screen'],
 ] }
 '<>wfr' = { name = 'Window Menu: Right of Screen', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Full Screen Tile',
-    'Right of Screen',
-  ],
+  ['Window', 'Full Screen Tile', 'Right of Screen'],
 ] }
 '<>waf' = { name = 'Window Menu: Bring All to Front', '@input:menu' = [
   'BY_PATH',
-  [
-    'Window',
-    'Bring All to Front',
-  ],
+  ['Window', 'Bring All to Front'],
 ] }

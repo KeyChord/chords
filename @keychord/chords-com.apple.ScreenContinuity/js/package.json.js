@@ -3,7 +3,6 @@ var name = "@keychord/chords-com.apple.ScreenContinuity";
 var displayName = "iPhone Mirroring";
 var version = "0.0.1";
 var description = "Chords for iPhone Mirroring (com.apple.ScreenContinuity).";
-var categories = ["macOS"];
 var repository = {
 	"type": "git",
 	"url": "https://github.com/KeyChord/chords-com.apple.ScreenContinuity"
@@ -21,7 +20,6 @@ var devDependencies = {
 	"@keychord/tsconfig": "catalog:",
 	"@types/bun": "latest"
 };
-var packageManager = "pnpm@12.11.2";
 var chords = { "com": { "apple": { "ScreenContinuity": { "macos.toml": {
 	"name": "iPhone Mirroring",
 	"on": {
@@ -83,13 +81,11 @@ var package_default = {
 	displayName,
 	version,
 	description,
-	categories,
 	repository,
 	type,
 	scripts,
 	dependencies,
 	devDependencies,
-	packageManager,
 	chords
 };
-export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };
+export { chords, package_default as default, dependencies, description, devDependencies, displayName, name, repository, scripts, type, version };

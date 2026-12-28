@@ -11,7 +11,6 @@ export type MonitorEvents = {
 /** Swift `@RexModule class MonitorModule`. */
 export interface MonitorModule extends RexModule<MonitorEvents> {
   focusMonitor(target: string, options?: RexCallOptions): Promise<void>;
-  setMonitorResolution(width: number | bigint, height: number | bigint, options?: RexCallOptions): Promise<void>;
 }
 
 let library: RexLibrary | undefined;
@@ -24,7 +23,6 @@ export function loadLibrary(): RexLibrary {
         name: "Monitor",
         fingerprints: [
           ["focusMonitor","0","b20cd98645fa6429"],
-          ["setMonitorResolution","0","818e606d8a5ac44c"],
         ],
       },
     },

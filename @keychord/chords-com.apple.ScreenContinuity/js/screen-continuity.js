@@ -382,7 +382,7 @@ function openNodeHalf(path) {
 	return native;
 }
 // \0keychord-native:screenContinuity
-const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/screenContinuity/screenContinuity-c5a559ca83d3.node", import.meta.url).href };
+const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/screenContinuity/screenContinuity-ccf675edb530.node", import.meta.url).href };
 const nativeTarget = process.platform + "-" + process.arch;
 const nativeFile = nativeFiles[nativeTarget];
 if (!nativeFile) throw new Error("[chord-native] screenContinuity has no add-on for " + nativeTarget);
@@ -421,25 +421,21 @@ function clampDevicePoints(points, bounds) {
 	}));
 }
 // src/js/utils/screen-continuity-native.ts
-function openScreenContinuityAddon() {
-	return {
-		getScreenBounds: () => loadScreenContinuity().getScreenBounds(),
-		async clickPoints(request) {
-			const { bounds, points, hover } = JSON.parse(request);
-			if (hover) await mouse({ action: "up" });
-			await clickPoints({
-				...bounds.windowBounds,
-				windowId: bounds.windowId
-			}, hover ? points.map(({ x, y }) => ({
-				x,
-				y,
-				click: "MOVE"
-			})) : clampDevicePoints(points, bounds), () => loadScreenContinuity().validateScreenBounds(JSON.stringify(bounds)));
-		}
-	};
+async function getMirroredScreen() {
+	return JSON.parse(await loadScreenContinuity().getScreenBounds());
+}
+async function clickMirroredScreen(screen, points, hover) {
+	if (hover) await mouse({ action: "up" });
+	await clickPoints({
+		...screen.windowBounds,
+		windowId: screen.windowId
+	}, hover ? points.map(({ x, y }) => ({
+		x,
+		y,
+		click: "MOVE"
+	})) : clampDevicePoints(points, screen), () => loadScreenContinuity().validateScreenBounds(JSON.stringify(screen)));
 }
 // src/js/screen-continuity.ts
-let addon;
 let pending = Promise.resolve();
 function buildScreenContinuityHandler(mode = "TAP") {
 	return function click(sequence) {
@@ -451,14 +447,8 @@ function buildScreenContinuityHandler(mode = "TAP") {
 			return Promise.reject(error);
 		}
 		const action = pending.then(async () => {
-			addon ??= openScreenContinuityAddon();
-			const bounds = JSON.parse(await addon.getScreenBounds());
-			const points = resolveClickSequence(positions, bounds, mode !== "HOVER");
-			await addon.clickPoints(JSON.stringify({
-				bounds,
-				points,
-				...mode === "HOVER" ? { hover: true } : {}
-			}));
+			const screen = await getMirroredScreen();
+			await clickMirroredScreen(screen, resolveClickSequence(positions, screen, mode !== "HOVER"), mode === "HOVER");
 		});
 		pending = action.catch(() => {});
 		return action;

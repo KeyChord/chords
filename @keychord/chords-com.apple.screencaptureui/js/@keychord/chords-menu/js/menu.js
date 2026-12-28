@@ -256,7 +256,7 @@ function openNodeHalf(path) {
 // \0keychord-native:menu
 const nativeFiles = {
   "darwin-arm64": new URL(
-    "native/aarch64-apple-darwin/menu/menu-ef21a1d21890.node",
+    "native/aarch64-apple-darwin/menu/menu-8276eedae0f2.node",
     import.meta.url,
   ).href,
 };

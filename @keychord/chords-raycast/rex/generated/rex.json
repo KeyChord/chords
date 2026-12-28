@@ -73,7 +73,7 @@
         },
         {
           "async": true,
-          "fingerprint": "b7a9e4082983af81",
+          "fingerprint": "ce25454e01eea5b4",
           "javascriptName": "readState",
           "js": false,
           "kind": "function",
@@ -84,7 +84,7 @@
           ],
           "rs": false,
           "swiftReturnType": "RaycastState",
-          "text": "async ()->RaycastState{bundle_id:string?,frontmost_bundle_id:string?,role:string?,placeholder:string?,description:string?,focused:bool,value:string?,window_open:bool?}"
+          "text": "async ()->RaycastState{bundle_id:string?,role:string?,placeholder:string?,description:string?,focused:bool,value:string?,window_open:bool?}"
         },
         {
           "async": true,
@@ -178,10 +178,6 @@
           "swiftType": "String?"
         },
         {
-          "name": "frontmostBundleId",
-          "swiftType": "String?"
-        },
-        {
           "name": "role",
           "swiftType": "String?"
         },
@@ -207,7 +203,7 @@
         }
       ],
       "kind": "record",
-      "layout": "RaycastState{bundle_id:string?,frontmost_bundle_id:string?,role:string?,placeholder:string?,description:string?,focused:bool,value:string?,window_open:bool?}",
+      "layout": "RaycastState{bundle_id:string?,role:string?,placeholder:string?,description:string?,focused:bool,value:string?,window_open:bool?}",
       "name": "RaycastState"
     }
   ]

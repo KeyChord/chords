@@ -6,7 +6,6 @@ export type { RexCallOptions, RexModule };
 
 export interface RaycastState {
   bundleId: string | null;
-  frontmostBundleId: string | null;
   role: string | null;
   placeholder: string | null;
   description: string | null;
@@ -17,7 +16,6 @@ export interface RaycastState {
 
 export interface RaycastStateInput {
   bundleId?: string | null | undefined;
-  frontmostBundleId?: string | null | undefined;
   role?: string | null | undefined;
   placeholder?: string | null | undefined;
   description?: string | null | undefined;
@@ -55,7 +53,7 @@ export function loadLibrary(): RexLibrary {
           ["unwatch","0","abf2f7f049d9720e"],
           ["nextChange","0","37c67de77b3dbb0f"],
           ["open","0","abf2f7f049d9720e"],
-          ["readState","0","b7a9e4082983af81"],
+          ["readState","0","ce25454e01eea5b4"],
           ["setSearch","0","549a1cde28b292a5"],
           ["navigateBack","0","1d25f4abf88644f1"],
           ["activateSearch","0","549a1cde28b292a5"],

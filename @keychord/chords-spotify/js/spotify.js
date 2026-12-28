@@ -1,18 +1,58 @@
 import { onAppLaunch, onAppTerminate, setAppNeedsRelaunch } from "chord";
+// src/js/spotify/dom.ts
+function visible(element) {
+  if (!element.isConnected || element.closest('[hidden], [aria-hidden="true"], [inert]'))
+    return false;
+  for (let parent = element; parent; parent = parent.parentElement) {
+    const style = getComputedStyle(parent);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+  }
+  return true;
+}
+function waitFor(find, message) {
+  const found = find();
+  if (found !== void 0) return Promise.resolve(found);
+  return new Promise((resolve, reject) => {
+    const observer = new MutationObserver(() => {
+      const value = find();
+      if (value !== void 0) {
+        clearTimeout(timer);
+        observer.disconnect();
+        resolve(value);
+      }
+    });
+    const timer = setTimeout(() => {
+      observer.disconnect();
+      reject(new Error(message));
+    }, 1500);
+    observer.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
+  });
+}
+/** Source of a `Dom`, for the argument of a serialized page function. */
+const domSource = `{ visible: ${visible.toString()}, waitFor: ${waitFor.toString()} }`;
 // src/js/now-playing.ts
-function runInPage$2(action, seconds) {
+const ACTIONS$2 = [
+  "BAR_PREVIOUS",
+  "BAR_NEXT",
+  "BAR_PLAY",
+  "BAR_HALT",
+  "BAR_REPEAT",
+  "BAR_LYRICS",
+  "BAR_QUEUE",
+  "BAR_CONNECT",
+  "BAR_MINIPLAYER",
+  "BAR_FULLSCREEN",
+  "BAR_SHUFFLE",
+  "BAR_SCRUB",
+];
+function runInPage$2(action, seconds, { visible }) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
       throw new Error("The selected page is not the Spotify desktop app.");
-    function visible(element) {
-      if (!element.isConnected || element.closest('[hidden], [aria-hidden="true"], [inert]'))
-        return false;
-      for (let parent = element; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (style.display === "none" || style.visibility === "hidden") return false;
-      }
-      return true;
-    }
     function available(element, label) {
       if (
         !element ||
@@ -94,23 +134,7 @@ function runInPage$2(action, seconds) {
   }
 }
 function buildSpotifyBarJavaScript(action, seconds) {
-  if (
-    ![
-      "BAR_PREVIOUS",
-      "BAR_NEXT",
-      "BAR_PLAY",
-      "BAR_HALT",
-      "BAR_REPEAT",
-      "BAR_LYRICS",
-      "BAR_QUEUE",
-      "BAR_CONNECT",
-      "BAR_MINIPLAYER",
-      "BAR_FULLSCREEN",
-      "BAR_SHUFFLE",
-      "BAR_SCRUB",
-    ].includes(action)
-  )
-    throw new Error(`Unknown Spotify action: ${action}`);
+  if (!ACTIONS$2.includes(action)) throw new Error(`Unknown Spotify action: ${action}`);
   let target;
   if (action === "BAR_SCRUB") {
     if (typeof seconds === "string" && !/^\d+$/.test(seconds))
@@ -119,7 +143,7 @@ function buildSpotifyBarJavaScript(action, seconds) {
     if (!Number.isSafeInteger(target) || target < 0)
       throw new Error("Scrub time must be a non-negative safe integer.");
   }
-  return `(${runInPage$2.toString()})(${JSON.stringify(action)}, ${JSON.stringify(target) ?? "undefined"})`;
+  return `(${runInPage$2.toString()})(${JSON.stringify(action)}, ${JSON.stringify(target) ?? "undefined"}, ${domSource})`;
 }
 // src/js/navigation.ts
 async function gotoLikedSongs() {
@@ -185,19 +209,20 @@ function buildSpotifyNavigationJavaScript() {
   return `(${gotoLikedSongs.toString()})()`;
 }
 // src/js/now-playing-view.ts
-async function runInPage$1(action) {
+const ACTIONS$1 = [
+  "NP_TOGGLE",
+  "NP_HIDE",
+  "NP_EXPAND",
+  "NP_MINIMIZE",
+  "NP_ARTWORK",
+  "NP_CANVAS",
+  "NP_ARTIST_IMAGE",
+  "NP_LYRICS",
+];
+async function runInPage$1(action, { visible, waitFor }) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
       throw new Error("The selected page is not the Spotify desktop app.");
-    function visible(element) {
-      if (!element.isConnected || element.closest('[hidden], [aria-hidden="true"], [inert]'))
-        return false;
-      for (let parent = element; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (style.display === "none" || style.visibility === "hidden") return false;
-      }
-      return true;
-    }
     const find = (selector, scope = document) =>
       [...scope.querySelectorAll(selector)].find(visible);
     const panel = () => find('aside[aria-label="Now playing view"]');
@@ -212,29 +237,6 @@ async function runInPage$1(action) {
       )
         throw new Error(`The ${label} control is unavailable in Spotify's Now Playing view.`);
       element.click();
-    }
-    function waitFor(find, message) {
-      const found = find();
-      if (found !== void 0) return Promise.resolve(found);
-      return new Promise((resolve, reject) => {
-        const observer = new MutationObserver(() => {
-          const value = find();
-          if (value !== void 0) {
-            clearTimeout(timer);
-            observer.disconnect();
-            resolve(value);
-          }
-        });
-        const timer = setTimeout(() => {
-          observer.disconnect();
-          reject(new Error(message));
-        }, 1500);
-        observer.observe(document.documentElement, {
-          subtree: true,
-          childList: true,
-          attributes: true,
-        });
-      });
     }
     async function collapse() {
       const button = minimize();
@@ -303,36 +305,28 @@ async function runInPage$1(action) {
   }
 }
 function buildSpotifyNowPlayingJavaScript(action) {
-  if (
-    ![
-      "NP_TOGGLE",
-      "NP_HIDE",
-      "NP_EXPAND",
-      "NP_MINIMIZE",
-      "NP_ARTWORK",
-      "NP_CANVAS",
-      "NP_ARTIST_IMAGE",
-      "NP_LYRICS",
-    ].includes(action)
-  )
-    throw new Error(`Unknown Spotify action: ${action}`);
-  return `(${runInPage$1.toString()})(${JSON.stringify(action)})`;
+  if (!ACTIONS$1.includes(action)) throw new Error(`Unknown Spotify action: ${action}`);
+  return `(${runInPage$1.toString()})(${JSON.stringify(action)}, ${domSource})`;
 }
 // src/js/page.ts
-async function runInPage(action, index) {
+const ACTIONS = [
+  "MORE",
+  "REMOVE",
+  "QUEUE",
+  "EXCLUDE",
+  "JAM",
+  "SONG_RADIO",
+  "ARTIST",
+  "ALBUM",
+  "CREDITS",
+  "COPY_LINK",
+  "EMBED",
+];
+async function runInPage(action, index, { visible, waitFor }) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
       throw new Error("The selected page is not the Spotify desktop app.");
-    function visible(element) {
-      if (!element.isConnected || element.closest('[hidden], [aria-hidden="true"], [inert]'))
-        return false;
-      for (let parent = element; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (style.display === "none" || style.visibility === "hidden") return false;
-      }
-      return true;
-    }
-    function click(element, label) {
+    function available(element, label) {
       if (
         !element ||
         !visible(element) ||
@@ -340,30 +334,7 @@ async function runInPage(action, index) {
         element.getAttribute("aria-disabled") === "true"
       )
         throw new Error(`The ${label} action is unavailable for playlist track #${index}.`);
-      element.click();
-    }
-    function waitFor(find, message) {
-      const found = find();
-      if (found !== void 0) return Promise.resolve(found);
-      return new Promise((resolve, reject) => {
-        const observer = new MutationObserver(() => {
-          const value = find();
-          if (value !== void 0) {
-            observer.disconnect();
-            clearTimeout(timer);
-            resolve(value);
-          }
-        });
-        const timer = setTimeout(() => {
-          observer.disconnect();
-          reject(new Error(message));
-        }, 1200);
-        observer.observe(document.body, {
-          childList: true,
-          subtree: true,
-          attributes: true,
-        });
-      });
+      return element;
     }
     const menus = () => [...document.querySelectorAll('[role="menu"]')].filter(visible);
     const items = (menu) =>
@@ -395,7 +366,7 @@ async function runInPage(action, index) {
       "Could not dismiss the previous Spotify menu.",
     );
     row.scrollIntoView({ block: "nearest" });
-    click(row.querySelector('[data-testid="more-button"]') ?? void 0, "More");
+    available(row.querySelector('[data-testid="more-button"]') ?? void 0, "More").click();
     const menu = await waitFor(
       () => menus().find((candidate) => items(candidate).length > 0),
       `Spotify did not open the menu for playlist track #${index}.`,
@@ -421,15 +392,10 @@ async function runInPage(action, index) {
     }[action];
     let scope = menu;
     if (action === "COPY_LINK" || action === "EMBED") {
-      const share = items(menu).find((item) => label(item) === "Share");
-      if (
-        !share ||
-        !visible(share) ||
-        share.hasAttribute("disabled") ||
-        share.getAttribute("aria-disabled") === "true"
-      )
-        throw new Error(`The Share action is unavailable for playlist track #${index}.`);
-      share.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      available(
+        items(menu).find((item) => label(item) === "Share"),
+        "Share",
+      ).dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
       scope = await waitFor(
         () =>
           menus().find(
@@ -440,10 +406,10 @@ async function runInPage(action, index) {
         `The ${wanted[0]} action is unavailable for playlist track #${index}.`,
       );
     }
-    click(
+    available(
       wanted.map((text) => items(scope).find((item) => label(item) === text)).find(Boolean),
       wanted[0],
-    );
+    ).click();
     return JSON.stringify({ ok: true });
   } catch (error) {
     return JSON.stringify({
@@ -456,55 +422,27 @@ function buildSpotifyJavaScript(action, index) {
   if (action === "LIKED_SONGS") return buildSpotifyNavigationJavaScript();
   if (action.startsWith("NP_")) return buildSpotifyNowPlayingJavaScript(action);
   if (action.startsWith("BAR_")) return buildSpotifyBarJavaScript(action, index);
-  if (
-    ![
-      "MORE",
-      "REMOVE",
-      "QUEUE",
-      "EXCLUDE",
-      "JAM",
-      "SONG_RADIO",
-      "ARTIST",
-      "ALBUM",
-      "CREDITS",
-      "COPY_LINK",
-      "EMBED",
-    ].includes(action)
-  )
-    throw new Error(`Unknown Spotify action: ${action}`);
+  if (!ACTIONS.includes(action)) throw new Error(`Unknown Spotify action: ${action}`);
   if (typeof index === "string" && !/^\d+$/.test(index))
     throw new Error("Playlist track number must be a positive safe integer.");
   const target = Number(index);
   if (!Number.isSafeInteger(target) || target < 1)
     throw new Error("Playlist track number must be a positive safe integer.");
-  return `(${runInPage.toString()})(${JSON.stringify(action)}, ${target})`;
+  return `(${runInPage.toString()})(${JSON.stringify(action)}, ${target}, ${domSource})`;
 }
-// src/js/spotify/cdp.ts
-function isSpotifyTarget(target) {
-  if (target.type !== "page" || !target.webSocketDebuggerUrl) return false;
-  try {
-    return new URL(target.url).hostname === "xpui.app.spotify.com";
-  } catch {
-    return false;
-  }
-}
-function evaluate(target, expression) {
+// ../../packages/dev/improve/chords/devtools/evaluate.ts
+/** Runs an expression in the page behind a DevTools endpoint and returns its value. */
+function evaluateInPage(endpoint, expression, options) {
   return new Promise((resolve, reject) => {
-    const socket = new WebSocket(target.webSocketDebuggerUrl);
-    let settled = false;
+    const socket = new WebSocket(endpoint);
     const finish = (error, value) => {
-      if (settled) return;
-      settled = true;
       clearTimeout(timer);
       socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
       socket.close();
       if (error) reject(error);
       else resolve(value);
     };
-    const timer = setTimeout(
-      () => finish(/* @__PURE__ */ new Error("The Spotify app did not respond to the command.")),
-      5e3,
-    );
+    const timer = setTimeout(() => finish(new Error(options.unresponsive)), options.timeout ?? 5e3);
     socket.onopen = () =>
       socket.send(
         JSON.stringify({
@@ -514,14 +452,12 @@ function evaluate(target, expression) {
             expression,
             returnByValue: true,
             awaitPromise: true,
-            userGesture: true,
+            userGesture: options.userGesture,
           },
         }),
       );
-    socket.onerror = () =>
-      finish(/* @__PURE__ */ new Error("Could not connect to the Spotify app."));
-    socket.onclose = () =>
-      finish(/* @__PURE__ */ new Error("The Spotify app closed before the command completed."));
+    socket.onerror = () => finish(new Error(options.unreachable));
+    socket.onclose = () => finish(new Error(options.closed));
     socket.onmessage = (event) => {
       try {
         const message = JSON.parse(String(event.data));
@@ -538,6 +474,23 @@ function evaluate(target, expression) {
         finish(error);
       }
     };
+  });
+}
+// src/js/spotify/cdp.ts
+function isSpotifyTarget(target) {
+  if (target.type !== "page" || !target.webSocketDebuggerUrl) return false;
+  try {
+    return new URL(target.url).hostname === "xpui.app.spotify.com";
+  } catch {
+    return false;
+  }
+}
+function evaluate(target, expression) {
+  return evaluateInPage(target.webSocketDebuggerUrl, expression, {
+    unresponsive: "The Spotify app did not respond to the command.",
+    unreachable: "Could not connect to the Spotify app.",
+    closed: "The Spotify app closed before the command completed.",
+    userGesture: true,
   });
 }
 async function findFocusedTarget(targets) {
@@ -571,8 +524,7 @@ async function runSpotifyJavaScript(source, port) {
   if (!target) throw new Error("Focus the Spotify app before using Spotify chords.");
   return evaluate(target, source);
 }
-// src/js/spotify/app.ts
-const spotifyBundleId = "com.spotify.client";
+// ../../packages/dev/improve/chords/devtools/relaunch.ts
 async function run(command, allowedExitCodes = [0]) {
   const child = Bun.spawn(command, {
     stdin: "ignore",
@@ -589,7 +541,18 @@ async function run(command, allowedExitCodes = [0]) {
     throw new Error(stderr.trim() || `${command[0]} failed (exit ${exitCode}).`);
   return stdout;
 }
-function configureSpotifyDebugging(port) {
+/**
+ * Restarts a running or newly launched app once if it lacks the debugging port. An app that
+ * the user quits stays closed.
+ */
+function configureDebugging({
+  bundleId,
+  processName,
+  port,
+  extraArguments = [],
+  customProfileError,
+  extraInstancesError,
+}) {
   let pendingRestartPid = null;
   let restartDeadline = 0;
   let checks = Promise.resolve();
@@ -601,12 +564,9 @@ function configureSpotifyDebugging(port) {
       if (!command.trim()) return;
       const debuggingPort = /(?:^|\s)--remote-debugging-port(?:=|\s+)(\d+)(?=\s|$)/.exec(command);
       const needsRelaunch = Number(debuggingPort?.[1]) !== port;
-      setAppNeedsRelaunch(spotifyBundleId, needsRelaunch);
+      setAppNeedsRelaunch(bundleId, needsRelaunch);
       if (!needsRelaunch) return;
-      if (command.includes("--user-data-dir"))
-        throw new Error(
-          "Start Spotify's custom user-data directory with the debugging port manually.",
-        );
+      if (command.includes("--user-data-dir")) throw new Error(customProfileError);
       pendingRestartPid = app.pid;
       restartDeadline = Date.now() + 1e4;
       try {
@@ -619,8 +579,8 @@ function configureSpotifyDebugging(port) {
     checks = pending.catch(() => void 0);
     return pending;
   };
-  onAppTerminate(spotifyBundleId, async (app) => {
-    setAppNeedsRelaunch(spotifyBundleId, true);
+  onAppTerminate(bundleId, async (app) => {
+    setAppNeedsRelaunch(bundleId, true);
     if (app.pid !== pendingRestartPid) return;
     pendingRestartPid = null;
     if (Date.now() > restartDeadline) return;
@@ -628,31 +588,43 @@ function configureSpotifyDebugging(port) {
       "/usr/bin/open",
       "-n",
       "-b",
-      spotifyBundleId,
+      bundleId,
       "--args",
       `--remote-debugging-port=${port}`,
+      ...extraArguments,
     ]);
   });
-  onAppLaunch(spotifyBundleId, check);
+  onAppLaunch(bundleId, check);
   return (async () => {
-    const pids = (await run(["/usr/bin/pgrep", "-x", "Spotify"], [0, 1]))
+    const pids = (await run(["/usr/bin/pgrep", "-x", processName], [0, 1]))
       .trim()
       .split(/\s+/)
       .filter(Boolean)
       .map(Number);
     if (!pids.length) {
-      setAppNeedsRelaunch(spotifyBundleId, true);
+      setAppNeedsRelaunch(bundleId, true);
       return;
     }
     if (pids.length !== 1 || !Number.isSafeInteger(pids[0]) || pids[0] <= 0) {
-      setAppNeedsRelaunch(spotifyBundleId, true);
-      throw new Error("Close extra Spotify instances before enabling debugging.");
+      setAppNeedsRelaunch(bundleId, true);
+      throw new Error(extraInstancesError);
     }
     await check({
       pid: pids[0],
-      bundleId: spotifyBundleId,
+      bundleId,
     });
   })();
+}
+// src/js/spotify/app.ts
+function configureSpotifyDebugging(port) {
+  return configureDebugging({
+    bundleId: "com.spotify.client",
+    processName: "Spotify",
+    port,
+    customProfileError:
+      "Start Spotify's custom user-data directory with the debugging port manually.",
+    extraInstancesError: "Close extra Spotify instances before enabling debugging.",
+  });
 }
 // src/js/spotify.ts
 function buildHandler(port = 9223) {

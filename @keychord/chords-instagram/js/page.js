@@ -1,4 +1,17 @@
 // src/js/page.ts
+const ACTIONS = [
+  "HOME",
+  "REELS",
+  "MESSAGES",
+  "SEARCH",
+  "CREATE",
+  "PROFILE",
+  "STORY",
+  "STORY_REPLY",
+  "AVATAR",
+  "NOTE",
+  "CLOSE_NOTE",
+];
 async function runInPage(action, storyNumber) {
   try {
     if (location.hostname !== "instagram.com" && !location.hostname.endsWith(".instagram.com"))
@@ -58,9 +71,6 @@ async function runInPage(action, storyNumber) {
           'input[aria-label="Search input"], input[placeholder="Search"]',
         ),
       ].filter(enabled);
-    const click = (element) => {
-      element.click();
-    };
     if (action === "STORY" || action === "STORY_REPLY") {
       if (dialogs().length) throw new Error("Close the current dialog before opening a story.");
       if (location.pathname !== "/") throw new Error("Open Home before using the story chord.");
@@ -77,7 +87,7 @@ async function runInPage(action, storyNumber) {
         throw new Error(
           `Story #${storyNumber} is unavailable; the tray has ${stories.length} stories.`,
         );
-      click(story);
+      story.click();
       await waitFor(
         () => location.pathname.startsWith("/stories/") || void 0,
         `Instagram did not open story #${storyNumber}.`,
@@ -94,12 +104,12 @@ async function runInPage(action, storyNumber) {
                 ),
               ),
           );
-        click(
+        (
           await waitFor(
             replyInput,
             "This story's reply field is unavailable. Replies may be disabled for this story.",
-          ),
-        );
+          )
+        ).click();
         await waitFor(() => {
           const editor = replyInput();
           editor?.focus();
@@ -114,7 +124,7 @@ async function runInPage(action, storyNumber) {
       }
       const close = byLabel(editor, ["Close", "Cancel"]);
       if (!close) throw new Error("The note editor's Close control is unavailable.");
-      click(close);
+      close.click();
       await waitFor(
         () => !visible(editor) || !editor.isConnected || void 0,
         "The note editor did not close.",
@@ -136,13 +146,13 @@ async function runInPage(action, storyNumber) {
         throw new Error(
           "Open your own profile to use Notes. Notes must be available on your account.",
         );
-      click(note);
+      note.click();
       const editor = await waitFor(
         () => noteEditor() ?? dialogs().find((dialog) => byLabel(dialog, ["Leave a new note"])),
         "Instagram did not open the note editor.",
       );
       if (!noteEditor()) {
-        click(byLabel(editor, ["Leave a new note"]));
+        byLabel(editor, ["Leave a new note"]).click();
         await waitFor(noteEditor, "Instagram did not open the new note editor.");
       }
     } else if (action === "AVATAR") {
@@ -156,7 +166,7 @@ async function runInPage(action, storyNumber) {
             .map((image) => image.closest(clickable))
             .find((element) => element && enabled(element)));
       if (!avatar) throw new Error("Open a profile before using the avatar chord.");
-      click(avatar);
+      avatar.click();
     } else {
       for (let closed = 0; dialogs().length; closed++) {
         const dialog = dialogs().at(-1);
@@ -165,7 +175,7 @@ async function runInPage(action, storyNumber) {
           throw new Error(
             "Close the current dialog or resolve its confirmation before navigating Instagram.",
           );
-        click(close);
+        close.click();
         await waitFor(
           () => !dialog.isConnected || !visible(dialog) || void 0,
           "Instagram's current dialog did not close.",
@@ -176,7 +186,7 @@ async function runInPage(action, storyNumber) {
           () => !location.pathname.startsWith("/stories/") || byLabel(document, ["Close"]),
           "Instagram's story viewer Close control is unavailable.",
         );
-        if (close !== true) click(close);
+        if (close !== true) close.click();
         await waitFor(
           () => !location.pathname.startsWith("/stories/") || void 0,
           "Instagram's story viewer did not close.",
@@ -247,7 +257,7 @@ async function runInPage(action, storyNumber) {
           location.pathname.startsWith("/explore/") ||
           input.getAttribute("aria-label") === "Search input",
       );
-      if (!openInput) click(navigation);
+      if (!openInput) navigation.click();
       if (action === "SEARCH") {
         const input =
           openInput ??
@@ -265,7 +275,7 @@ async function runInPage(action, storyNumber) {
             byLabel(document, ["Post"]),
           "Instagram's Create post control is unavailable.",
         );
-        if (post.getAttribute("role") !== "dialog") click(post);
+        if (post.getAttribute("role") !== "dialog") post.click();
         await waitFor(
           () => dialogs().find((dialog) => /Create new post/i.test(text(dialog))),
           "Instagram did not open the post composer.",
@@ -291,22 +301,7 @@ async function runInPage(action, storyNumber) {
   }
 }
 function buildInstagramJavaScript(action, storyNumber) {
-  if (
-    ![
-      "HOME",
-      "REELS",
-      "MESSAGES",
-      "SEARCH",
-      "CREATE",
-      "PROFILE",
-      "STORY",
-      "STORY_REPLY",
-      "AVATAR",
-      "NOTE",
-      "CLOSE_NOTE",
-    ].includes(action)
-  )
-    throw new Error(`Unknown Instagram action: ${action}`);
+  if (!ACTIONS.includes(action)) throw new Error(`Unknown Instagram action: ${action}`);
   if (action === "STORY" || action === "STORY_REPLY") {
     if (
       (typeof storyNumber !== "number" &&

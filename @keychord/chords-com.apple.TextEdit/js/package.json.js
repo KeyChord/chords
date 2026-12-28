@@ -3,7 +3,6 @@ var name = "@keychord/chords-com.apple.TextEdit";
 var displayName = "TextEdit";
 var version = "0.0.2";
 var description = "Chords for TextEdit (com.apple.TextEdit).";
-var categories = ["macOS"];
 var repository = {
 	"type": "git",
 	"url": "https://github.com/KeyChord/chords-com.apple.TextEdit"
@@ -15,7 +14,6 @@ var devDependencies = {
 	"@keychord/chordtest": "workspace:*",
 	"@keychord/config": "catalog:"
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
 	"@keychord": { "chords-menu": { "chords": {
 		"linux.toml": {
@@ -88,10 +86,7 @@ var chords = {
 			"name": "macOS Menu Bar",
 			"meta": { "chord": ">=0.3.0" },
 			"on": {
-				"menu": {
-					"file": "menu.js",
-					"args": []
-				},
+				"menu": { "file": "menu.js" },
 				"tray": { "file": "tray.js" },
 				"select": { "file": "selection.js" },
 				"visibility": { "file": "visibility.js" },
@@ -567,24 +562,18 @@ var chords = {
 				"@input:menu": ["BY_PATH", ["Format", "Wrap to Page"]]
 			}
 		}
-	} } } },
-	"macos.toml": {
-		"name": "TextEdit",
-		"chords": {}
-	}
+	} } } }
 };
 var package_default = {
 	name,
 	displayName,
 	version,
 	description,
-	categories,
 	repository,
 	type,
 	scripts,
 	dependencies,
 	devDependencies,
-	packageManager,
 	chords
 };
-export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };
+export { chords, package_default as default, dependencies, description, devDependencies, displayName, name, repository, scripts, type, version };

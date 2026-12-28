@@ -9,7 +9,7 @@ import RexNodeAPI
 @RexSpec(
   name: "Monitor",
   implementation: MonitorModule.self,
-  fingerprints: ["focusMonitor": "b20cd98645fa6429", "setMonitorResolution": "818e606d8a5ac44c"],
+  fingerprints: ["focusMonitor": "b20cd98645fa6429"],
   events: [],
   observed: [],
   rs: [],
@@ -18,6 +18,4 @@ import RexNodeAPI
 nonisolated public protocol MonitorSpec: RexModuleSpec {
   /// Moves the pointer and keyboard focus to the monitor `target` names: a number, `PREVIOUS`, `NEXT`, `LEFT`, `RIGHT`, `UP` or `DOWN`.
   @MainActor func focusMonitor(target: String) async throws
-  /// Switches the monitor under the pointer to the mode closest to `width`x`height`.
-  @MainActor func setMonitorResolution(width: Int, height: Int) async throws
 }

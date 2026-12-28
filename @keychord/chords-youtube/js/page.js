@@ -1,4 +1,16 @@
 // src/js/page.ts
+const ACTIONS = [
+  "SEARCH",
+  "SEEK",
+  "PLAY",
+  "PAUSE",
+  "MUTE",
+  "AUTOPLAY",
+  "CAPTIONS",
+  "SETTINGS",
+  "THEATER",
+  "FULLSCREEN",
+];
 function runInPage(action, seconds) {
   try {
     if (location.hostname !== "youtube.com" && !location.hostname.endsWith(".youtube.com"))
@@ -15,8 +27,6 @@ function runInPage(action, seconds) {
     if (!player || !video) throw new Error("Open a YouTube video before using video chords.");
     switch (action) {
       case "SEEK": {
-        if (!Number.isSafeInteger(seconds) || seconds < 0)
-          throw new Error("Seek time must be a non-negative safe integer.");
         if (!Number.isFinite(video.duration) || video.duration <= 0)
           throw new Error("This video does not have a seekable duration yet.");
         const lastSecond = Math.max(0, Math.ceil(video.duration) - 1);
@@ -69,21 +79,7 @@ function runInPage(action, seconds) {
   }
 }
 function buildYouTubeJavaScript(action, seconds) {
-  if (
-    ![
-      "SEARCH",
-      "SEEK",
-      "PLAY",
-      "PAUSE",
-      "MUTE",
-      "AUTOPLAY",
-      "CAPTIONS",
-      "SETTINGS",
-      "THEATER",
-      "FULLSCREEN",
-    ].includes(action)
-  )
-    throw new Error(`Unknown YouTube action: ${action}`);
+  if (!ACTIONS.includes(action)) throw new Error(`Unknown YouTube action: ${action}`);
   let target;
   if (action === "SEEK") {
     if (typeof seconds === "string" && !/^\d+$/.test(seconds))

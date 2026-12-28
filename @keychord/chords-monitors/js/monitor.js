@@ -206,7 +206,7 @@ function openNodeHalf(path) {
 	return native;
 }
 // \0keychord-native:monitor
-const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/monitor/monitor-36f02b49f327.node", import.meta.url).href };
+const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/monitor/monitor-6307e73cc8f1.node", import.meta.url).href };
 const nativeTarget = process.platform + "-" + process.arch;
 const nativeFile = nativeFiles[nativeTarget];
 if (!nativeFile) throw new Error("[chord-native] monitor has no add-on for " + nativeTarget);
@@ -221,10 +221,6 @@ function loadLibrary() {
 			"focusMonitor",
 			"0",
 			"b20cd98645fa6429"
-		], [
-			"setMonitorResolution",
-			"0",
-			"818e606d8a5ac44c"
 		]]
 	} } });
 	return library;
@@ -234,36 +230,13 @@ function loadMonitor() {
 	return loadLibrary().module("Monitor");
 }
 // src/js/monitor.ts
-/** Resolution changes require a complete pair of absolute integer dimensions. */
-function parseMonitorResolution(expression) {
-	const match = typeof expression === "string" && /^([1-9]\d*)x([1-9]\d*)$/.exec(expression.trim());
-	if (!match) throw new TypeError("Expected an absolute monitor resolution such as 1920x1080");
-	const width = Number(match[1]);
-	const height = Number(match[2]);
-	if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)) throw new TypeError("Monitor resolution exceeds the safe integer range");
-	return {
-		width,
-		height
-	};
-}
 function buildMonitorHandler() {
 	let pending = Promise.resolve();
-	return function monitor(target, action = "FOCUS") {
-		let operation;
-		try {
-			if (action === "SIZE") {
-				const { width, height } = parseMonitorResolution(target);
-				operation = () => loadMonitor().setMonitorResolution(width, height);
-			} else if (action === "FOCUS") {
-				if (typeof target !== "string" || !/^(?:[1-9]\d*|PREVIOUS|NEXT|LEFT|RIGHT|UP|DOWN)$/.test(target) || /^\d/.test(target) && !Number.isSafeInteger(Number(target))) throw new TypeError("Expected a positive monitor number or direction");
-				operation = () => loadMonitor().focusMonitor(target);
-			} else throw new TypeError("Unknown monitor action");
-		} catch (error) {
-			return Promise.reject(error);
-		}
-		const result = pending.then(operation);
+	return function monitor(target) {
+		if (typeof target !== "string" || !/^(?:[1-9]\d*|PREVIOUS|NEXT|LEFT|RIGHT|UP|DOWN)$/.test(target) || /^\d/.test(target) && !Number.isSafeInteger(Number(target))) return Promise.reject(/* @__PURE__ */ new TypeError("Expected a positive monitor number or direction"));
+		const result = pending.then(() => loadMonitor().focusMonitor(target));
 		pending = result.catch(() => {});
 		return result;
 	};
 }
-export { buildMonitorHandler as default, parseMonitorResolution };
+export { buildMonitorHandler as default };

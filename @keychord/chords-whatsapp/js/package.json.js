@@ -3,7 +3,6 @@ var name = "@keychord/chords-whatsapp";
 var displayName = "WhatsApp";
 var version = "0.0.1";
 var description = "Chords for WhatsApp on macOS, Windows, and Linux X11.";
-var categories = ["Social"];
 var repository = {
 	"type": "git",
 	"url": "https://github.com/KeyChord/chords-whatsapp"
@@ -17,7 +16,6 @@ var devDependencies = {
 	"@keychord/tsconfig": "catalog:",
 	"@types/bun": "latest"
 };
-var packageManager = "pnpm@12.11.2";
 var chords = { "net": { "whatsapp": { "WhatsApp": {
 	"linux.toml": {
 		"name": "WhatsApp Web",
@@ -679,13 +677,11 @@ var package_default = {
 	displayName,
 	version,
 	description,
-	categories,
 	repository,
 	type,
 	scripts,
 	dependencies,
 	devDependencies,
-	packageManager,
 	chords
 };
-export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };
+export { chords, package_default as default, dependencies, description, devDependencies, displayName, name, repository, scripts, type, version };

@@ -252,7 +252,7 @@ function loadLibrary() {
 			[
 				"readState",
 				"0",
-				"b7a9e4082983af81"
+				"ce25454e01eea5b4"
 			],
 			[
 				"setSearch",
@@ -330,7 +330,7 @@ function init_raycast() {
 		states = /* @__PURE__ */ new WeakMap();
 		libraries = /* @__PURE__ */ new Map();
 		// \0keychord-native:raycast
-		nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/raycast/raycast-4b38c32d4e43.node", import.meta.url).href };
+		nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/raycast/raycast-b41aa7eff6e5.node", import.meta.url).href };
 		nativeTarget = process.platform + "-" + process.arch;
 		nativeFile = nativeFiles[nativeTarget];
 		if (!nativeFile) throw new Error("[chord-native] raycast has no add-on for " + nativeTarget);
@@ -397,8 +397,8 @@ function buildRaycastHandler(timeoutMs = 5e3, commands = {}) {
 	if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) throw new TypeError("Raycast's timeout must be a positive integer in milliseconds");
 	const directCommands = new Map(Object.entries(commands).map(([query, url]) => [query, commandDeeplink(url)]));
 	let pending;
-	async function open(args) {
-		const child = Bun.spawn(["/usr/bin/open", ...args], {
+	async function open(url) {
+		const child = Bun.spawn(["/usr/bin/open", url], {
 			stdout: "ignore",
 			stderr: "pipe",
 			timeout: timeoutMs
@@ -408,10 +408,7 @@ function buildRaycastHandler(timeoutMs = 5e3, commands = {}) {
 	}
 	async function run(query) {
 		const direct = directCommands.get(query) ?? (/^raycast:/i.test(query) ? commandDeeplink(query) : void 0);
-		if (direct) {
-			await open([direct]);
-			return;
-		}
+		if (direct) return open(direct);
 		await searchRaycast(query, timeoutMs);
 	}
 	return function raycast(query = "") {

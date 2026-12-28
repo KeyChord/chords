@@ -4,13 +4,11 @@ var displayName = "Menu";
 var version = "0.0.7";
 var description =
   "System shortcuts for Linux and Windows, plus application menus and the menu bar on macOS.";
-var categories = ["macOS"];
 var repository = {
   type: "git",
   url: "https://github.com/KeyChord/chords-menu",
 };
 var type = "module";
-var imports = { "#/*": "./src/js/*" };
 var scripts = { test: "bun test --isolate" };
 var dependencies = { "@improvelabs/rex": "catalog:" };
 var devDependencies = {
@@ -19,7 +17,6 @@ var devDependencies = {
   "@keychord/tsconfig": "catalog:",
   "@types/bun": "latest",
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
   "linux.toml": {
     name: "Linux System Shortcuts",
@@ -93,10 +90,7 @@ var chords = {
     name: "macOS Menu Bar",
     meta: { chord: ">=0.3.0" },
     on: {
-      menu: {
-        file: "menu.js",
-        args: [],
-      },
+      menu: { file: "menu.js" },
       tray: { file: "tray.js" },
       select: { file: "selection.js" },
       visibility: { file: "visibility.js" },
@@ -417,27 +411,21 @@ var package_default = {
   displayName,
   version,
   description,
-  categories,
   repository,
   type,
-  imports,
   scripts,
   dependencies,
   devDependencies,
-  packageManager,
   chords,
 };
 export {
-  categories,
   chords,
   package_default as default,
   dependencies,
   description,
   devDependencies,
   displayName,
-  imports,
   name,
-  packageManager,
   repository,
   scripts,
   type,

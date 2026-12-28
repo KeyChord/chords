@@ -25,30 +25,6 @@
           "rs": false,
           "swiftReturnType": "Void",
           "text": "async (string)->()"
-        },
-        {
-          "async": true,
-          "fingerprint": "818e606d8a5ac44c",
-          "javascriptName": "setMonitorResolution",
-          "js": false,
-          "kind": "function",
-          "name": "set_monitor_resolution",
-          "parameters": [
-            {
-              "name": "width",
-              "swiftType": "Int"
-            },
-            {
-              "name": "height",
-              "swiftType": "Int"
-            }
-          ],
-          "platforms": [
-            "apple"
-          ],
-          "rs": false,
-          "swiftReturnType": "Void",
-          "text": "async (i64,i64)->()"
         }
       ],
       "name": "Monitor",

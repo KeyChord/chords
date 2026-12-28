@@ -3,7 +3,6 @@ var name = "@keychord/chords-betterdisplay";
 var displayName = "BetterDisplay";
 var version = "0.0.1";
 var description = "Set the resolution of the display under the pointer with BetterDisplay.";
-var categories = ["Utilities"];
 var repository = {
 	"type": "git",
 	"url": "https://github.com/KeyChord/chords-betterdisplay"
@@ -22,7 +21,6 @@ var devDependencies = {
 	"@types/bun": "latest",
 	"@types/validator": "^13.15.10"
 };
-var packageManager = "pnpm@12.11.2";
 var chords = { "macos.toml": {
 	"name": "BetterDisplay",
 	"meta": { "chord": ">=0.3.0" },
@@ -44,13 +42,11 @@ var package_default = {
 	displayName,
 	version,
 	description,
-	categories,
 	repository,
 	type,
 	scripts,
 	dependencies,
 	devDependencies,
-	packageManager,
 	chords
 };
-export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };
+export { chords, package_default as default, dependencies, description, devDependencies, displayName, name, repository, scripts, type, version };

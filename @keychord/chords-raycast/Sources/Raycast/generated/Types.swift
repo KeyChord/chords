@@ -10,7 +10,6 @@ import RexNodeAPI
 nonisolated public struct RaycastState {
   /// Raycast's when it has the keyboard, otherwise the app in front.
   public var bundleId: String? = nil
-  public var frontmostBundleId: String? = nil
   public var role: String? = nil
   public var placeholder: String? = nil
   public var description: String? = nil

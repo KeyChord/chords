@@ -3,7 +3,6 @@ var name = "@keychord/chords-com.apple.systempreferences";
 var displayName = "System Preferences";
 var version = "0.0.1";
 var description = "Open system settings panels on macOS, GNOME on Linux, and Windows.";
-var categories = ["macOS"];
 var repository = {
   type: "git",
   url: "https://github.com/KeyChord/chords-com.apple.systempreferences",
@@ -16,7 +15,6 @@ var devDependencies = {
   "@keychord/tsconfig": "catalog:",
   "@types/bun": "latest",
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
   com: {
     apple: {
@@ -413,23 +411,19 @@ var package_default = {
   displayName,
   version,
   description,
-  categories,
   repository,
   type,
   scripts,
   devDependencies,
-  packageManager,
   chords,
 };
 export {
-  categories,
   chords,
   package_default as default,
   description,
   devDependencies,
   displayName,
   name,
-  packageManager,
   repository,
   scripts,
   type,

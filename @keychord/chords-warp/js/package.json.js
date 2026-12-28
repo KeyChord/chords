@@ -3,7 +3,6 @@ var name = "@keychord/chords-warp";
 var displayName = "Warp";
 var version = "0.0.2";
 var description = "Chords for the Warp terminal.";
-var categories = ["Terminals"];
 var repository = {
   type: "git",
   url: "https://github.com/KeyChord/chords-warp",
@@ -17,7 +16,6 @@ var devDependencies = {
   "@keychord/tsconfig": "catalog:",
   "@types/js-yaml": "latest",
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
   dev: {
     warp: {
@@ -30,13 +28,7 @@ var chords = {
         "macos.toml": {
           name: "Warp",
           meta: { url: "https://docs.warp.dev/getting-started/keyboard-shortcuts" },
-          on: {
-            command: {
-              type: "js",
-              file: "warp.js",
-              args: [],
-            },
-          },
+          on: { command: { file: "warp.js" } },
           chords: {
             "?f": { name: "Find" },
             "f]": {
@@ -322,20 +314,10 @@ var chords = {
       },
     },
   },
-  "macos.toml": {
-    name: "Terminal",
-    chords: {},
-  },
   "warp.desktop.toml": {
     name: "Warp Linux and Windows Shortcuts",
     meta: { url: "https://docs.warp.dev/getting-started/keyboard-shortcuts" },
-    on: {
-      command: {
-        type: "js",
-        file: "warp.js",
-        args: [],
-      },
-    },
+    on: { command: { file: "warp.js" } },
     chords: {
       "?f": { name: "Find" },
       f: {
@@ -607,17 +589,14 @@ var package_default = {
   displayName,
   version,
   description,
-  categories,
   repository,
   type,
   scripts,
   dependencies,
   devDependencies,
-  packageManager,
   chords,
 };
 export {
-  categories,
   chords,
   package_default as default,
   dependencies,
@@ -625,7 +604,6 @@ export {
   devDependencies,
   displayName,
   name,
-  packageManager,
   repository,
   scripts,
   type,

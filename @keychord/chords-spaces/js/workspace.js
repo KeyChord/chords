@@ -24,7 +24,7 @@ async function wmctrl(args) {
 async function selectWorkspace(action, target, focusedWindowId, run = wmctrl) {
 	if (action !== SWITCH && action !== MOVE) throw new TypeError("Unknown workspace action");
 	if (target !== PREVIOUS && target !== NEXT && (typeof target !== "string" || !/^[1-9]$/.test(target))) throw new TypeError("Expected a workspace number from 1 to 9, PREVIOUS, or NEXT");
-	if (action === MOVE && (focusedWindowId === null || !Number.isInteger(focusedWindowId) || focusedWindowId < 1 || focusedWindowId > 0xffffffff)) throw new Error("No window was focused when the chord started");
+	if (action === MOVE && focusedWindowId == null) throw new Error("No window was focused when the chord started");
 	const desktops = /* @__PURE__ */ new Set();
 	let current;
 	for (const line of (await run(["-d"])).split("\n")) {

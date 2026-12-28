@@ -1,3 +1,41 @@
+// ../../packages/dev/improve/chords/devtools/evaluate.ts
+/** Runs an expression in the page behind a DevTools endpoint and returns its value. */
+function evaluateInPage(endpoint, expression, options) {
+	return new Promise((resolve, reject) => {
+		const socket = new WebSocket(endpoint);
+		const finish = (error, value) => {
+			clearTimeout(timer);
+			socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
+			socket.close();
+			if (error) reject(error);
+			else resolve(value);
+		};
+		const timer = setTimeout(() => finish(new Error(options.unresponsive)), options.timeout ?? 5e3);
+		socket.onopen = () => socket.send(JSON.stringify({
+			id: 1,
+			method: "Runtime.evaluate",
+			params: {
+				expression,
+				returnByValue: true,
+				awaitPromise: true,
+				userGesture: options.userGesture
+			}
+		}));
+		socket.onerror = () => finish(new Error(options.unreachable));
+		socket.onclose = () => finish(new Error(options.closed));
+		socket.onmessage = (event) => {
+			try {
+				const message = JSON.parse(String(event.data));
+				if (message.id !== 1) return;
+				const exception = message.result?.exceptionDetails;
+				if (message.error || exception) finish(new Error(message.error?.message ?? exception?.exception?.description ?? exception?.text));
+				else finish(void 0, message.result?.result?.value);
+			} catch (error) {
+				finish(error);
+			}
+		};
+	});
+}
 // src/js/web-desktop.ts
 const BROWSER_IDS = /* @__PURE__ */ new Set([
 	"com.google.chrome",
@@ -27,40 +65,14 @@ const SCROLL_OFFSETS = {
 	WEST: [-100, 0]
 };
 function evaluate(endpoint, expression) {
-	return new Promise((resolve, reject) => {
-		const socket = new WebSocket(endpoint);
-		function finish(error, value) {
-			clearTimeout(timer);
-			socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
-			socket.close();
-			if (error) reject(error);
-			else resolve(value);
-		}
-		const timer = setTimeout(() => finish(/* @__PURE__ */ new Error("Browser command timed out.")), 2e3);
-		socket.onopen = () => {
-			socket.send(JSON.stringify({
-				id: 1,
-				method: "Runtime.evaluate",
-				params: {
-					expression,
-					returnByValue: true,
-					awaitPromise: true
-				}
-			}));
-		};
-		socket.onclose = socket.onerror = () => finish(/* @__PURE__ */ new Error("Browser debugging connection closed."));
-		socket.onmessage = (event) => {
-			try {
-				const message = JSON.parse(String(event.data));
-				if (message.id !== 1) return;
-				const exception = message.result?.exceptionDetails;
-				const failure = message.error?.message ?? exception?.exception?.description ?? exception?.text;
-				if (failure) finish(new Error(failure));
-				else finish(void 0, message.result?.result?.value);
-			} catch (error) {
-				finish(new Error("Invalid browser debugging response.", { cause: error }));
-			}
-		};
+	return evaluateInPage(endpoint, expression, {
+		unresponsive: "Browser command timed out.",
+		unreachable: "Browser debugging connection closed.",
+		closed: "Browser debugging connection closed.",
+		timeout: 2e3
+	}).catch((error) => {
+		if (error instanceof SyntaxError) throw new Error("Invalid browser debugging response.", { cause: error });
+		throw error;
 	});
 }
 function pageEndpoint(target, port) {

@@ -207,7 +207,7 @@ function openNodeHalf(path) {
 	return native;
 }
 // \0keychord-native:whatsapp
-const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/whatsapp/whatsapp-0e2888ede15e.node", import.meta.url).href };
+const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/whatsapp/whatsapp-affa33a3bb9a.node", import.meta.url).href };
 const nativeTarget = process.platform + "-" + process.arch;
 const nativeFile = nativeFiles[nativeTarget];
 if (!nativeFile) throw new Error("[chord-native] whatsapp has no add-on for " + nativeTarget);
@@ -285,7 +285,7 @@ const info = {
 const closeInfo = {
 	kind: "ELEMENT",
 	scope: "contact-info-view-content-stack-view",
-	scopeAncestorRole: "AXWindow",
+	scopeAncestorRoles: ["AXWindow"],
 	description: "close",
 	role: "AXButton",
 	onlyIfAny: [{ identifiers: ["contact-info-view-content-stack-view"] }]
@@ -293,7 +293,7 @@ const closeInfo = {
 const infoRow = (request) => ({
 	kind: "ELEMENT",
 	scope: "contact-info-view-content-stack-view",
-	scopeParent: true,
+	scopeAncestor: 1,
 	scroll: true,
 	...request
 });
@@ -331,7 +331,7 @@ const newGroup = {
 const groupControl = (request) => [info, infoRow(request)];
 const actionSheet = {
 	scope: "ActionSheet_TitleLabel",
-	scopeAncestorRole: "AXPopover"
+	scopeAncestorRoles: ["AXPopover"]
 };
 const actionSheetOpen = { identifiers: ["ActionSheet_TitleLabel"] };
 const actionSheetButton = (description) => ({
@@ -677,26 +677,16 @@ const actions = {
 };
 function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp") {
 	let previous = Promise.resolve();
-	return function whatsapp(action, index) {
+	return async function whatsapp(action, index) {
 		let request;
 		if (action === "CHAT_GROUP_SELECT") {
-			let position;
-			try {
-				position = positiveIndex(index, "group member index");
-			} catch (error) {
-				return Promise.reject(error);
-			}
+			const position = positiveIndex(index, "group member index");
 			request = [newGroup, {
 				kind: "PARTICIPANT",
 				index: position
 			}];
 		} else if (action === "GROUP_MEMBER_SELECT" || action === "GROUP_MEMBER_REMOVE" && index !== void 0) {
-			let position;
-			try {
-				position = positiveIndex(index, "group member index");
-			} catch (error) {
-				return Promise.reject(error);
-			}
+			const position = positiveIndex(index, "group member index");
 			request = [
 				{
 					...info,
@@ -716,12 +706,7 @@ function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp") {
 				}), actionSheetButton("Remove")] : []
 			];
 		} else if (action === "CHAT_SWITCH" || action === "CHAT_INFO_AT") {
-			let position;
-			try {
-				position = positiveIndex(index, "chat index");
-			} catch (error) {
-				return Promise.reject(error);
-			}
+			const position = positiveIndex(index, "chat index");
 			request = [
 				closeInfo,
 				mainWindow,
@@ -733,12 +718,7 @@ function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp") {
 				...action === "CHAT_INFO_AT" ? [info] : []
 			];
 		} else if (index !== void 0 && (action === "VIEW_CHATS" || action === "VIEW_ARCHIVED" || action === "VIEW_CHATS_ALL" || action === "VIEW_CHATS_UNREAD" || action === "VIEW_CHATS_FAVOURITES" || action === "VIEW_CHATS_GROUPS")) {
-			let position;
-			try {
-				position = positiveIndex(index, "chat index");
-			} catch (error) {
-				return Promise.reject(error);
-			}
+			const position = positiveIndex(index, "chat index");
 			const destination = actions[action];
 			const filtered = action !== "VIEW_CHATS" && action !== "VIEW_ARCHIVED";
 			request = [
@@ -750,12 +730,7 @@ function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp") {
 				}
 			];
 		} else if (action === "CALL_CAMERA_SELECT" || action === "CALL_MICROPHONE_SELECT" || action === "CALL_SPEAKER_SELECT" || action === "CALL_REACTION_SELECT") {
-			let position;
-			try {
-				position = positiveIndex(index, "call choice");
-			} catch (error) {
-				return Promise.reject(error);
-			}
+			const position = positiveIndex(index, "call choice");
 			request = action === "CALL_REACTION_SELECT" ? [...reactions, {
 				...element(reactionButtons, "AXButton"),
 				identifiers: [reactionButtons, "ReactionsTray_PlusSign"],
@@ -765,7 +740,7 @@ function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp") {
 			}] : devicePath(action === "CALL_CAMERA_SELECT" ? "Camera" : action === "CALL_MICROPHONE_SELECT" ? "Microphone" : "Speaker", position);
 		} else if (action === "CHAT_INFO_THEME_BUBBLE_SELECT" || action === "CHAT_INFO_THEME_WALLPAPER_SELECT") {
 			const coordinates = /^([1-9]),?([1-9])$/.exec(String(index));
-			if (!coordinates) return Promise.reject(/* @__PURE__ */ new TypeError("WhatsApp palette position must be row,column (1–9)"));
+			if (!coordinates) throw new TypeError("WhatsApp palette position must be row,column (1–9)");
 			const bubble = action === "CHAT_INFO_THEME_BUBBLE_SELECT";
 			request = [...themePath(bubble ? "BUBBLE" : "WALLPAPER"), {
 				kind: "GRID",
@@ -774,7 +749,7 @@ function buildWhatsAppHandler(bundleId = "net.whatsapp.WhatsApp") {
 				column: Number(coordinates[2])
 			}];
 		} else if (Object.hasOwn(actions, action)) request = actions[action];
-		else return Promise.reject(/* @__PURE__ */ new TypeError(`Unknown WhatsApp action: ${action}`));
+		else throw new TypeError(`Unknown WhatsApp action: ${action}`);
 		const result = previous.then(async () => {
 			let steps = Array.isArray(request) ? request : [request];
 			while (steps.length > 0) {

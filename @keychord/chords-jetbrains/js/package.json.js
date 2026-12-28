@@ -4,24 +4,19 @@ var displayName = "JetBrains";
 var version = "0.0.1";
 var description =
   "Chords for JetBrains IDEs, including IntelliJ IDEA, PyCharm, GoLand, WebStorm and RustRover.";
-var categories = ["Editors"];
 var repository = {
   type: "git",
   url: "https://github.com/KeyChord/chords-jetbrains",
 };
 var type = "module";
 var scripts = { test: "bun test --isolate" };
-var dependencies = {
-  "nano-spawn-compat": "latest",
-  outdent: "latest",
-};
+var dependencies = { outdent: "latest" };
 var devDependencies = {
   "@keychord/chordtest": "workspace:*",
   "@keychord/config": "catalog:",
   "@keychord/tsconfig": "catalog:",
   "@types/bun": "^1.4.3",
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
   "base-linux.toml": {
     name: "JetBrains Linux Chords",
@@ -740,32 +735,26 @@ var chords = {
       "?f": { name: "Find/File" },
       fr: {
         name: "Find and Replace",
-        command: "Replace...",
         shortcut: "cmd+r",
       },
       "f]": {
         name: "Find: Next",
-        command: "Find Next / Move to Next Occurrence",
         shortcut: "cmd+g",
       },
       "f[": {
         name: "Find: Previous",
-        command: "Find Previous / Move to Previous Occurrence",
         shortcut: "cmd+shift+g",
       },
       fg: {
         name: "Find Globally",
-        command: "Find in Files...",
         shortcut: "cmd+shift+f",
       },
       frg: {
         name: "Find and Replace Globally",
-        command: "Replace in Files...",
         shortcut: "cmd+shift+r",
       },
       fa: {
         name: "Find Action",
-        command: "Find Action...",
         shortcut: "cmd+shift+a",
       },
       fp: {
@@ -774,12 +763,10 @@ var chords = {
       },
       fb: {
         name: "File: Back",
-        command: "Recent Files",
         shortcut: "cmd+e",
       },
       fn: {
         name: "File: New",
-        command: "New in This Directory",
         shortcut: "ctrl+option+n",
       },
       fnn: {
@@ -804,7 +791,6 @@ var chords = {
       },
       fvs: {
         name: "File: View Structure",
-        command: "File Structure",
         shortcut: "cmd+f12",
       },
       fs: {
@@ -814,12 +800,10 @@ var chords = {
       "?b": { name: "Build" },
       bp: {
         name: "Build Project",
-        command: "Build Project",
         shortcut: "cmd+f9",
       },
       br: {
         name: "Build: Rebuild",
-        command: "Rebuild",
         shortcut: "cmd+shift+f9",
       },
       "?s": { name: "Split/Search" },
@@ -853,7 +837,6 @@ var chords = {
       },
       sg: {
         name: "Search: Globally",
-        command: "Search Everywhere",
         shortcut: "shift shift",
       },
       st: {
@@ -878,108 +861,87 @@ var chords = {
       },
       ph: {
         name: "Paste from History...",
-        command: "Paste from History...",
         shortcut: "cmd+shift+v",
       },
       cpp: {
         name: "Copy Paths",
-        command: "Copy Paths",
         shortcut: "cmd+shift+c",
       },
       cpr: {
         name: "Copy Reference",
-        command: "Copy Reference",
         shortcut: "cmd+option+shift+c",
       },
       sva: {
         name: "Save All",
-        command: "Save All",
         shortcut: "cmd+s",
       },
       ud: {
         name: "Undo",
-        command: "Undo",
         shortcut: "cmd+z",
       },
       rd: {
         name: "Redo",
-        command: "Redo",
         shortcut: "cmd+shift+z",
       },
       is: {
         name: "Indent Selection",
-        command: "Indent Selection",
         shortcut: "tab",
       },
       uis: {
         name: "Unindent Selection",
-        command: "Unindent Line or Selection",
         shortcut: "shift+tab",
       },
       ail: {
         name: "Auto-Indent Lines",
-        command: "Auto-Indent Lines",
         shortcut: "ctrl+option+i",
       },
       ln: {
         name: "Line: New",
-        command: "Start New Line",
         shortcut: "shift+enter",
       },
       lb: {
         name: "Line: Before New",
-        command: "Start New Line Before Current",
         shortcut: "cmd+option+enter",
       },
       ld: {
         name: "Line: Delete",
-        command: "Delete Line",
         shortcut: "cmd+backspace",
       },
       lj: {
         name: "Line: Join",
-        command: "Join Lines",
         shortcut: "ctrl+shift+j",
       },
       lc: {
         name: "Line: Clone",
-        command: "Duplicate Line or Selection",
         shortcut: "cmd+d",
       },
       tgc: {
         name: "Toggle Case",
-        command: "Toggle Case",
         shortcut: "cmd+shift+u",
       },
       os: {
         name: "Open Source",
-        command: "Open Source in New Window",
         shortcut: "shift+f4",
       },
       fsi: {
         name: "Font Size: Increase",
-        command: "Increase Font Size in All Editors",
         shortcut: "ctrl+shift+.",
       },
       fsd: {
         name: "Font Size: Decrease",
-        command: "Decrease Font Size in All Editors",
         shortcut: "ctrl+shift+,",
       },
       "?ff": { name: "Folding" },
       ff: {
         name: "Folding: Fold",
-        command: "Collapse",
         shortcut: "cmd+NumpadSubtract",
       },
       ffs: {
         name: "Folding: Fold Selection",
-        command: "Fold Selection",
         shortcut: "cmd+.",
       },
       ffa: {
         name: "Folding: Fold All",
-        command: "Collapse All",
         shortcut: "cmd+shift+NumpadSubtract",
       },
       ffc: {
@@ -988,18 +950,15 @@ var chords = {
       },
       ffr: {
         name: "Folding: Fold Recursively",
-        command: "Collapse Recursively",
         shortcut: "cmd+option+NumpadSubtract",
       },
       "?fu": { name: "Folding Unfold" },
       fu: {
         name: "Folding: Unfold",
-        command: "Expand",
         shortcut: "cmd+NumpadAdd",
       },
       fua: {
         name: "Folding: Unfold All",
-        command: "Expand All",
         shortcut: "cmd+shift+NumpadAdd",
       },
       fuc: {
@@ -1008,7 +967,6 @@ var chords = {
       },
       fur: {
         name: "Folding: Unfold Recursively",
-        command: "Expand Recursively",
         shortcut: "cmd+option+NumpadAdd",
       },
       '?f"1-5"': { name: "Folding Level" },
@@ -1094,22 +1052,18 @@ var chords = {
       },
       cd: {
         name: "Code: Documentation",
-        command: "Quick Documentation",
         shortcut: "f1",
       },
       cp: {
         name: "Code: Parameter Info",
-        command: "Parameter Info",
         shortcut: "cmd+p",
       },
       cc: {
         name: "Code: Comment",
-        command: "Comment with Line Comment",
         shortcut: "cmd+/",
       },
       ccb: {
         name: "Code: Comment Block",
-        command: "Comment with Block Comment",
         shortcut: "cmd+option+/",
       },
       cg: {
@@ -1146,28 +1100,23 @@ var chords = {
       },
       ci: {
         name: "Code: Intention Actions",
-        command: "Show Intention Actions",
         shortcut: "option+enter",
       },
       ce: {
         name: "Code: Error Description",
-        command: "Error Description",
         shortcut: "cmd+f1",
       },
       "c]": {
         name: "Context: Next",
-        command: "Forward",
         shortcut: "cmd+]",
       },
       "c[": {
         name: "Context: Previous",
-        command: "Back",
         shortcut: "cmd+[",
       },
       "?g": { name: "Goto / Git" },
       gl: {
         name: "Go to Line/Column...",
-        command: "Go to Line/Column...",
         shortcut: "cmd+l",
       },
       gk: {
@@ -1176,27 +1125,22 @@ var chords = {
       },
       gpx: {
         name: "Goto Problem: Next",
-        command: "Next Highlighted Error",
         shortcut: "f2",
       },
       gpv: {
         name: "Goto Problem: Previous",
-        command: "Previous Highlighted Error",
         shortcut: "shift+f2",
       },
       gd: {
         name: "Goto Declaration or Usages",
-        command: "Go to Declaration or Usages",
         shortcut: "cmd+b",
       },
       gy: {
         name: "Goto Type Declaration",
-        command: "Go to Type Declaration",
         shortcut: "cmd+shift+b",
       },
       gsm: {
         name: "Goto Super Method",
-        command: "Go to Super Method",
         shortcut: "cmd+u",
       },
       gm: {
@@ -1205,27 +1149,22 @@ var chords = {
       },
       gi: {
         name: "Goto Implementation(s)",
-        command: "Go to Implementation(s)",
         shortcut: "cmd+option+b",
       },
       gs: {
         name: "Goto Symbol",
-        command: "Go to Symbol...",
         shortcut: "cmd+option+o",
       },
       gt: {
         name: "Goto Test",
-        command: "Go to Test",
         shortcut: "cmd+shift+t",
       },
       gcv: {
         name: "Goto Change: Previous",
-        command: "Previous Change",
         shortcut: "ctrl+option+shift+up",
       },
       gcx: {
         name: "Goto Change: Next",
-        command: "Next Change",
         shortcut: "ctrl+option+shift+down",
       },
       "?gb": { name: "Goto Bookmark" },
@@ -1375,158 +1314,128 @@ var chords = {
       },
       go: {
         name: "Git: Operations",
-        command: "VCS Operations Popup...",
         shortcut: "ctrl+v",
       },
       gc: {
         name: "Git: Commit...",
-        command: "Commit...",
         shortcut: "cmd+k",
       },
       gu: {
         name: "Git: Update Project",
-        command: "Update Project",
         shortcut: "cmd+t",
       },
       gr: {
         name: "Git: Rollback",
-        command: "Rollback",
         shortcut: "cmd+option+z",
       },
       gp: {
         name: "Git: Push...",
-        command: "Push...",
         shortcut: "cmd+shift+k",
       },
       "?u": { name: "Usages" },
       uh: {
         name: "Usages: Highlight in File",
-        command: "Highlight Usages in File",
         shortcut: "cmd+shift+f7",
       },
       uf: {
         name: "Usages: Find",
-        command: "Find Usages",
         shortcut: "option+f7",
       },
       us: {
         name: "Usages: Show",
-        command: "Show Usages",
         shortcut: "cmd+option+f7",
       },
       "?r": { name: "Run" },
       ru: {
         name: "Run...",
-        command: "Run...",
         shortcut: "ctrl+option+r",
       },
       ra: {
         name: "Run Anything",
-        command: "Run Anything",
         shortcut: "ctrl ctrl",
       },
       rcc: {
         name: "Run context configuration",
-        command: "Run context configuration",
         shortcut: "ctrl+r",
       },
       rs: {
         name: "Run: Stop",
-        command: "Stop",
         shortcut: "cmd+f2",
       },
       rr: {
         name: "Run: Resume Program",
-        command: "Resume Program",
         shortcut: "cmd+option+r",
       },
       ri: {
         name: "Run Inspection by Name...",
-        command: "Run Inspection by Name...",
         shortcut: "cmd+option+shift+i",
       },
       "?d": { name: "Diff" },
       dc: {
         name: "Diff: Compare Files",
-        command: "Compare Files",
         shortcut: "cmd+d",
       },
       ds: {
         name: "Diff: Show",
-        command: "Show Diff",
         shortcut: "cmd+d",
       },
       dx: {
         name: "Diff: Next",
-        command: "Next Difference",
         shortcut: "f7",
       },
       dv: {
         name: "Diff: Previous",
-        command: "Previous Difference",
         shortcut: "shift+f7",
       },
       do: {
         name: "Diff: Opposite Pane",
-        command: "Select Opposite Diff Pane",
         shortcut: "ctrl+shift+tab",
       },
       dl: {
         name: "Diff: Left Accept",
-        command: "Accept Left Side",
         shortcut: "cmd+ctrl+right",
       },
       dr: {
         name: "Diff: Right Accept",
-        command: "Accept Right Side",
         shortcut: "cmd+ctrl+left",
       },
       dss: {
         name: "Diff: Show Settings",
-        command: "Show Diff Settings Popup...",
         shortcut: "cmd+shift+d",
       },
       "?p": { name: "Panel" },
       "?ph": { name: "Panel: Hide" },
       phc: {
         name: "Panel: Hide Current",
-        command: "Hide Active Tool Window",
         shortcut: "shift+esc",
       },
       pha: {
         name: "Panel: Hide All",
-        command: "Hide All Tool Windows",
         shortcut: "cmd+shift+f12",
       },
       "?pr": { name: "Panel: Run / Resize" },
       pr: {
         name: "Panel: Run",
-        command: "Show Run window",
         shortcut: "cmd+4",
       },
       prl: {
         name: "Panel: Stretch Left",
-        command: "ResizeToolWindowLeft",
         shortcut: "ctrl+option+left",
       },
       prr: {
         name: "Panel: Resize Right",
-        command: "ResizeToolWindowRight",
         shortcut: "ctrl+option+right",
       },
       pru: {
         name: "Panel: Resize Top",
-        command: "ResizeToolWindowUp",
         shortcut: "ctrl+option+up",
       },
       prd: {
         name: "Panel: Resize Down",
-        command: "ResizeToolWindowDown",
         shortcut: "ctrl+option+down",
       },
       "p[": {
         name: "Panel: Back",
-        command: "Jump to Last Tool Window",
         shortcut: "f12",
       },
       pb: {
@@ -1539,52 +1448,42 @@ var chords = {
       },
       pp: {
         name: "Panel: Project",
-        command: "Show Project window",
         shortcut: "cmd+1",
       },
       pm: {
         name: "Panel: Marks",
-        command: "Show Bookmarks window",
         shortcut: "cmd+2",
       },
       pf: {
         name: "Panel: Find",
-        command: "Show Find window",
         shortcut: "cmd+3",
       },
       pd: {
         name: "Panel: Debug",
-        command: "Show Debug window",
         shortcut: "cmd+5",
       },
       pi: {
         name: "Panel: Issues",
-        command: "Show Problems window",
         shortcut: "cmd+6",
       },
       ps: {
         name: "Panel: Structure",
-        command: "Show Structure window",
         shortcut: "cmd+7",
       },
       pv: {
         name: "Panel: Services",
-        command: "Show Services window",
         shortcut: "cmd+8",
       },
       pg: {
         name: "Panel: Git",
-        command: "Show Version Control window",
         shortcut: "cmd+9",
       },
       pc: {
         name: "Panel: Commit",
-        command: "Show Commit window",
         shortcut: "cmd+0",
       },
       pt: {
         name: "Panel: Terminal",
-        command: "Show Terminal window",
         shortcut: "opt+f12",
       },
       "?z": { name: "Zoom / Zen" },
@@ -1834,17 +1733,14 @@ var package_default = {
   displayName,
   version,
   description,
-  categories,
   repository,
   type,
   scripts,
   dependencies,
   devDependencies,
-  packageManager,
   chords,
 };
 export {
-  categories,
   chords,
   package_default as default,
   dependencies,
@@ -1852,7 +1748,6 @@ export {
   devDependencies,
   displayName,
   name,
-  packageManager,
   repository,
   scripts,
   type,

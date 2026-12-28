@@ -3,7 +3,6 @@ var name = "@keychord/chords-modifiers";
 var displayName = "Modifiers";
 var version = "0.0.2";
 var description = "Global chords that press a keyboard shortcut in whichever app is focused.";
-var categories = ["Input"];
 var repository = {
 	"type": "git",
 	"url": "https://github.com/KeyChord/chords-modifiers"
@@ -18,7 +17,6 @@ var devDependencies = {
 	"@keychord/tsconfig": "catalog:",
 	"@types/bun": "latest"
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
 	"linux.toml": {
 		"name": "Modifier Keys",
@@ -127,14 +125,12 @@ var package_default = {
 	displayName,
 	version,
 	description,
-	categories,
 	repository,
 	type,
 	exports,
 	scripts,
 	dependencies,
 	devDependencies,
-	packageManager,
 	chords
 };
-export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, exports, name, packageManager, repository, scripts, type, version };
+export { chords, package_default as default, dependencies, description, devDependencies, displayName, exports, name, repository, scripts, type, version };

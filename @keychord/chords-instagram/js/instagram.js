@@ -1,5 +1,18 @@
 import { onAppLaunch, onAppTerminate, setAppNeedsRelaunch } from "chord";
 // src/js/page.ts
+const ACTIONS = [
+  "HOME",
+  "REELS",
+  "MESSAGES",
+  "SEARCH",
+  "CREATE",
+  "PROFILE",
+  "STORY",
+  "STORY_REPLY",
+  "AVATAR",
+  "NOTE",
+  "CLOSE_NOTE",
+];
 async function runInPage(action, storyNumber) {
   try {
     if (location.hostname !== "instagram.com" && !location.hostname.endsWith(".instagram.com"))
@@ -59,9 +72,6 @@ async function runInPage(action, storyNumber) {
           'input[aria-label="Search input"], input[placeholder="Search"]',
         ),
       ].filter(enabled);
-    const click = (element) => {
-      element.click();
-    };
     if (action === "STORY" || action === "STORY_REPLY") {
       if (dialogs().length) throw new Error("Close the current dialog before opening a story.");
       if (location.pathname !== "/") throw new Error("Open Home before using the story chord.");
@@ -78,7 +88,7 @@ async function runInPage(action, storyNumber) {
         throw new Error(
           `Story #${storyNumber} is unavailable; the tray has ${stories.length} stories.`,
         );
-      click(story);
+      story.click();
       await waitFor(
         () => location.pathname.startsWith("/stories/") || void 0,
         `Instagram did not open story #${storyNumber}.`,
@@ -95,12 +105,12 @@ async function runInPage(action, storyNumber) {
                 ),
               ),
           );
-        click(
+        (
           await waitFor(
             replyInput,
             "This story's reply field is unavailable. Replies may be disabled for this story.",
-          ),
-        );
+          )
+        ).click();
         await waitFor(() => {
           const editor = replyInput();
           editor?.focus();
@@ -115,7 +125,7 @@ async function runInPage(action, storyNumber) {
       }
       const close = byLabel(editor, ["Close", "Cancel"]);
       if (!close) throw new Error("The note editor's Close control is unavailable.");
-      click(close);
+      close.click();
       await waitFor(
         () => !visible(editor) || !editor.isConnected || void 0,
         "The note editor did not close.",
@@ -137,13 +147,13 @@ async function runInPage(action, storyNumber) {
         throw new Error(
           "Open your own profile to use Notes. Notes must be available on your account.",
         );
-      click(note);
+      note.click();
       const editor = await waitFor(
         () => noteEditor() ?? dialogs().find((dialog) => byLabel(dialog, ["Leave a new note"])),
         "Instagram did not open the note editor.",
       );
       if (!noteEditor()) {
-        click(byLabel(editor, ["Leave a new note"]));
+        byLabel(editor, ["Leave a new note"]).click();
         await waitFor(noteEditor, "Instagram did not open the new note editor.");
       }
     } else if (action === "AVATAR") {
@@ -157,7 +167,7 @@ async function runInPage(action, storyNumber) {
             .map((image) => image.closest(clickable))
             .find((element) => element && enabled(element)));
       if (!avatar) throw new Error("Open a profile before using the avatar chord.");
-      click(avatar);
+      avatar.click();
     } else {
       for (let closed = 0; dialogs().length; closed++) {
         const dialog = dialogs().at(-1);
@@ -166,7 +176,7 @@ async function runInPage(action, storyNumber) {
           throw new Error(
             "Close the current dialog or resolve its confirmation before navigating Instagram.",
           );
-        click(close);
+        close.click();
         await waitFor(
           () => !dialog.isConnected || !visible(dialog) || void 0,
           "Instagram's current dialog did not close.",
@@ -177,7 +187,7 @@ async function runInPage(action, storyNumber) {
           () => !location.pathname.startsWith("/stories/") || byLabel(document, ["Close"]),
           "Instagram's story viewer Close control is unavailable.",
         );
-        if (close !== true) click(close);
+        if (close !== true) close.click();
         await waitFor(
           () => !location.pathname.startsWith("/stories/") || void 0,
           "Instagram's story viewer did not close.",
@@ -248,7 +258,7 @@ async function runInPage(action, storyNumber) {
           location.pathname.startsWith("/explore/") ||
           input.getAttribute("aria-label") === "Search input",
       );
-      if (!openInput) click(navigation);
+      if (!openInput) navigation.click();
       if (action === "SEARCH") {
         const input =
           openInput ??
@@ -266,7 +276,7 @@ async function runInPage(action, storyNumber) {
             byLabel(document, ["Post"]),
           "Instagram's Create post control is unavailable.",
         );
-        if (post.getAttribute("role") !== "dialog") click(post);
+        if (post.getAttribute("role") !== "dialog") post.click();
         await waitFor(
           () => dialogs().find((dialog) => /Create new post/i.test(text(dialog))),
           "Instagram did not open the post composer.",
@@ -292,22 +302,7 @@ async function runInPage(action, storyNumber) {
   }
 }
 function buildInstagramJavaScript(action, storyNumber) {
-  if (
-    ![
-      "HOME",
-      "REELS",
-      "MESSAGES",
-      "SEARCH",
-      "CREATE",
-      "PROFILE",
-      "STORY",
-      "STORY_REPLY",
-      "AVATAR",
-      "NOTE",
-      "CLOSE_NOTE",
-    ].includes(action)
-  )
-    throw new Error(`Unknown Instagram action: ${action}`);
+  if (!ACTIONS.includes(action)) throw new Error(`Unknown Instagram action: ${action}`);
   if (action === "STORY" || action === "STORY_REPLY") {
     if (
       (typeof storyNumber !== "number" &&
@@ -319,6 +314,52 @@ function buildInstagramJavaScript(action, storyNumber) {
     return `(${runInPage.toString()})(${JSON.stringify(action)},${Number(storyNumber)})`;
   }
   return `(${runInPage.toString()})(${JSON.stringify(action)})`;
+}
+// ../../packages/dev/improve/chords/devtools/evaluate.ts
+/** Runs an expression in the page behind a DevTools endpoint and returns its value. */
+function evaluateInPage(endpoint, expression, options) {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(endpoint);
+    const finish = (error, value) => {
+      clearTimeout(timer);
+      socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
+      socket.close();
+      if (error) reject(error);
+      else resolve(value);
+    };
+    const timer = setTimeout(() => finish(new Error(options.unresponsive)), options.timeout ?? 5e3);
+    socket.onopen = () =>
+      socket.send(
+        JSON.stringify({
+          id: 1,
+          method: "Runtime.evaluate",
+          params: {
+            expression,
+            returnByValue: true,
+            awaitPromise: true,
+            userGesture: options.userGesture,
+          },
+        }),
+      );
+    socket.onerror = () => finish(new Error(options.unreachable));
+    socket.onclose = () => finish(new Error(options.closed));
+    socket.onmessage = (event) => {
+      try {
+        const message = JSON.parse(String(event.data));
+        if (message.id !== 1) return;
+        const exception = message.result?.exceptionDetails;
+        if (message.error || exception)
+          finish(
+            new Error(
+              message.error?.message ?? exception?.exception?.description ?? exception?.text,
+            ),
+          );
+        else finish(void 0, message.result?.result?.value);
+      } catch (error) {
+        finish(error);
+      }
+    };
+  });
 }
 // src/js/instagram/cdp.ts
 function isInstagramTarget(target) {
@@ -344,55 +385,12 @@ function desktopEndpoint(target, port) {
     return endpoint.href;
 }
 function evaluate(target, expression) {
-  return new Promise((resolve, reject) => {
-    const socket = new WebSocket(target.webSocketDebuggerUrl);
-    let finished = false;
-    const finish = (error, value) => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
-      socket.close();
-      if (error) reject(error);
-      else resolve(value);
-    };
-    const timer = setTimeout(
-      () => finish(/* @__PURE__ */ new Error("The Instagram app did not respond to the command.")),
-      1e4,
-    );
-    socket.onopen = () =>
-      socket.send(
-        JSON.stringify({
-          id: 1,
-          method: "Runtime.evaluate",
-          params: {
-            expression,
-            returnByValue: true,
-            awaitPromise: true,
-            userGesture: true,
-          },
-        }),
-      );
-    socket.onerror = () =>
-      finish(/* @__PURE__ */ new Error("Could not connect to the Instagram app."));
-    socket.onclose = () =>
-      finish(/* @__PURE__ */ new Error("The Instagram app closed before the command completed."));
-    socket.onmessage = (event) => {
-      try {
-        const message = JSON.parse(String(event.data));
-        if (message.id !== 1) return;
-        const exception = message.result?.exceptionDetails;
-        if (message.error || exception)
-          finish(
-            new Error(
-              message.error?.message ?? exception?.exception?.description ?? exception?.text,
-            ),
-          );
-        else finish(void 0, message.result?.result?.value);
-      } catch (error) {
-        finish(error);
-      }
-    };
+  return evaluateInPage(target.webSocketDebuggerUrl, expression, {
+    unresponsive: "The Instagram app did not respond to the command.",
+    unreachable: "Could not connect to the Instagram app.",
+    closed: "The Instagram app closed before the command completed.",
+    timeout: 1e4,
+    userGesture: true,
   });
 }
 async function findFocusedTarget(targets) {
@@ -407,19 +405,27 @@ async function findFocusedTarget(targets) {
     return;
   }
 }
-async function runInstagramJavaScript(source, port) {
-  let targets;
+async function listTargets(port, unavailable) {
   try {
     const response = await fetch(`http://127.0.0.1:${port}/json/list`, {
       signal: AbortSignal.timeout(2e3),
+      redirect: "error",
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    targets = (await response.json()).filter(isInstagramTarget);
-  } catch {
-    throw new Error(
-      `Brave's debugging endpoint on port ${port} is unavailable. If Brave is relaunching, try the chord again once Instagram is open. Otherwise use Chord's Brave Browser relaunch button or start Brave with --remote-debugging-port=${port}.`,
-    );
+    const targets = await response.json();
+    if (!Array.isArray(targets)) throw new Error("Invalid browser target list.");
+    return targets;
+  } catch (error) {
+    throw new Error(unavailable, { cause: error });
   }
+}
+async function runInstagramJavaScript(source, port) {
+  const targets = (
+    await listTargets(
+      port,
+      `Brave's debugging endpoint on port ${port} is unavailable. If Brave is relaunching, try the chord again once Instagram is open. Otherwise use Chord's Brave Browser relaunch button or start Brave with --remote-debugging-port=${port}.`,
+    )
+  ).filter(isInstagramTarget);
   if (!targets.length) throw new Error("Open the Instagram app before using Instagram chords.");
   const target = targets.length === 1 ? targets[0] : await findFocusedTarget(targets);
   if (!target) throw new Error("Focus the Instagram app before using Instagram chords.");
@@ -431,22 +437,12 @@ const pageHasFocus = `(
   document.hasFocus()
 )`;
 async function runDesktopInstagramJavaScript(source, port) {
-  let targets;
-  try {
-    const response = await fetch(`http://127.0.0.1:${port}/json/list`, {
-      signal: AbortSignal.timeout(2e3),
-      redirect: "error",
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    targets = await response.json();
-    if (!Array.isArray(targets)) throw new Error("Invalid browser target list.");
-  } catch (error) {
-    throw new Error(
+  const viable = (
+    await listTargets(
+      port,
       `Start Brave with --remote-debugging-port=${port} and a dedicated profile. See the Instagram Chords README.`,
-      { cause: error },
-    );
-  }
-  const viable = targets.flatMap((target) => {
+    )
+  ).flatMap((target) => {
     const endpoint = target && desktopEndpoint(target, port);
     return endpoint
       ? [
@@ -478,8 +474,7 @@ async function runDesktopInstagramJavaScript(source, port) {
     })()`,
   );
 }
-// src/js/instagram/browser.ts
-const braveBundleId = "com.brave.Browser";
+// ../../packages/dev/improve/chords/devtools/relaunch.ts
 async function run(command, allowedExitCodes = [0]) {
   const child = Bun.spawn(command, {
     stdin: "ignore",
@@ -496,8 +491,18 @@ async function run(command, allowedExitCodes = [0]) {
     throw new Error(stderr.trim() || `${command[0]} failed (exit ${exitCode}).`);
   return stdout;
 }
-/** The installed Instagram app is a shim; its browser owns the debugging endpoint. */
-function configureBraveDebugging(port) {
+/**
+ * Restarts a running or newly launched app once if it lacks the debugging port. An app that
+ * the user quits stays closed.
+ */
+function configureDebugging({
+  bundleId,
+  processName,
+  port,
+  extraArguments = [],
+  customProfileError,
+  extraInstancesError,
+}) {
   let pendingRestartPid = null;
   let restartDeadline = 0;
   let checks = Promise.resolve();
@@ -509,12 +514,9 @@ function configureBraveDebugging(port) {
       if (!command.trim()) return;
       const debuggingPort = /(?:^|\s)--remote-debugging-port(?:=|\s+)(\d+)(?=\s|$)/.exec(command);
       const needsRelaunch = Number(debuggingPort?.[1]) !== port;
-      setAppNeedsRelaunch(braveBundleId, needsRelaunch);
+      setAppNeedsRelaunch(bundleId, needsRelaunch);
       if (!needsRelaunch) return;
-      if (command.includes("--user-data-dir"))
-        throw new Error(
-          "Start Brave's custom user-data directory with the Instagram debugging port manually.",
-        );
+      if (command.includes("--user-data-dir")) throw new Error(customProfileError);
       pendingRestartPid = app.pid;
       restartDeadline = Date.now() + 1e4;
       try {
@@ -527,8 +529,8 @@ function configureBraveDebugging(port) {
     checks = pending.catch(() => void 0);
     return pending;
   };
-  onAppTerminate(braveBundleId, async (app) => {
-    setAppNeedsRelaunch(braveBundleId, true);
+  onAppTerminate(bundleId, async (app) => {
+    setAppNeedsRelaunch(bundleId, true);
     if (app.pid !== pendingRestartPid) return;
     pendingRestartPid = null;
     if (Date.now() > restartDeadline) return;
@@ -536,32 +538,45 @@ function configureBraveDebugging(port) {
       "/usr/bin/open",
       "-n",
       "-b",
-      braveBundleId,
+      bundleId,
       "--args",
       `--remote-debugging-port=${port}`,
-      "--restore-last-session",
+      ...extraArguments,
     ]);
   });
-  onAppLaunch(braveBundleId, check);
+  onAppLaunch(bundleId, check);
   return (async () => {
-    const pids = (await run(["/usr/bin/pgrep", "-x", "Brave Browser"], [0, 1]))
+    const pids = (await run(["/usr/bin/pgrep", "-x", processName], [0, 1]))
       .trim()
       .split(/\s+/)
       .filter(Boolean)
       .map(Number);
     if (!pids.length) {
-      setAppNeedsRelaunch(braveBundleId, true);
+      setAppNeedsRelaunch(bundleId, true);
       return;
     }
     if (pids.length !== 1 || !Number.isSafeInteger(pids[0]) || pids[0] <= 0) {
-      setAppNeedsRelaunch(braveBundleId, true);
-      throw new Error("Close extra Brave Browser instances before enabling Instagram debugging.");
+      setAppNeedsRelaunch(bundleId, true);
+      throw new Error(extraInstancesError);
     }
     await check({
       pid: pids[0],
-      bundleId: braveBundleId,
+      bundleId,
     });
   })();
+}
+// src/js/instagram/browser.ts
+/** The installed Instagram app is a shim; its browser owns the debugging endpoint. */
+function configureBraveDebugging(port) {
+  return configureDebugging({
+    bundleId: "com.brave.Browser",
+    processName: "Brave Browser",
+    port,
+    extraArguments: ["--restore-last-session"],
+    customProfileError:
+      "Start Brave's custom user-data directory with the Instagram debugging port manually.",
+    extraInstancesError: "Close extra Brave Browser instances before enabling Instagram debugging.",
+  });
 }
 // src/js/instagram.ts
 const braveAppIds = /* @__PURE__ */ new Set([

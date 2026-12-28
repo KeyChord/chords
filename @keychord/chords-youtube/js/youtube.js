@@ -1,4 +1,16 @@
 // src/js/page.ts
+const ACTIONS = [
+  "SEARCH",
+  "SEEK",
+  "PLAY",
+  "PAUSE",
+  "MUTE",
+  "AUTOPLAY",
+  "CAPTIONS",
+  "SETTINGS",
+  "THEATER",
+  "FULLSCREEN",
+];
 function runInPage(action, seconds) {
   try {
     if (location.hostname !== "youtube.com" && !location.hostname.endsWith(".youtube.com"))
@@ -15,8 +27,6 @@ function runInPage(action, seconds) {
     if (!player || !video) throw new Error("Open a YouTube video before using video chords.");
     switch (action) {
       case "SEEK": {
-        if (!Number.isSafeInteger(seconds) || seconds < 0)
-          throw new Error("Seek time must be a non-negative safe integer.");
         if (!Number.isFinite(video.duration) || video.duration <= 0)
           throw new Error("This video does not have a seekable duration yet.");
         const lastSecond = Math.max(0, Math.ceil(video.duration) - 1);
@@ -69,21 +79,7 @@ function runInPage(action, seconds) {
   }
 }
 function buildYouTubeJavaScript(action, seconds) {
-  if (
-    ![
-      "SEARCH",
-      "SEEK",
-      "PLAY",
-      "PAUSE",
-      "MUTE",
-      "AUTOPLAY",
-      "CAPTIONS",
-      "SETTINGS",
-      "THEATER",
-      "FULLSCREEN",
-    ].includes(action)
-  )
-    throw new Error(`Unknown YouTube action: ${action}`);
+  if (!ACTIONS.includes(action)) throw new Error(`Unknown YouTube action: ${action}`);
   let target;
   if (action === "SEEK") {
     if (typeof seconds === "string" && !/^\d+$/.test(seconds))
@@ -93,6 +89,52 @@ function buildYouTubeJavaScript(action, seconds) {
       throw new Error("Seek time must be a non-negative safe integer.");
   }
   return `(${runInPage.toString()})(${JSON.stringify(action)}, ${JSON.stringify(target) ?? "undefined"})`;
+}
+// ../../packages/dev/improve/chords/devtools/evaluate.ts
+/** Runs an expression in the page behind a DevTools endpoint and returns its value. */
+function evaluateInPage(endpoint, expression, options) {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(endpoint);
+    const finish = (error, value) => {
+      clearTimeout(timer);
+      socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
+      socket.close();
+      if (error) reject(error);
+      else resolve(value);
+    };
+    const timer = setTimeout(() => finish(new Error(options.unresponsive)), options.timeout ?? 5e3);
+    socket.onopen = () =>
+      socket.send(
+        JSON.stringify({
+          id: 1,
+          method: "Runtime.evaluate",
+          params: {
+            expression,
+            returnByValue: true,
+            awaitPromise: true,
+            userGesture: options.userGesture,
+          },
+        }),
+      );
+    socket.onerror = () => finish(new Error(options.unreachable));
+    socket.onclose = () => finish(new Error(options.closed));
+    socket.onmessage = (event) => {
+      try {
+        const message = JSON.parse(String(event.data));
+        if (message.id !== 1) return;
+        const exception = message.result?.exceptionDetails;
+        if (message.error || exception)
+          finish(
+            new Error(
+              message.error?.message ?? exception?.exception?.description ?? exception?.text,
+            ),
+          );
+        else finish(void 0, message.result?.result?.value);
+      } catch (error) {
+        finish(error);
+      }
+    };
+  });
 }
 // src/js/youtube/cdp.ts
 function youtubePageEndpoint(target, port) {
@@ -121,52 +163,11 @@ function youtubePageEndpoint(target, port) {
     return socket.href;
 }
 function evaluate(endpoint, expression) {
-  return new Promise((resolve, reject) => {
-    const socket = new WebSocket(endpoint);
-    const finish = (error, value) => {
-      clearTimeout(timer);
-      socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
-      socket.close();
-      if (error) reject(error);
-      else resolve(value);
-    };
-    const timer = setTimeout(
-      () => finish(/* @__PURE__ */ new Error("The YouTube app did not respond to the command.")),
-      5e3,
-    );
-    socket.onopen = () =>
-      socket.send(
-        JSON.stringify({
-          id: 1,
-          method: "Runtime.evaluate",
-          params: {
-            expression,
-            returnByValue: true,
-            awaitPromise: true,
-            userGesture: true,
-          },
-        }),
-      );
-    socket.onerror = () =>
-      finish(/* @__PURE__ */ new Error("Could not connect to the YouTube app."));
-    socket.onclose = () =>
-      finish(/* @__PURE__ */ new Error("The YouTube app closed before the command completed."));
-    socket.onmessage = (event) => {
-      try {
-        const message = JSON.parse(String(event.data));
-        if (message.id !== 1) return;
-        const exception = message.result?.exceptionDetails;
-        if (message.error || exception)
-          finish(
-            new Error(
-              message.error?.message ?? exception?.exception?.description ?? exception?.text,
-            ),
-          );
-        else finish(void 0, message.result?.result?.value);
-      } catch (error) {
-        finish(error);
-      }
-    };
+  return evaluateInPage(endpoint, expression, {
+    unresponsive: "The YouTube app did not respond to the command.",
+    unreachable: "Could not connect to the YouTube app.",
+    closed: "The YouTube app closed before the command completed.",
+    userGesture: true,
   });
 }
 async function runYouTubeJavaScript(source, port, requireFocusedPage) {

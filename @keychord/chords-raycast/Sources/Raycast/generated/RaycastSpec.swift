@@ -9,7 +9,7 @@ import RexNodeAPI
 @RexSpec(
   name: "Raycast",
   implementation: RaycastModule.self,
-  fingerprints: ["watch": "abf2f7f049d9720e", "unwatch": "abf2f7f049d9720e", "nextChange": "37c67de77b3dbb0f", "open": "abf2f7f049d9720e", "readState": "b7a9e4082983af81", "setSearch": "549a1cde28b292a5", "navigateBack": "1d25f4abf88644f1", "activateSearch": "549a1cde28b292a5"],
+  fingerprints: ["watch": "abf2f7f049d9720e", "unwatch": "abf2f7f049d9720e", "nextChange": "37c67de77b3dbb0f", "open": "abf2f7f049d9720e", "readState": "ce25454e01eea5b4", "setSearch": "549a1cde28b292a5", "navigateBack": "1d25f4abf88644f1", "activateSearch": "549a1cde28b292a5"],
   events: [],
   observed: [],
   rs: [],

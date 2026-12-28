@@ -206,7 +206,7 @@ function openNodeHalf(path) {
 	return native;
 }
 // \0keychord-native:application
-const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/application/application-1359f7786fef.node", import.meta.url).href };
+const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/application/application-67cc889073a6.node", import.meta.url).href };
 const nativeTarget = process.platform + "-" + process.arch;
 const nativeFile = nativeFiles[nativeTarget];
 if (!nativeFile) throw new Error("[chord-native] application has no add-on for " + nativeTarget);

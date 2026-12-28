@@ -4,7 +4,6 @@ var displayName = "Chromium";
 var version = "0.0.1";
 var description =
   "Chords for Google Chrome and other Chromium-based browsers, including Brave, Edge, Opera and Vivaldi.";
-var categories = ["Browsers"];
 var repository = {
   type: "git",
   url: "https://github.com/KeyChord/chords-chromium",
@@ -14,7 +13,6 @@ var devDependencies = {
   "@keychord/chordtest": "workspace:*",
   "@keychord/config": "catalog:",
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
   "base.desktop.toml": {
     name: "Chromium Desktop Shortcuts",
@@ -818,22 +816,18 @@ var package_default = {
   displayName,
   version,
   description,
-  categories,
   repository,
   type,
   devDependencies,
-  packageManager,
   chords,
 };
 export {
-  categories,
   chords,
   package_default as default,
   description,
   devDependencies,
   displayName,
   name,
-  packageManager,
   repository,
   type,
   version,

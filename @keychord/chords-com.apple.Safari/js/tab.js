@@ -206,7 +206,7 @@ function openNodeHalf(path) {
 	return native;
 }
 // \0keychord-native:safari
-const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/safari/safari-3f2a83b860e0.node", import.meta.url).href };
+const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/safari/safari-99f9dcd9de04.node", import.meta.url).href };
 const nativeTarget = process.platform + "-" + process.arch;
 const nativeFile = nativeFiles[nativeTarget];
 if (!nativeFile) throw new Error("[chord-native] safari has no add-on for " + nativeTarget);

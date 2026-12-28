@@ -1,17 +1,57 @@
+// src/js/spotify/dom.ts
+function visible(element) {
+  if (!element.isConnected || element.closest('[hidden], [aria-hidden="true"], [inert]'))
+    return false;
+  for (let parent = element; parent; parent = parent.parentElement) {
+    const style = getComputedStyle(parent);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+  }
+  return true;
+}
+function waitFor(find, message) {
+  const found = find();
+  if (found !== void 0) return Promise.resolve(found);
+  return new Promise((resolve, reject) => {
+    const observer = new MutationObserver(() => {
+      const value = find();
+      if (value !== void 0) {
+        clearTimeout(timer);
+        observer.disconnect();
+        resolve(value);
+      }
+    });
+    const timer = setTimeout(() => {
+      observer.disconnect();
+      reject(new Error(message));
+    }, 1500);
+    observer.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
+  });
+}
+/** Source of a `Dom`, for the argument of a serialized page function. */
+const domSource = `{ visible: ${visible.toString()}, waitFor: ${waitFor.toString()} }`;
 // src/js/now-playing.ts
-function runInPage$2(action, seconds) {
+const ACTIONS$2 = [
+  "BAR_PREVIOUS",
+  "BAR_NEXT",
+  "BAR_PLAY",
+  "BAR_HALT",
+  "BAR_REPEAT",
+  "BAR_LYRICS",
+  "BAR_QUEUE",
+  "BAR_CONNECT",
+  "BAR_MINIPLAYER",
+  "BAR_FULLSCREEN",
+  "BAR_SHUFFLE",
+  "BAR_SCRUB",
+];
+function runInPage$2(action, seconds, { visible }) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
       throw new Error("The selected page is not the Spotify desktop app.");
-    function visible(element) {
-      if (!element.isConnected || element.closest('[hidden], [aria-hidden="true"], [inert]'))
-        return false;
-      for (let parent = element; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (style.display === "none" || style.visibility === "hidden") return false;
-      }
-      return true;
-    }
     function available(element, label) {
       if (
         !element ||
@@ -93,23 +133,7 @@ function runInPage$2(action, seconds) {
   }
 }
 function buildSpotifyBarJavaScript(action, seconds) {
-  if (
-    ![
-      "BAR_PREVIOUS",
-      "BAR_NEXT",
-      "BAR_PLAY",
-      "BAR_HALT",
-      "BAR_REPEAT",
-      "BAR_LYRICS",
-      "BAR_QUEUE",
-      "BAR_CONNECT",
-      "BAR_MINIPLAYER",
-      "BAR_FULLSCREEN",
-      "BAR_SHUFFLE",
-      "BAR_SCRUB",
-    ].includes(action)
-  )
-    throw new Error(`Unknown Spotify action: ${action}`);
+  if (!ACTIONS$2.includes(action)) throw new Error(`Unknown Spotify action: ${action}`);
   let target;
   if (action === "BAR_SCRUB") {
     if (typeof seconds === "string" && !/^\d+$/.test(seconds))
@@ -118,7 +142,7 @@ function buildSpotifyBarJavaScript(action, seconds) {
     if (!Number.isSafeInteger(target) || target < 0)
       throw new Error("Scrub time must be a non-negative safe integer.");
   }
-  return `(${runInPage$2.toString()})(${JSON.stringify(action)}, ${JSON.stringify(target) ?? "undefined"})`;
+  return `(${runInPage$2.toString()})(${JSON.stringify(action)}, ${JSON.stringify(target) ?? "undefined"}, ${domSource})`;
 }
 // src/js/navigation.ts
 async function gotoLikedSongs() {
@@ -184,19 +208,20 @@ function buildSpotifyNavigationJavaScript() {
   return `(${gotoLikedSongs.toString()})()`;
 }
 // src/js/now-playing-view.ts
-async function runInPage$1(action) {
+const ACTIONS$1 = [
+  "NP_TOGGLE",
+  "NP_HIDE",
+  "NP_EXPAND",
+  "NP_MINIMIZE",
+  "NP_ARTWORK",
+  "NP_CANVAS",
+  "NP_ARTIST_IMAGE",
+  "NP_LYRICS",
+];
+async function runInPage$1(action, { visible, waitFor }) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
       throw new Error("The selected page is not the Spotify desktop app.");
-    function visible(element) {
-      if (!element.isConnected || element.closest('[hidden], [aria-hidden="true"], [inert]'))
-        return false;
-      for (let parent = element; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (style.display === "none" || style.visibility === "hidden") return false;
-      }
-      return true;
-    }
     const find = (selector, scope = document) =>
       [...scope.querySelectorAll(selector)].find(visible);
     const panel = () => find('aside[aria-label="Now playing view"]');
@@ -211,29 +236,6 @@ async function runInPage$1(action) {
       )
         throw new Error(`The ${label} control is unavailable in Spotify's Now Playing view.`);
       element.click();
-    }
-    function waitFor(find, message) {
-      const found = find();
-      if (found !== void 0) return Promise.resolve(found);
-      return new Promise((resolve, reject) => {
-        const observer = new MutationObserver(() => {
-          const value = find();
-          if (value !== void 0) {
-            clearTimeout(timer);
-            observer.disconnect();
-            resolve(value);
-          }
-        });
-        const timer = setTimeout(() => {
-          observer.disconnect();
-          reject(new Error(message));
-        }, 1500);
-        observer.observe(document.documentElement, {
-          subtree: true,
-          childList: true,
-          attributes: true,
-        });
-      });
     }
     async function collapse() {
       const button = minimize();
@@ -302,36 +304,28 @@ async function runInPage$1(action) {
   }
 }
 function buildSpotifyNowPlayingJavaScript(action) {
-  if (
-    ![
-      "NP_TOGGLE",
-      "NP_HIDE",
-      "NP_EXPAND",
-      "NP_MINIMIZE",
-      "NP_ARTWORK",
-      "NP_CANVAS",
-      "NP_ARTIST_IMAGE",
-      "NP_LYRICS",
-    ].includes(action)
-  )
-    throw new Error(`Unknown Spotify action: ${action}`);
-  return `(${runInPage$1.toString()})(${JSON.stringify(action)})`;
+  if (!ACTIONS$1.includes(action)) throw new Error(`Unknown Spotify action: ${action}`);
+  return `(${runInPage$1.toString()})(${JSON.stringify(action)}, ${domSource})`;
 }
 // src/js/page.ts
-async function runInPage(action, index) {
+const ACTIONS = [
+  "MORE",
+  "REMOVE",
+  "QUEUE",
+  "EXCLUDE",
+  "JAM",
+  "SONG_RADIO",
+  "ARTIST",
+  "ALBUM",
+  "CREDITS",
+  "COPY_LINK",
+  "EMBED",
+];
+async function runInPage(action, index, { visible, waitFor }) {
   try {
     if (location.hostname !== "xpui.app.spotify.com")
       throw new Error("The selected page is not the Spotify desktop app.");
-    function visible(element) {
-      if (!element.isConnected || element.closest('[hidden], [aria-hidden="true"], [inert]'))
-        return false;
-      for (let parent = element; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
-        if (style.display === "none" || style.visibility === "hidden") return false;
-      }
-      return true;
-    }
-    function click(element, label) {
+    function available(element, label) {
       if (
         !element ||
         !visible(element) ||
@@ -339,30 +333,7 @@ async function runInPage(action, index) {
         element.getAttribute("aria-disabled") === "true"
       )
         throw new Error(`The ${label} action is unavailable for playlist track #${index}.`);
-      element.click();
-    }
-    function waitFor(find, message) {
-      const found = find();
-      if (found !== void 0) return Promise.resolve(found);
-      return new Promise((resolve, reject) => {
-        const observer = new MutationObserver(() => {
-          const value = find();
-          if (value !== void 0) {
-            observer.disconnect();
-            clearTimeout(timer);
-            resolve(value);
-          }
-        });
-        const timer = setTimeout(() => {
-          observer.disconnect();
-          reject(new Error(message));
-        }, 1200);
-        observer.observe(document.body, {
-          childList: true,
-          subtree: true,
-          attributes: true,
-        });
-      });
+      return element;
     }
     const menus = () => [...document.querySelectorAll('[role="menu"]')].filter(visible);
     const items = (menu) =>
@@ -394,7 +365,7 @@ async function runInPage(action, index) {
       "Could not dismiss the previous Spotify menu.",
     );
     row.scrollIntoView({ block: "nearest" });
-    click(row.querySelector('[data-testid="more-button"]') ?? void 0, "More");
+    available(row.querySelector('[data-testid="more-button"]') ?? void 0, "More").click();
     const menu = await waitFor(
       () => menus().find((candidate) => items(candidate).length > 0),
       `Spotify did not open the menu for playlist track #${index}.`,
@@ -420,15 +391,10 @@ async function runInPage(action, index) {
     }[action];
     let scope = menu;
     if (action === "COPY_LINK" || action === "EMBED") {
-      const share = items(menu).find((item) => label(item) === "Share");
-      if (
-        !share ||
-        !visible(share) ||
-        share.hasAttribute("disabled") ||
-        share.getAttribute("aria-disabled") === "true"
-      )
-        throw new Error(`The Share action is unavailable for playlist track #${index}.`);
-      share.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      available(
+        items(menu).find((item) => label(item) === "Share"),
+        "Share",
+      ).dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
       scope = await waitFor(
         () =>
           menus().find(
@@ -439,10 +405,10 @@ async function runInPage(action, index) {
         `The ${wanted[0]} action is unavailable for playlist track #${index}.`,
       );
     }
-    click(
+    available(
       wanted.map((text) => items(scope).find((item) => label(item) === text)).find(Boolean),
       wanted[0],
-    );
+    ).click();
     return JSON.stringify({ ok: true });
   } catch (error) {
     return JSON.stringify({
@@ -455,27 +421,12 @@ function buildSpotifyJavaScript(action, index) {
   if (action === "LIKED_SONGS") return buildSpotifyNavigationJavaScript();
   if (action.startsWith("NP_")) return buildSpotifyNowPlayingJavaScript(action);
   if (action.startsWith("BAR_")) return buildSpotifyBarJavaScript(action, index);
-  if (
-    ![
-      "MORE",
-      "REMOVE",
-      "QUEUE",
-      "EXCLUDE",
-      "JAM",
-      "SONG_RADIO",
-      "ARTIST",
-      "ALBUM",
-      "CREDITS",
-      "COPY_LINK",
-      "EMBED",
-    ].includes(action)
-  )
-    throw new Error(`Unknown Spotify action: ${action}`);
+  if (!ACTIONS.includes(action)) throw new Error(`Unknown Spotify action: ${action}`);
   if (typeof index === "string" && !/^\d+$/.test(index))
     throw new Error("Playlist track number must be a positive safe integer.");
   const target = Number(index);
   if (!Number.isSafeInteger(target) || target < 1)
     throw new Error("Playlist track number must be a positive safe integer.");
-  return `(${runInPage.toString()})(${JSON.stringify(action)}, ${target})`;
+  return `(${runInPage.toString()})(${JSON.stringify(action)}, ${target}, ${domSource})`;
 }
 export { buildSpotifyJavaScript };

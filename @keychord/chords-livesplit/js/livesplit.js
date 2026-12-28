@@ -127,9 +127,8 @@ async function runLiveSplitJavaScript(body, options) {
 }
 // src/js/livesplit/page.ts
 const ACTIONS = ["TOGGLE_MILLISECONDS"];
-async function runInPage(action) {
+async function runInPage() {
 	try {
-		if (action !== "TOGGLE_MILLISECONDS") throw new Error(`Unknown LiveSplit One action: ${String(action)}`);
 		const accuracies = [
 			"Seconds",
 			"Tenths",
@@ -237,19 +236,15 @@ async function runInPage(action) {
 /** Returns the body of an async function, as WKWebView's callAsyncJavaScript expects. */
 function buildLiveSplitJavaScript(action) {
 	if (!ACTIONS.includes(action)) throw new Error(`Unknown LiveSplit One action: ${action}`);
-	return `return await (${runInPage.toString()})(${JSON.stringify(action)});`;
+	return `return await (${runInPage.toString()})();`;
 }
-// src/js/livesplit.ts
-const bridgeLibrary = Bun.fileURLToPath(new URL("../target/aarch64-apple-darwin/livesplit-bridge/livesplit-bridge.dylib", import.meta.url));
-function buildHandler(processName = "LiveSplit One") {
-	if (typeof processName !== "string" || !processName.trim() || processName.includes("/")) throw new Error("The LiveSplit One process name must be a non-empty executable name.");
+// src/js/livesplit/queue.ts
+/** Finishes each command, including connecting, before the next one reads the layout. */
+function buildActionQueue(run) {
 	let previous = Promise.resolve();
 	return function handler(action) {
 		const pending = previous.then(async () => {
-			const value = await runLiveSplitJavaScript(buildLiveSplitJavaScript(action), {
-				processName,
-				library: bridgeLibrary
-			});
+			const value = await run(buildLiveSplitJavaScript(action));
 			const result = JSON.parse(String(value));
 			if (result.ok !== true) throw new Error(result.error ?? "LiveSplit One action failed.");
 			return true;
@@ -257,5 +252,14 @@ function buildHandler(processName = "LiveSplit One") {
 		previous = pending.catch(() => void 0);
 		return pending;
 	};
+}
+// src/js/livesplit.ts
+const bridgeLibrary = Bun.fileURLToPath(new URL("../target/aarch64-apple-darwin/livesplit-bridge/livesplit-bridge.dylib", import.meta.url));
+function buildHandler(processName = "LiveSplit One") {
+	if (typeof processName !== "string" || !processName.trim() || processName.includes("/")) throw new Error("The LiveSplit One process name must be a non-empty executable name.");
+	return buildActionQueue((body) => runLiveSplitJavaScript(body, {
+		processName,
+		library: bridgeLibrary
+	}));
 }
 export { buildHandler as default };

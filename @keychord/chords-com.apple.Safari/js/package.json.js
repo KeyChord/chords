@@ -3,7 +3,6 @@ var name = "@keychord/chords-com.apple.Safari";
 var displayName = "Safari";
 var version = "0.0.2";
 var description = "Chords for Safari (com.apple.Safari).";
-var categories = ["macOS"];
 var repository = {
 	"type": "git",
 	"url": "https://github.com/KeyChord/chords-com.apple.Safari"
@@ -21,7 +20,6 @@ var devDependencies = {
 	"@keychord/tsconfig": "catalog:",
 	"@types/bun": "latest"
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
 	"@keychord": { "chords-menu": { "chords": {
 		"linux.toml": {
@@ -94,10 +92,7 @@ var chords = {
 			"name": "macOS Menu Bar",
 			"meta": { "chord": ">=0.3.0" },
 			"on": {
-				"menu": {
-					"file": "menu.js",
-					"args": []
-				},
+				"menu": { "file": "menu.js" },
 				"tray": { "file": "tray.js" },
 				"select": { "file": "selection.js" },
 				"visibility": { "file": "visibility.js" },
@@ -643,25 +638,19 @@ var chords = {
 				"@input:js": []
 			}
 		}
-	} } } },
-	"macos.toml": {
-		"name": "Safari",
-		"chords": {}
-	}
+	} } } }
 };
 var package_default = {
 	name,
 	displayName,
 	version,
 	description,
-	categories,
 	repository,
 	type,
 	exports,
 	scripts,
 	dependencies,
 	devDependencies,
-	packageManager,
 	chords
 };
-export { categories, chords, package_default as default, dependencies, description, devDependencies, displayName, exports, name, packageManager, repository, scripts, type, version };
+export { chords, package_default as default, dependencies, description, devDependencies, displayName, exports, name, repository, scripts, type, version };

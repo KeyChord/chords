@@ -3,7 +3,6 @@ var name = "@keychord/chords-aerospace";
 var displayName = "AeroSpace";
 var version = "0.0.1";
 var description = "Global chords that run commands for the AeroSpace tiling window manager.";
-var categories = ["Window Management"];
 var repository = {
 	"type": "git",
 	"url": "https://github.com/KeyChord/chords-aerospace"
@@ -14,14 +13,10 @@ var devDependencies = {
 	"@keychord/chordtest": "workspace:*",
 	"@keychord/config": "catalog:"
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
 	"macos.toml": {
 		"name": "AeroSpace",
-		"meta": {
-			"chord": ">=0.3.0",
-			"$wrap": false
-		},
+		"meta": { "chord": ">=0.3.0" },
 		"placeholders": { "<>": {
 			"name": "Window management prefix",
 			"default": "a"
@@ -362,10 +357,7 @@ var chords = {
 	},
 	"windows.toml": {
 		"name": "AeroSpace for Windows",
-		"meta": {
-			"chord": ">=0.3.4",
-			"$wrap": false
-		},
+		"meta": { "chord": ">=0.3.4" },
 		"placeholders": { "<>": {
 			"name": "Window management prefix",
 			"default": "a"
@@ -710,12 +702,10 @@ var package_default = {
 	displayName,
 	version,
 	description,
-	categories,
 	repository,
 	type,
 	scripts,
 	devDependencies,
-	packageManager,
 	chords
 };
-export { categories, chords, package_default as default, description, devDependencies, displayName, name, packageManager, repository, scripts, type, version };
+export { chords, package_default as default, description, devDependencies, displayName, name, repository, scripts, type, version };

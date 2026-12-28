@@ -206,7 +206,7 @@ function openNodeHalf(path) {
 	return native;
 }
 // \0keychord-native:window
-const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/window/window-5627d7e23b4a.node", import.meta.url).href };
+const nativeFiles = { "darwin-arm64": new URL("native/aarch64-apple-darwin/window/window-4b1136a0bd71.node", import.meta.url).href };
 const nativeTarget = process.platform + "-" + process.arch;
 const nativeFile = nativeFiles[nativeTarget];
 if (!nativeFile) throw new Error("[chord-native] window has no add-on for " + nativeTarget);
@@ -287,9 +287,8 @@ function parseWindowDimensions(action, expression) {
 	if (right && heightOnly) throw new TypeError("Right-edge positioning needs a horizontal offset");
 	const dimensions = [];
 	function dimension(token, unit) {
-		const kind = action === "FRAME" ? dimensions.length < 2 ? "DIMENSIONS" : "POSITION" : action;
 		const value = Number(token);
-		if (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER || kind === "DIMENSIONS" && (action === "FRAME" ? value < 0 : value <= 0) || unit === "divisor" && (!value || !Number.isFinite(1 / value))) throw new TypeError("Window dimensions must be finite; width and height must be positive");
+		if (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER || action === "DIMENSIONS" && value <= 0) throw new TypeError("Window dimensions must be finite; width and height must be positive");
 		return {
 			value,
 			unit
@@ -337,24 +336,24 @@ function parseWindowDimensions(action, expression) {
 // src/js/window.ts
 function buildWindowHandler() {
 	let pending = Promise.resolve();
+	const enqueue = (operation) => {
+		const result = pending.then(operation);
+		pending = result.catch(() => {});
+		return result;
+	};
 	return function window(action, expression, axis) {
 		let request;
+		const appId = this?.focusedAppId;
 		const windowId = this?.focusedWindowId ?? null;
 		try {
 			if (windowId !== null && (!Number.isSafeInteger(windowId) || windowId < 0)) throw new TypeError("Expected a window number");
 			if (action === "SPACE") {
 				if (expression !== "NEXT" && expression !== "PREVIOUS" && (!/^[1-9]\d*$/.test(expression) || !Number.isSafeInteger(Number(expression)))) throw new TypeError("Expected a positive Space number, NEXT, or PREVIOUS");
-				const appId = this?.focusedAppId;
-				const result = pending.then(() => loadWindow().moveWindowToSpace(appId, windowId, expression));
-				pending = result.catch(() => {});
-				return result;
+				return enqueue(() => loadWindow().moveWindowToSpace(appId, windowId, expression));
 			}
 			if (action === "CYCLE") {
 				if (expression !== "NEXT" && expression !== "PREVIOUS") throw new TypeError("Unknown window cycle direction");
-				const appId = this?.focusedAppId;
-				const result = pending.then(() => loadWindow().cycleWindows(appId, expression));
-				pending = result.catch(() => {});
-				return result;
+				return enqueue(() => loadWindow().cycleWindows(appId, expression));
 			}
 			if (axis !== void 0) {
 				if (!(action === "POSITION" ? axis === "X" || axis === "Y" : (action === "DIMENSIONS" || action === "DIMENSIONS_INCREASE" || action === "DIMENSIONS_DECREASE") && (axis === "WIDTH" || axis === "HEIGHT"))) throw new TypeError(`Unknown ${action} axis ${JSON.stringify(axis)}`);
@@ -365,10 +364,7 @@ function buildWindowHandler() {
 			if (error instanceof TypeError) error.message += ` (received ${JSON.stringify(this?.input ?? expression)})`;
 			return Promise.reject(error);
 		}
-		const appId = this?.focusedAppId;
-		const result = pending.then(() => loadWindow().runWindowAction(appId, windowId, action, request));
-		pending = result.catch(() => {});
-		return result;
+		return enqueue(() => loadWindow().runWindowAction(appId, windowId, action, request));
 	};
 }
 export { buildWindowHandler as default };

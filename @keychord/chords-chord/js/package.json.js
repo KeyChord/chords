@@ -3,7 +3,6 @@ var name = "@keychord/chords-chord";
 var displayName = "Chord";
 var version = "0.0.1";
 var description = "Chord's own controls in the 0 namespace, always loaded by Chord.";
-var categories = ["Chord"];
 var repository = {
   type: "git",
   url: "https://github.com/KeyChord/chords-chord",
@@ -13,7 +12,6 @@ var devDependencies = {
   "@keychord/chordtest": "workspace:*",
   "@keychord/config": "catalog:",
 };
-var packageManager = "pnpm@12.11.2";
 var chords = {
   com: {
     leonsilicon: {
@@ -103,22 +101,18 @@ var package_default = {
   displayName,
   version,
   description,
-  categories,
   repository,
   type,
   devDependencies,
-  packageManager,
   chords,
 };
 export {
-  categories,
   chords,
   package_default as default,
   description,
   devDependencies,
   displayName,
   name,
-  packageManager,
   repository,
   type,
   version,
