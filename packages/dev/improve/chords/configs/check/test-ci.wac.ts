@@ -1,0 +1,105 @@
+import { Workflow } from "@github-actions-workflow-ts/lib";
+
+const CHECKOUT_V4 = "11d5960a326750d5838078e36cf38b85af677262";
+const SETUP_BUN_V2 = "0c5077e51419868618aeaa5fe8019c62421857d6";
+const SETUP_VP_V1 = "250f29ce396baf5e8f24498e17c0dfdebabc26eb";
+
+const setup = [
+  {
+    uses: `actions/checkout@${CHECKOUT_V4}`,
+    with: { ref: "${{ inputs.ref }}", "persist-credentials": false },
+  },
+  { uses: `oven-sh/setup-bun@${SETUP_BUN_V2}` },
+  { uses: `voidzero-dev/setup-vp@${SETUP_VP_V1}`, with: { cache: true } },
+];
+
+// A filter that matches nothing, or only skipped tests, must not look like a pass.
+const count = {
+  name: "Check that a test ran",
+  run: `passed="$(sed -nE 's/^ *([0-9]+) pass$/\\1/p; s/^ *Tests .*[^0-9]([0-9]+) passed.*/\\1/p' "$LOG" | awk '{ n += $1 } END { print n + 0 }')"
+echo "$passed tests passed"
+[ "$passed" -gt 0 ] || { echo "::error::no test ran"; exit 1; }
+`,
+};
+
+/**
+ * Runs tests of a checkout on Leon's Mac, when the Mac is overloaded. Only `_test-ci.ts` starts
+ * this, after Leon has approved that run: see "Running tests on GitHub" in the readme.
+ *
+ * It is always started as it is on trunk, with the commit to test as an input. So it works for
+ * checkouts that are older than this file, and its caches serve all later runs.
+ */
+export const testCiWorkflow = new Workflow("test-ci", {
+  name: "Test CI",
+  "run-name": "test-ci ${{ inputs.id }}",
+  on: {
+    workflow_dispatch: {
+      inputs: {
+        id: {
+          description: "The approval ID, by which the command finds this run",
+          required: true,
+          type: "string",
+        },
+        ref: { description: "The commit to test", required: true, type: "string" },
+        suites: {
+          description: "JSON array with the jobs to run",
+          required: true,
+          type: "string",
+        },
+        tests: {
+          description: "Packages or paths of tests, one per line. Empty runs all.",
+          default: "",
+          type: "string",
+        },
+      },
+    },
+  },
+  permissions: { contents: "read" },
+  defaults: { run: { shell: "bash" } },
+  env: { TESTS: "${{ inputs.tests }}", LOG: "/tmp/test-ci.log", NO_COLOR: "1" },
+  jobs: {
+    packages: {
+      if: "contains(fromJSON(inputs.suites), 'packages')",
+      "runs-on": "ubuntu-latest",
+      "timeout-minutes": 20,
+      steps: [
+        ...setup,
+        {
+          // What `vp run test` does, but it goes on after a package that fails.
+          name: "Test",
+          run: `status=0
+if [ -z "$TESTS" ]; then
+  TESTS="$(for file in @keychord/*/package.json; do jq -r 'select(.scripts.test) | .name' "$file"; done)"
+fi
+while IFS= read -r test; do
+  package="$(cut -d/ -f1,2 <<< "$test")"
+  file="\${test#"$package"}"
+  file="\${file#/}"
+  echo "$test"
+  (cd "$package" && bun test --isolate \${file:+"./$file"} < /dev/null) 2>&1 | tee -a "$LOG" || status=1
+done <<< "$TESTS"
+exit "$status"
+`,
+        },
+        count,
+      ],
+    },
+    tooling: {
+      if: "contains(fromJSON(inputs.suites), 'tooling')",
+      "runs-on": "ubuntu-latest",
+      "timeout-minutes": 15,
+      steps: [
+        ...setup,
+        {
+          name: "Test",
+          run: `args=()
+while IFS= read -r test; do [ -z "$test" ] || args+=("$test"); done <<< "$TESTS"
+[ "\${#args[@]}" -gt 0 ] || args=(packages/dev)
+vp test run "\${args[@]}" 2>&1 | tee "$LOG"
+`,
+        },
+        count,
+      ],
+    },
+  },
+});

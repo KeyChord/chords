@@ -173,6 +173,42 @@ once, then `vp run test:macos` for the full suite or
 Tart clone of a pinned, prepared macOS image. Shared helpers and fixture apps are
 exported by [`@keychord/chordtest`](./@keychord/chordtest/readme.md).
 
+### Running tests on GitHub
+
+When the Mac is too busy to test, [`test-ci.yml`](.github/workflows/test-ci.yml) runs tests on GitHub's standard
+runners. They are free, because this repository is public. The command needs only Bun and a signed-in `gh`, and
+works from any checkout or worktree, without installed dependencies:
+
+```sh
+bun packages/dev/improve/chords/configs/check/_test-ci.ts --dry-run                              # all suites
+bun packages/dev/improve/chords/configs/check/_test-ci.ts --dry-run @keychord/chords-click       # packages
+bun packages/dev/improve/chords/configs/check/_test-ci.ts --dry-run @keychord/chords-menu/__tests__/tray.test.ts
+bun packages/dev/improve/chords/configs/check/_test-ci.ts --dry-run --suite tooling
+```
+
+- `packages`: `bun test --isolate` in every `@keychord/*` package, or in the named ones.
+- `tooling`: the Vitest tests of the workspace's own commands, under `packages/dev`.
+
+It sends the tracked files as they are on disk, unpushed commits and uncommitted changes included, as one commit on a
+temporary branch `test-ci/<id>`, and deletes the branch after the run. It leaves the working copy, index, stash and
+branch alone. Ignored files are never sent. Untracked files are listed and left out; `--add <path>` sends one. It
+sends nothing if a changed file looks like it has a secret in it. It then waits, prints the failed tests with their
+messages and the link, and exits with an error unless every chosen suite ran and passed. After `--timeout` minutes
+(60 by default) or Ctrl-C it cancels the run. If it is killed outright, delete the branch by hand.
+
+**Everything it sends is public.** Anyone can see the code and the logs, and may keep them after the branch is gone.
+
+Leon approves every run. `--dry-run` sends nothing, and prints what would be sent and an approval ID. The command only
+starts with `--leon-approved <id>`, and refuses an ID that is for other code or tests, or that was used before. This is
+a reminder, not a lock: an agent that has Leon's GitHub login can pass the flag, or start the workflow, without asking.
+
+Both run on Linux. So the tests that need macOS or an installed app are skipped there: those of the native add-ons
+(such as `tray-native.test.ts`, and parts of `chords-monitors`, `chords-livesplit` and `chords-com.apple.ScreenContinuity`),
+the live AeroSpace and Rift tests, and all `*.vm.test.ts`, which need a Tart virtual machine (`vp run test:macos`).
+
+The workflow always runs as it is on `trunk`, so changes to it count only once they are there. A failed run therefore
+shows up as a failed check on the latest commit of `trunk`, though it tested other code.
+
 ### Version control
 
 This repository uses colocated Jujutsu (`jj`) and Git, following Haniverse's

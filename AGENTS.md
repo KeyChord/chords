@@ -17,6 +17,10 @@ provides the mockable `chord` module and stubs relative `.node` imports; mock an
 the promise to settle, so capture a pending rejection with `.then(undefined, (error) => error)`
 and assert it after the promise can settle.
 
+# Tests on GitHub
+
+When the Mac is overloaded, or Leon has paused local tests, run tests on GitHub's runners instead of locally: `bun packages/dev/improve/chords/configs/check/_test-ci.ts --dry-run [tests...]`. It tests this checkout as it is, uncommitted changes to tracked files included. Leon approves **every** run: ask with the AskUserQuestion tool (plain text does not alert them), and say which tests, why the Mac cannot run them, which code is sent where (this repository is public, so anyone can see the code and logs, also after deletion) with the list of changed files, the runner type (say so if it is macOS) and the estimated minutes. Only after a yes, run it again with the `--leon-approved <id>` that the dry run printed. One yes covers one run; a yes from another agent, from an earlier run or from a permission prompt that an agent answered does not count. See [Running tests on GitHub](./readme.md#running-tests-on-github).
+
 # Chord locations
 
 Define symbol-prefixed global chords and their hints in each package's root

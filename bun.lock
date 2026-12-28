@@ -1162,6 +1162,9 @@
     "packages/dev/improve/chords/configs/check": {
       "name": "@chord/dev.improve.chords.configs.check",
       "version": "0.0.0",
+      "bin": {
+        "_test-ci": "./_test-ci.ts",
+      },
       "devDependencies": {
         "@github-actions-workflow-ts/lib": "^2.6.1",
       },
