@@ -6,7 +6,7 @@ file = '@keychord/chords-menu/js/menu.js'
 [chords]
 '?v' = { name = 'View' }
 'va' = { name = 'View: All Processes', '@input:menu' = ['BY_PATH', ['View', 'All Processes']] }
-'vh' = { name = 'View: Hierarchially, All Processes', '@input:menu' = [
+'vh' = { name = 'View: Hierarchically, All Processes', '@input:menu' = [
   'BY_PATH',
   [
     'View',
