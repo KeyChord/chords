@@ -12,7 +12,7 @@ pub trait Safari {
     #[rex(main_actor)]
     async fn move_tab(&self, direction: &str);
 
-    /// Moves the selected tab group one place `direction` (`LEFT` or `RIGHT`).
+    /// Selects the tab group next to the current one in `direction` (`LEFT` or `RIGHT`).
     #[rex(main_actor)]
     async fn move_tab_group(&self, direction: &str);
 }

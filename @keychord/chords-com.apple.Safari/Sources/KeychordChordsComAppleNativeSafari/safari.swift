@@ -70,7 +70,7 @@ public final class SafariModule: SafariSpec {
         try await moveSafariTab(direction)
     }
 
-    /// Moves the selected tab group one place `direction` (`LEFT` or `RIGHT`).
+    /// Selects the tab group next to the current one in `direction` (`LEFT` or `RIGHT`).
     @MainActor public func moveTabGroup(direction: String) async throws {
         try await moveSafariTabGroup(direction)
     }
