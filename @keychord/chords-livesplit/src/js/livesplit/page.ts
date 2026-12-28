@@ -63,8 +63,8 @@ async function runInPage(action: LiveSplitAction): Promise<string> {
         (value, key) => (value && typeof value === "object" ? (value as Json)[key] : undefined),
         node,
       );
-    const sameField = (a: Field, b: Field) =>
-      a.component === b.component && a.type === b.type && a.path.join("\0") === b.path.join("\0");
+    const sameSetting = (a: Field, b: Field) =>
+      a.type === b.type && a.path.join("\0") === b.path.join("\0");
 
     // Every component stores its time accuracies as `accuracy` or `*_accuracy`, including the
     // Detailed Timer's nested timers.
@@ -99,13 +99,16 @@ async function runInPage(action: LiveSplitAction): Promise<string> {
     const enable = fields.some((field) => field.value !== "Milliseconds");
 
     let saved: Field[] = [];
-    if (!enable) {
-      try {
-        const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-        if (Array.isArray(parsed)) saved = parsed;
-      } catch {
-        // Fall back to the defaults below.
-      }
+    try {
+      const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+      if (Array.isArray(parsed)) saved = parsed;
+    } catch {
+      // Fall back to the defaults below.
+    }
+    // Adding a component shifts the indexes of the others, so match by order within each type.
+    function savedAccuracy(field: Field): unknown {
+      const position = fields.filter((entry) => sameSetting(entry, field)).indexOf(field);
+      return saved.filter((entry) => sameSetting(entry, field))[position]?.value;
     }
     // Component settings deserialize with livesplit-core's defaults for missing fields.
     const defaults = new Map<string, unknown>();
@@ -121,7 +124,7 @@ async function runInPage(action: LiveSplitAction): Promise<string> {
     for (const field of fields) {
       let value: unknown = "Milliseconds";
       if (!enable) {
-        value = saved.find((entry) => sameField(entry, field))?.value;
+        value = savedAccuracy(field);
         if (!isAccuracy(value)) value = defaultAccuracy(field);
         if (!isAccuracy(value)) value = "Hundredths";
       }
@@ -138,8 +141,15 @@ async function runInPage(action: LiveSplitAction): Promise<string> {
     await new Promise<void>((resolve) => app.setState({}, resolve));
     // Persist the toggle, but never save other layout edits the user has not saved yet.
     if (!hadUnsavedChanges) await app.saveLayout();
-    if (enable) localStorage.setItem(storageKey, JSON.stringify(fields));
-    else localStorage.removeItem(storageKey);
+    if (enable) {
+      // An earlier toggle may have set some fields to milliseconds; keep what those replaced.
+      const replaced = fields.map((field) =>
+        field.value === "Milliseconds"
+          ? { ...field, value: savedAccuracy(field) ?? field.value }
+          : field,
+      );
+      localStorage.setItem(storageKey, JSON.stringify(replaced));
+    } else localStorage.removeItem(storageKey);
     return JSON.stringify({ ok: true, milliseconds: enable });
   } catch (error) {
     return JSON.stringify({ ok: false, error: (error as Error).message });

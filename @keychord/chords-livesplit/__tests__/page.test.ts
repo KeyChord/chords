@@ -188,6 +188,22 @@ test("a setting that was already in milliseconds stays in milliseconds after tog
   expect(accuracies()["1.Splits.split_time_accuracy"]).toBe("Tenths");
 });
 
+test("toggling a partly edited layout keeps the accuracies remembered earlier", async () => {
+  await run();
+  const edited = app.state.layout.settingsAsJson();
+  edited.components[3] = { Timer: { accuracy: "Tenths" } };
+  edited.components.splice(1, 0, { SumOfBest: { accuracy: "Seconds" } });
+  app.state.layout = FakeLayout.parseJson(edited)!;
+
+  expect(await run()).toEqual({ ok: true, milliseconds: true });
+  expect(await run()).toEqual({ ok: true, milliseconds: false });
+  const restored = accuracies();
+  expect(restored["1.SumOfBest.accuracy"]).toBe("Seconds");
+  expect(restored["2.Splits.split_time_accuracy"]).toBe("Tenths");
+  expect(restored["4.Timer.accuracy"]).toBe("Tenths");
+  expect(restored["5.DetailedTimer.segment_timer.accuracy"]).toBe("Seconds");
+});
+
 test("without remembered values, toggling back uses livesplit-core's defaults", async () => {
   const settings = FakeLayout.parseJson(layout())!.settingsAsJson();
   settings.components = settings.components.map((component) =>
