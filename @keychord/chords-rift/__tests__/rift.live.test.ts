@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "bun:test";
 import { runCommand, waitFor } from "@keychord/chordtest/macos";
-import buildRiftHandler from "../src/js/rift";
+import buildRiftHandler, { focusArgs } from "../src/js/rift";
 
 type Frame = { origin: { x: number; y: number }; size: { width: number; height: number } };
 type WindowId = { pid: number; idx: number };
@@ -164,14 +164,7 @@ async function handled(input: string) {
 /** Test setup only: give a known window Rift's focus without going through a chord. */
 const focusWindow = (window: string) => {
   const [pid, idx] = window.split(":").map(Number);
-  return runCommand([
-    "rift-cli",
-    "execute",
-    "window",
-    "focus",
-    "--window-id",
-    JSON.stringify({ pid, idx }),
-  ]);
+  return runCommand(["rift-cli", ...focusArgs({ pid, idx })]);
 };
 const nodes = (node: LayoutNode): LayoutNode[] => [node, ...node.children.flatMap(nodes)];
 const leaves = (node: LayoutNode) => nodes(node).filter((child) => child.node_type === "window");
@@ -576,15 +569,7 @@ test.skipIf(!live)(
           String(workspace.index),
         ]);
       await runCommand(["rift-cli", "execute", "workspace", "switch", String(home.index)]);
-      if (homeFocus)
-        await runCommand([
-          "rift-cli",
-          "execute",
-          "window",
-          "focus",
-          "--window-id",
-          JSON.stringify(homeFocus.id),
-        ]);
+      if (homeFocus) await focusWindow(id(homeFocus.id));
       // Report changes to the user's own workspace even when a step failed.
       homeAfter = (await workspaces()).find((workspace) => workspace.index === home.index);
       const changed = JSON.stringify(frames(homeAfter)) !== JSON.stringify(frames(home));

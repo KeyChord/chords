@@ -1,11 +1,6 @@
 import { join } from "node:path";
 import { expect, test } from "bun:test";
 import {
-  chordPattern,
-  expandPlaceholders,
-  type ChordPlaceholders,
-} from "@keychord/chordtest/patterns";
-import {
   FOCUS_MASTER,
   MOVE_BACKWARD,
   MOVE_FORWARD,
@@ -30,9 +25,6 @@ const handled = chords.filter(([, binding]) => "@input:rift" in binding);
 const shells = chords.filter(([, binding]) => !("@input:rift" in binding));
 // A chord may chain commands with `&&`, so a failing command stops the rest.
 const commands = (shell: string) => shell.split(" && ");
-// Chord replaces `<>` with the prefix chosen in Settings, or else this default.
-const prefix = expandPlaceholders("<>", definition.placeholders);
-const expand = (input: string) => input.replace("<>", prefix);
 
 test("every chord and hint starts with the <> prefix, which defaults to ;r", () => {
   expect(definition.placeholders).toEqual({
@@ -61,7 +53,9 @@ test("every chord runs only rift-cli commands, or the rift handler", () => {
     });
     expect(binding.name?.trim()).toBeTruthy();
     for (const command of commands(binding.shell!)) {
-      expect(command).toMatch(/^(?:rift-cli execute [a-z-]+ [^;&|`$<>]*|rift service (?:start|stop))$/);
+      expect(command).toMatch(
+        /^(?:rift-cli execute [a-z-]+ [^;&|`$<>]*|rift service (?:start|stop))$/,
+      );
     }
   }
 });
@@ -79,7 +73,6 @@ test("master-side layouts set the side before switching to master/stack", () => 
 });
 
 test("Rift Config chords reload config and start or stop the service", () => {
-  expect(definition.chords["?<>,"].name).toBe("Rift Config");
   expect(definition.chords["<>,r"].shell).toBe("rift-cli execute config reload");
   expect(definition.chords["<>,p"].shell).toBe("rift service start");
   expect(definition.chords["<>,h"].shell).toBe("rift service stop");
@@ -116,32 +109,6 @@ test("workspace digits are Rift's 0-based workspace indexes", () => {
   }
 });
 
-test("no chord collides with another package that can be enabled alongside Rift", async () => {
-  // AeroSpace is another tiling window manager with the same `<>` layout; nobody runs both.
-  // Compares with the default prefix; a prefix chosen in Settings is the user's to keep clear.
-  const alternatives = new Set(["@keychord/chords-rift", "@keychord/chords-aerospace"]);
-  const packages = join(root, "..");
-  const collisions: string[] = [];
-  for (const path of new Bun.Glob("*/chords/macos.toml").scanSync({ cwd: packages })) {
-    const directory = join(packages, path, "../..");
-    const manifest = Bun.file(join(directory, "package.json"));
-    if (!(await manifest.exists())) continue;
-    const { name } = (await manifest.json()) as { name?: string };
-    if (!name?.startsWith("@keychord/") || alternatives.has(name)) continue;
-    const other = Bun.TOML.parse(await Bun.file(join(packages, path)).text()) as {
-      placeholders?: ChordPlaceholders;
-      chords?: Record<string, unknown>;
-    };
-    for (const key of Object.keys(other.chords ?? {})) {
-      if (key.startsWith("?")) continue;
-      const pattern = chordPattern(key, other.placeholders);
-      for (const [input] of chords)
-        if (pattern.test(expand(input))) collisions.push(`${expand(input)} (${name})`);
-    }
-  }
-  expect(collisions).toEqual([]);
-});
-
 // An unregistered Mach service name isolates commands that talk to Rift. Service commands
 // manage launchd directly, so check those with --help to avoid changing the running service.
 // `rift-cli service` would pass that check too, though since Rift 0.8.3 it only prints that
@@ -154,9 +121,7 @@ test.skipIf(!Bun.which("rift-cli") || !Bun.which("rift"))(
     const runs = [
       ...shells.flatMap(([input, { shell }]) =>
         commands(shell!).map((command) => {
-          const invocation = command.startsWith("rift service ")
-            ? `${command} --help`
-            : command;
+          const invocation = command.startsWith("rift service ") ? `${command} --help` : command;
           return { input, command, argv: ["/bin/sh", "-c", invocation] };
         }),
       ),

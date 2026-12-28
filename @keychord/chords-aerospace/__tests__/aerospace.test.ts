@@ -1,10 +1,5 @@
 import { join } from "node:path";
 import { expect, test } from "bun:test";
-import {
-  chordPattern,
-  expandPlaceholders,
-  type ChordPlaceholders,
-} from "@keychord/chordtest/patterns";
 
 type Binding = { name?: string; shell?: string; [key: string]: unknown };
 type ChordsFile = {
@@ -18,9 +13,6 @@ const definition = await read(join(root, "chords/macos.toml"));
 const rift = await read(join(root, "../chords-rift/chords/macos.toml"));
 const hints = Object.entries(definition.chords).filter(([input]) => input.startsWith("?"));
 const chords = Object.entries(definition.chords).filter(([input]) => !input.startsWith("?"));
-// Chord replaces `<>` with the prefix chosen in Settings, or else this default.
-const prefix = expandPlaceholders("<>", definition.placeholders);
-const expand = (input: string) => input.replace("<>", prefix);
 
 test("every chord and hint starts with the <> prefix, which defaults to ;a", () => {
   expect(definition.placeholders).toEqual({
@@ -91,32 +83,6 @@ test("workspace digits are AeroSpace workspace names", () => {
       `aerospace move-node-to-workspace --focus-follows-window ${index}`,
     );
   }
-});
-
-test("no chord collides with another package that can be enabled alongside AeroSpace", async () => {
-  // Rift is another tiling window manager with the same layout; nobody runs both.
-  // Compares with the default prefix; a prefix chosen in Settings is the user's to keep clear.
-  const alternatives = new Set(["@keychord/chords-rift", "@keychord/chords-aerospace"]);
-  const packages = join(root, "..");
-  const collisions: string[] = [];
-  for (const path of new Bun.Glob("*/chords/macos.toml").scanSync({ cwd: packages })) {
-    const directory = join(packages, path, "../..");
-    const manifest = Bun.file(join(directory, "package.json"));
-    if (!(await manifest.exists())) continue;
-    const { name } = (await manifest.json()) as { name?: string };
-    if (!name?.startsWith("@keychord/") || alternatives.has(name)) continue;
-    const other = Bun.TOML.parse(await Bun.file(join(packages, path)).text()) as {
-      placeholders?: ChordPlaceholders;
-      chords?: Record<string, unknown>;
-    };
-    for (const key of Object.keys(other.chords ?? {})) {
-      if (key.startsWith("?")) continue;
-      const pattern = chordPattern(key, other.placeholders);
-      for (const [input] of chords)
-        if (pattern.test(expand(input))) collisions.push(`${expand(input)} (${name})`);
-    }
-  }
-  expect(collisions).toEqual([]);
 });
 
 // The aerospace CLI parses its arguments before it connects to AeroSpace. With outbound

@@ -2,8 +2,6 @@ name = 'AeroSpace'
 
 [meta]
 chord = '>=0.3.0'
-# TODO: make these properties work
-'$wrap' = false
 
 # Every chord starts with `<>`, which Chord replaces with the prefix chosen in Settings → Chords
 # → Placeholders or inherits the global symbol before its letter.
