@@ -29,11 +29,9 @@ async function nodes(probe: MacOSProbe, bundle: string) {
   return flattenAX(await probe.windows(bundle, 12).catch(() => []));
 }
 
-async function click(probe: MacOSProbe, node?: AXNode) {
+export async function click(probe: MacOSProbe, node?: AXNode) {
   if (!node?.position || !node.size?.every((length) => length > 0)) return false;
-  const [x, y] = node.position;
-  const [width, height] = node.size;
-  await probe.clickPoint(x + width / 2, y + height / 2);
+  await probe.clickNode(node);
   return true;
 }
 

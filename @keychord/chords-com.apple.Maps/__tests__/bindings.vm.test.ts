@@ -12,11 +12,15 @@ import {
   type ChordApp,
   type MacOSProbe,
 } from "@keychord/chordtest";
+import {
+  collectFailures,
+  expectMenuToggle,
+  expectSearchFocus,
+  expectWindow,
+  testBindingCoverage,
+} from "@keychord/chordtest/behavior";
 
 const bundle = "com.apple.Maps";
-const definition = Bun.TOML.parse(
-  await Bun.file(new URL("../chords/com/apple/Maps/macos.toml", import.meta.url)).text(),
-) as { chords: Record<string, unknown> };
 
 type Behavior = (app: ChordApp, probe: MacOSProbe, key: string) => Promise<void>;
 
@@ -33,9 +37,7 @@ async function dismiss(probe: MacOSProbe, labels: string[]) {
       labels.some((label) => [node.title, node.description].includes(label)),
   );
   if (!button?.position || !button.size) return false;
-  const [x, y] = button.position;
-  const [width, height] = button.size;
-  await probe.clickPoint(x + width / 2, y + height / 2);
+  await probe.clickNode(button);
   return true;
 }
 
@@ -68,30 +70,8 @@ async function newWindow(app: ChordApp, probe: MacOSProbe, key: string) {
   }
 }
 
-async function focusSearch(app: ChordApp, probe: MacOSProbe, key: string) {
-  const focused = async () => (await probe.focus(bundle)).subrole === "AXSearchField";
-  if (await focused()) await probe.key(48);
-  await waitFor(async () => ((await focused()) ? undefined : true));
-  try {
-    await app.runChecked(key);
-    await waitFor(async () => ((await focused()) ? true : undefined));
-  } finally {
-    if (await focused()) await probe.key(53);
-  }
-}
-
 function toggleView(label: string): Behavior {
   return async (app, probe, key) => {
-    const menuTitle = async () => {
-      const view = await menu(probe, "View");
-      return (
-        view &&
-        flattenAX([view]).find(
-          (node) =>
-            node.enabled && (node.title === `Show ${label}` || node.title === `Hide ${label}`),
-        )?.title
-      );
-    };
     if (label === "3D Map") {
       const show = await menu(probe, "View", "Show 3D Map");
       if (show?.enabled === false) {
@@ -99,36 +79,8 @@ function toggleView(label: string): Behavior {
         return;
       }
     }
-    const before = await waitFor(menuTitle);
-    const after = before === `Show ${label}` ? `Hide ${label}` : `Show ${label}`;
-    try {
-      await app.runChecked(key);
-      await waitFor(async () => ((await menuTitle()) === after ? true : undefined));
-    } finally {
-      if ((await menuTitle()) === after) {
-        await probe.press(bundle, "View", after);
-        await waitFor(async () => ((await menuTitle()) === before ? true : undefined));
-      }
-    }
+    await expectMenuToggle(app, probe, bundle, key, "View", new RegExp(`^(Show|Hide) ${label}$`));
   };
-}
-
-async function openSettings(app: ChordApp, probe: MacOSProbe, key: string) {
-  const settings = async () =>
-    (await probe.windows(bundle)).find((node) =>
-      /Settings|Preferences|^General$/.test(node.title ?? ""),
-    );
-  expect(await settings()).toBeUndefined();
-  try {
-    await app.runChecked(key);
-    await waitFor(settings, 10_000);
-  } finally {
-    const open = await settings();
-    if (open?.title) {
-      await probe.closeWindow(bundle, open.title);
-      await waitFor(async () => ((await settings()) ? undefined : true));
-    }
-  }
 }
 
 const mapModes = ["Explore", "Driving", "Transit", "Satellite"];
@@ -250,7 +202,7 @@ async function printMap(app: ChordApp, probe: MacOSProbe, key: string) {
 
 const cases: Record<string, Behavior> = {
   wn: newWindow,
-  js: focusSearch,
+  js: (app, probe, key) => expectSearchFocus(app, probe, bundle, key),
   me: viewMode("Explore"),
   md: viewMode("Driving"),
   mt: viewMode("Transit"),
@@ -259,26 +211,16 @@ const cases: Record<string, Behavior> = {
   vm: toggleView("3D Map"),
   vc: toggleView("Scale"),
   fp: printMap,
-  sa: openSettings,
+  sa: (app, probe, key) => expectWindow(app, probe, bundle, key, /Settings|Preferences|^General$/),
   zi: zoomMap("In"),
   zo: zoomMap("Out"),
 };
 
-test("every Maps binding has a behavior case", () => {
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(Object.keys(cases).sort());
-});
+testBindingCoverage(import.meta.url, Object.keys(cases));
 
 test.skipIf(!macOSUITestsEnabled)(
   "Maps chords change real application state",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await probe.activate(bundle);
@@ -290,19 +232,14 @@ test.skipIf(!macOSUITestsEnabled)(
             undefined
           );
         }, 30_000);
-        const failures: string[] = [];
+        const { check, finish } = collectFailures("Maps");
         for (const [key, behavior] of Object.entries(cases)) {
-          try {
+          await check(key, async () => {
             if ((await probe.front()) !== bundle) await probe.activate(bundle);
             await behavior(app, probe, key);
-            console.log(`Maps ${key} passed`);
-          } catch (error) {
-            const failure = `Maps ${key}: ${error}`;
-            console.error(failure);
-            failures.push(failure);
-          }
+          });
         }
-        if (failures.length) throw new Error(failures.join("\n"));
+        finish();
       }),
     );
   },

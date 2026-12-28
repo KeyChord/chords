@@ -5,10 +5,9 @@ import {
   waitFor,
   withChordPackage,
   withMacOSProbe,
-  type AXNode,
 } from "@keychord/chordtest";
 import { activateMagnifier, bundle, zoom } from "./magnifier";
-import { cameraName, startCamera } from "./live-camera";
+import { cameraName, click, startCamera } from "./live-camera";
 
 test.skipIf(!macOSUITestsEnabled)(
   "Magnifier zoom chords adjust the live camera preview",
@@ -23,18 +22,11 @@ test.skipIf(!macOSUITestsEnabled)(
         if (automatic.enabled && automatic.mark) {
           await probe.press(bundle, "Camera", "Automatic Camera Selection");
         }
-        const clickMenuItem = async (node: AXNode) => {
-          if (!node.position || !node.size?.every((length) => length > 0)) return false;
-          const [x, y] = node.position;
-          const [width, height] = node.size;
-          await probe.clickPoint(x + width / 2, y + height / 2);
-          return true;
-        };
         expect(await probe.front()).toBe(bundle);
-        if (await clickMenuItem(await probe.menuElement(bundle, "Camera"))) {
+        if (await click(probe, await probe.menuElement(bundle, "Camera"))) {
           await Bun.sleep(450);
         }
-        if (!(await clickMenuItem(await probe.menuElement(bundle, "Camera", cameraName)))) {
+        if (!(await click(probe, await probe.menuElement(bundle, "Camera", cameraName)))) {
           await probe.press(bundle, "Camera", cameraName);
         }
         await waitFor(async () => (await probe.menu(bundle, "Camera", cameraName)).mark);

@@ -6,27 +6,15 @@ import {
   withChordPackage,
   withMacOSProbe,
 } from "@keychord/chordtest";
+import { testBindingCoverage } from "@keychord/chordtest/behavior";
 
 import { activateMagnifier, bundle, zoom } from "./magnifier";
 
-test("every Magnifier binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/Magnifier/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(["fn", "fo", ...Object.keys(zoom)].sort());
-});
+testBindingCoverage(import.meta.url, ["fn", "fo", ...Object.keys(zoom)]);
 
 test.skipIf(!macOSUITestsEnabled)(
   "Magnifier chords create a window and open the document picker",
   async () => {
-    console.log(
-      "guest macOS",
-      Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-    );
     await withChordPackage(import.meta.url, (app) =>
       withMacOSProbe(async (probe) => {
         await activateMagnifier(probe);

@@ -1,26 +1,13 @@
-import { expect, test } from "bun:test";
+import { expect } from "bun:test";
+import { flattenAX, hasLabel, until, waitFor, type MacOSProbe } from "@keychord/chordtest";
 import {
-  flattenAX,
-  macOSUITestsEnabled,
-  waitFor,
-  withChordPackage,
-  withMacOSProbe,
-  type ChordApp,
-  type MacOSProbe,
-} from "@keychord/chordtest";
+  expectMenuToggle,
+  expectPanel,
+  testScenarios,
+  type Scenario,
+} from "@keychord/chordtest/behavior";
 
 const bundleId = "com.apple.iCal";
-
-type Scenario = {
-  keys: string[];
-  run: (app: ChordApp, probe: MacOSProbe) => Promise<void>;
-};
-
-async function until(check: () => Promise<boolean>, state: string) {
-  await waitFor(async () => ((await check()) ? true : undefined), 10_000).catch((cause) => {
-    throw new Error("Expected " + state, { cause });
-  });
-}
 
 async function nodes(probe: MacOSProbe) {
   return flattenAX(await probe.windows(bundleId, 8));
@@ -32,11 +19,8 @@ const press = (probe: MacOSProbe, ...path: string[]) => probe.press(bundleId, ..
 
 async function prepare(probe: MacOSProbe) {
   if (
-    (await nodes(probe)).some(({ title, value }) =>
-      [title, value].some(
-        (text) =>
-          typeof text === "string" && /Welcome to Calendar|What’s New in Calendar/i.test(text),
-      ),
+    (await nodes(probe)).some((node) =>
+      hasLabel(node, /Welcome to Calendar|What’s New in Calendar/i),
     )
   ) {
     await probe.pressControl(bundleId, "AXButton", "Continue");
@@ -54,21 +38,22 @@ const files = {
   xa: /^(Save|Export)$/,
 };
 
+async function currentView(probe: MacOSProbe) {
+  const view = await menu(probe, "View").catch((error: unknown) => {
+    if (error instanceof Error && error.message.includes("The app has no menu bar")) return;
+    throw error;
+  });
+  if (!view) return;
+  const choices = Object.values(views);
+  return flattenAX([view]).find((node) => node.mark && choices.includes(node.title ?? ""))?.title;
+}
+
 const scenarios: Record<string, Scenario> = {
   "selects day, week, month and year views": {
     keys: Object.keys(views),
     async run(app, probe) {
       const choices = Object.values(views);
-      const current = async () => {
-        const view = await menu(probe, "View").catch((error: unknown) => {
-          if (error instanceof Error && error.message.includes("The app has no menu bar")) return;
-          throw error;
-        });
-        if (view) {
-          return flattenAX([view]).find((node) => node.mark && choices.includes(node.title ?? ""))
-            ?.title;
-        }
-      };
+      const current = () => currentView(probe);
       const original = await waitFor(current);
       try {
         for (const [key, label] of Object.entries(views)) {
@@ -88,12 +73,7 @@ const scenarios: Record<string, Scenario> = {
   "navigates to the previous and next months, today and the date picker": {
     keys: ["g[", "g]", "gt", "gd"],
     async run(app, probe) {
-      const original = await waitFor(
-        async () =>
-          flattenAX([await menu(probe, "View")]).find(
-            (node) => node.mark && Object.values(views).includes(node.title ?? ""),
-          )?.title,
-      );
+      const original = await waitFor(() => currentView(probe));
       const today = new Date();
       const showsMonth = async (offset: number) => {
         const date = new Date(today.getFullYear(), today.getMonth() + offset, 1);
@@ -156,12 +136,8 @@ const scenarios: Record<string, Scenario> = {
           const close = window.children?.find(
             ({ role, description }) => role === "AXButton" && description === "Close Window",
           );
-          if (!close?.position || !close.size)
-            throw new Error("The event info window has no close button");
-          await probe.clickPoint(
-            close.position[0] + close.size[0] / 2,
-            close.position[1] + close.size[1] / 2,
-          );
+          if (!close) throw new Error("The event info window has no close button");
+          await probe.clickNode(close);
           await until(
             async () => !(await floatingInfo()),
             "the floating event info window to close",
@@ -170,22 +146,14 @@ const scenarios: Record<string, Scenario> = {
         if ((await probe.focus(bundleId)).id === "title-field") await probe.key(53);
       };
       const selectEvent = async (action: string) => {
-        const frame = await waitFor(async () => {
-          const item = await event();
-          if (item?.position && item.size) return { position: item.position, size: item.size };
+        const item = await waitFor(async () => {
+          const found = await event();
+          return found?.position && found.size ? found : undefined;
         });
-        await probe.clickPoint(
-          frame.position[0] + frame.size[0] / 2,
-          frame.position[1] + frame.size[1] / 2,
-        );
+        await probe.clickNode(item);
         await until(async () => Boolean((await menu(probe, "Edit", action)).enabled), action);
       };
-      const original = await waitFor(
-        async () =>
-          flattenAX([await menu(probe, "View")]).find(
-            (node) => node.mark && Object.values(views).includes(node.title ?? ""),
-          )?.title,
-      );
+      const original = await waitFor(() => currentView(probe));
       await press(probe, "View", "By Day");
       await press(probe, "View", "Go to Today");
       expect(await event()).toBeUndefined();
@@ -230,19 +198,8 @@ const scenarios: Record<string, Scenario> = {
     keys: [...Object.keys(panels), "je"],
     async run(app, probe) {
       for (const [key, label] of Object.entries(panels)) {
-        const state = async () =>
-          flattenAX([await menu(probe, "View")]).find((node) =>
-            ["Show " + label, "Hide " + label].includes(node.title ?? ""),
-          )?.title;
-        const original = await waitFor(state);
-        const changed = (original.startsWith("Show ") ? "Hide " : "Show ") + label;
-        await app.runChecked(key);
-        try {
-          await until(async () => (await state()) === changed, changed);
-        } finally {
-          if ((await state()) === changed) await app.runChecked(key);
-        }
-        await until(async () => (await state()) === original, original);
+        const title = new RegExp(`^(Show|Hide) ${label}$`);
+        await expectMenuToggle(app, probe, bundleId, key, "View", title);
       }
 
       const focused = async () => (await probe.focus(bundleId)).subrole === "AXSearchField";
@@ -259,63 +216,10 @@ const scenarios: Record<string, Scenario> = {
     keys: Object.keys(files),
     async run(app, probe) {
       for (const [key, button] of Object.entries(files)) {
-        const panel = async () =>
-          (await nodes(probe)).some(
-            (node) => node.role === "AXButton" && button.test(node.title ?? ""),
-          );
-        expect(await panel()).toBe(false);
-        await app.runChecked(key);
-        try {
-          await until(panel, "the file panel for " + key);
-        } finally {
-          if (await panel()) await probe.pressControl(bundleId, "AXButton", "Cancel");
-        }
-        await until(async () => !(await panel()), "the file panel to close");
+        await expectPanel(app, probe, bundleId, key, button);
       }
     },
   },
 };
 
-test("every Calendar binding has a behavior case", async () => {
-  const definition = Bun.TOML.parse(
-    await Bun.file(new URL("../chords/com/apple/iCal/macos.toml", import.meta.url)).text(),
-  ) as { chords: Record<string, unknown> };
-  expect(
-    Object.keys(definition.chords)
-      .filter((key) => !key.startsWith("?"))
-      .sort(),
-  ).toEqual(
-    Object.values(scenarios)
-      .flatMap(({ keys }) => keys)
-      .sort(),
-  );
-});
-
-for (const [name, { run }] of Object.entries(scenarios)) {
-  test.skipIf(!macOSUITestsEnabled)(
-    "Calendar " + name,
-    async () => {
-      console.log(
-        "guest macOS",
-        Bun.spawnSync(["sw_vers", "-productVersion"]).stdout.toString().trim(),
-      );
-      await withChordPackage(import.meta.url, (app) =>
-        withMacOSProbe(async (probe) => {
-          await probe.activate(bundleId);
-          await until(async () => (await probe.windows(bundleId)).length > 0, "the main window");
-          try {
-            await prepare(probe);
-            await run(app, probe);
-          } catch (cause) {
-            console.error(
-              "Calendar windows",
-              JSON.stringify(await probe.windows(bundleId, 5).catch(() => [])).slice(0, 6_000),
-            );
-            throw cause;
-          }
-        }),
-      );
-    },
-    180_000,
-  );
-}
+testScenarios(import.meta.url, bundleId, prepare, scenarios);

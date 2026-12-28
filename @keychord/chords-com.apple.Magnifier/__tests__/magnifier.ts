@@ -15,10 +15,7 @@ export async function activateMagnifier(probe: MacOSProbe) {
       (node) => node.role === "AXButton" && [node.title, node.description].includes("Continue"),
     );
     if (button?.position && button.size) {
-      await probe.clickPoint(
-        button.position[0] + button.size[0] / 2,
-        button.position[1] + button.size[1] / 2,
-      );
+      await probe.clickNode(button);
       return;
     }
     const newWindow = await probe.menu(bundle, "File", "New").catch(() => undefined);
