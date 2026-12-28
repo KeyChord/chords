@@ -68,12 +68,12 @@ async function runInPage(action: InstagramAction, storyNumber?: number): Promise
             '[contenteditable="true"][aria-label="Share a thought..."], textarea[placeholder="Share a thought..."]',
           ) || /\b(New note|Your note)\b/i.test(text(dialog)),
       );
-    const searchInput = (): HTMLInputElement | undefined =>
+    const searchInputs = (): HTMLInputElement[] =>
       [
         ...document.querySelectorAll<HTMLInputElement>(
           'input[aria-label="Search input"], input[placeholder="Search"]',
         ),
-      ].find(enabled);
+      ].filter(enabled);
     const click = (element: HTMLElement): void => {
       element.click();
     };
@@ -268,19 +268,23 @@ async function runInPage(action: InstagramAction, storyNumber?: number): Promise
       );
       const destination =
         navigation instanceof HTMLAnchorElement ? new URL(navigation.href).pathname : undefined;
+      const previousInputs = action === "SEARCH" ? searchInputs() : [];
+      const openInput = previousInputs.find(
+        (input) =>
+          location.pathname.startsWith("/explore/") ||
+          input.getAttribute("aria-label") === "Search input",
+      );
       // Repeating Search keeps its field open instead of toggling the old sidebar closed.
-      if (
-        !(
-          action === "SEARCH" &&
-          searchInput() &&
-          (location.pathname.startsWith("/explore/") ||
-            searchInput()?.getAttribute("aria-label") === "Search input")
-        )
-      )
-        click(navigation);
+      if (!openInput) click(navigation);
 
       if (action === "SEARCH") {
-        const input = await waitFor(searchInput, "Instagram's Search input is unavailable.");
+        // Another page's search field, such as the one in Messages, can outlive the click.
+        const input =
+          openInput ??
+          (await waitFor(
+            () => searchInputs().find((candidate) => !previousInputs.includes(candidate)),
+            "Instagram's Search input is unavailable.",
+          ));
         input.click();
         input.focus();
         input.select();

@@ -557,11 +557,18 @@ test("Search does not mistake the Messages search field for the navigation searc
   window.history.pushState(null, "", "/direct/inbox/");
   window.document.querySelector("main")!.innerHTML = '<input placeholder="Search" />';
   const link = window.document.querySelector('a[href="/explore/"]')!;
-  const clicked = mock();
+  const clicked = mock(() =>
+    setTimeout(() => {
+      const input = window.document.createElement("input");
+      input.setAttribute("aria-label", "Search input");
+      window.document.querySelector("main")!.append(input);
+    }, 10),
+  );
   link.addEventListener("click", clicked);
-  await run("SEARCH");
+  expect(await run("SEARCH")).toEqual({ ok: true });
   expect(clicked).toHaveBeenCalledOnce();
   expect(window.location.pathname).toBe("/explore/");
+  expect(window.document.activeElement?.getAttribute("aria-label")).toBe("Search input");
 });
 
 test("Create handles the Post submenu and opens the composer without sharing", async () => {
