@@ -14,11 +14,6 @@ public final class MonitorModule: MonitorSpec {
     @MainActor public func focusMonitor(target: String) async throws {
         try await moveFocusToMonitor(target)
     }
-
-    /// Switches the monitor under the pointer to the mode closest to `width`x`height`.
-    @MainActor public func setMonitorResolution(width: Int, height: Int) async throws {
-        try applyMonitorResolution(width: width, height: height)
-    }
 }
 
 @MainActor

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { requireMacOSVM } from "@keychord/chordtest/runtime";
 import { waitFor } from "@keychord/chordtest/macos";
-import { chordPattern, type ChordPlaceholders } from "@keychord/chordtest/patterns";
+import { resolveChord, type ChordPlaceholders } from "@keychord/chordtest/patterns";
 import buildMonitorHandler from "../js/monitor.js";
 
 requireMacOSVM();
@@ -21,17 +21,7 @@ const handler = buildMonitorHandler();
 const definition = Bun.TOML.parse(
   await Bun.file(new URL("../chords/macos.toml", import.meta.url)).text(),
 ) as { placeholders: ChordPlaceholders; chords: Record<string, { "@input:monitor"?: string[] }> };
-const bindings = Object.entries(definition.chords).filter(
-  ([, binding]) => binding["@input:monitor"],
-);
-function run(sequence: string) {
-  const matches = bindings.flatMap(([pattern, binding]) => {
-    const capture = chordPattern(pattern, definition.placeholders).exec(sequence);
-    return capture ? [binding["@input:monitor"]![0].replace("$1", capture[1])] : [];
-  });
-  assert.equal(matches.length, 1, sequence);
-  return handler(matches[0]);
-}
+const run = (sequence: string) => handler(resolveChord(definition, "@input:monitor", sequence)[0]);
 await assert.rejects(run(";m999999"), /does not exist/);
 await run(";m1");
 await waitFor(async () => ((await state()).frontmostAppId === appId ? true : undefined));

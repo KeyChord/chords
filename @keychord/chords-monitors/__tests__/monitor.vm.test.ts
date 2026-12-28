@@ -24,15 +24,3 @@ test.skipIf(!macOSUITestsEnabled)(
   },
   120_000,
 );
-
-test.skipIf(!macOSUITestsEnabled)(
-  "monitor resolution validates actual modes and restores a supported change",
-  async () => {
-    const result = await runChordScript(
-      new URL("./monitor-resolution.integration.ts", import.meta.url),
-    );
-    console.log(result.stdout.trim());
-    expect(result.stdout).toContain("monitor-resolution-macos-ok");
-  },
-  120_000,
-);
